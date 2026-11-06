@@ -232,6 +232,23 @@ Not built:
 |---|---|---|---|
 | 2026-10-25 | R5f | TestFlight upload of 1.0 (8) | export-upload refused: Xcode account session for team 76DTB9437K expired; needs Henry to sign in under Xcode → Settings → Accounts |
 
+## Domain move to wind.watch (2026-10-30)
+
+The web page moves from `windwatch.wilder-roses.com` to **https://wind.watch** (same Pages project
+`wind-watch-web`). `web/_worker.js` 301s `www.wind.watch` and the old host to `https://wind.watch`, path and
+query kept, so the old QR, `/ios` and the 1.0 app's privacy link keep working. Footer card text, QR
+(`https://wind.watch/ios`, regenerated with segno, same settings) and the Smart Banner fallback point at the new
+domain; the About screen's privacy link changes in the next app build. `web/deploy.sh` replaces the hand-built
+dist dir. Contact email stays `windwatch@wilder-roses.com`; the API stays on `workers.dev`.
+
+| # | Step | State |
+|---|---|---|
+| W1 | Add `wind.watch` zone to Cloudflare (Free), switch the registrar's nameservers | done 2026-11-06 |
+| W2 | Pages `wind-watch-web` → Custom domains: add `wind.watch` and `www.wind.watch`; keep `windwatch.wilder-roses.com` | done 2026-11-06 (apex + www CNAMEs to `wind-watch-web.pages.dev`, proxied, added by hand) |
+| W3 | `web/deploy.sh`; check `curl -I https://www.wind.watch/ios` and `https://windwatch.wilder-roses.com/privacy.html` → 301 to wind.watch | done 2026-11-06 |
+| W4 | App Store Connect: support URL `https://wind.watch`, privacy policy URL `https://wind.watch/privacy.html` | todo (dashboard) |
+| W5 | Build 1.0.2 (12): About screen privacy link → `https://wind.watch/privacy.html`; uploaded 2026-11-06 (1.0.1 was approved and closed, so a new marketing version) | done; attach to a 1.0.2 App Store version |
+
 ## Screenshots index
 
 - `docs/screenshots/web-<state>-<scheme>-1180.png` for fresh, stale, old, offline, horizon, firstrun × dark, light; `web-fresh-dark-375.png` (true 375 px via iframe). Captured 2026-10-21 from E1.

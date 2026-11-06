@@ -137,13 +137,23 @@ http://localhost:8080/web/?state=horizon
 - **Header link** `iPhone & Watch app →` beside the tagline; under 600 px it replaces the tagline.
 - **Footer card** between the hourly table and the footer, never dismissed. The complication drawing
   (`lib/awareness.js` `compMiniHtml`) uses the payload's next 12 hours and desaturates with the chart in
-  Old / horizon. Desktop: icon 48, `windwatch.wilder-roses.com/ios`, drawing 172×64, QR. Phone: icon 40, full-width
+  Old / horizon. Desktop: icon 48, `wind.watch/ios`, drawing 172×64, QR. Phone: icon 40, full-width
   drawing (height 76), `Get it on the App Store` pill, no QR.
 - **Strip** under the brand row on iOS browsers that are not Safari (Chrome, Firefox, in-app browsers) only.
   ✕ stores `localStorage.appStripDismissed` (ms timestamp) and hides it for 30 days.
-- **QR** is static inline SVG encoding `https://windwatch.wilder-roses.com/ios` (level M, 2-module quiet zone),
+- **QR** is static inline SVG encoding `https://wind.watch/ios` (level M, 2-module quiet zone),
   generated once with `segno`. `_redirects` makes `/ios` a 302 to the App Store page on Cloudflare Pages.
 - **Events** (GA4): `app_link_header`, `app_card_footer`, `app_strip_dismiss`.
+
+## Deploy and domains
+
+Cloudflare Pages project `wind-watch-web`; the site is **https://wind.watch** (zone on Cloudflare).
+Deploy with `web/deploy.sh` (builds the dist dir, then `wrangler pages deploy`).
+
+`_worker.js` (Pages advanced mode) 301s `www.wind.watch` and the old `windwatch.wilder-roses.com`
+to `https://wind.watch`, path and query kept, so old links, the old QR and the 1.0 app's privacy link
+keep working. Keep both hosts attached as Pages custom domains for that. Every other host is served
+from static assets, where `_redirects` (`/ios`) still applies.
 
 ## Tests
 

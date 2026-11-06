@@ -10,7 +10,7 @@ struct AboutView: View {
     @AppStorage(TemperatureUnit.storageKey, store: .windShared) private var unit: TemperatureUnit = .fahrenheit
 
     static let contactEmail = "windwatch@wilder-roses.com"
-    static let privacyURL = URL(string: "https://windwatch.wilder-roses.com/privacy.html")!
+    static let privacyURL = URL(string: "https://wind.watch/privacy.html")!
 
     private var shortVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
