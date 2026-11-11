@@ -158,11 +158,21 @@ public final class ForecastSession {
         guard force || RefreshPolicy.shouldFetch(cached: cached, now: now, minInterval: Self.foregroundMinInterval) else { return false }
         isUpdating = true
         let before = cached?.meta.savedAt
-        let result = await WindCore.refresh(client: client, store: store, location: preferences.activeCustom, now: .now)
+        let result = await WindCore.refresh(client: client, store: store, location: preferences.activeCustom,
+                                            model: preferences.model, now: .now)
         isUpdating = false
         setCached(result)
         tick()
         return result != nil && result?.meta.savedAt != before
+    }
+
+    // MARK: - Model
+
+    /// Switches every surface to `model`; the cache is dropped and the new model fetched.
+    public func setModel(_ model: ForecastModel) {
+        var next = preferences
+        guard next.setModel(model) else { return }
+        commit(next)
     }
 
     // MARK: - Location
@@ -236,7 +246,7 @@ public final class ForecastSession {
             return .saved
         }
         isUpdating = true
-        let result = await client.fetch(ifNoneMatch: nil, location: location.customLocation)
+        let result = await client.fetch(ifNoneMatch: nil, location: location.customLocation, model: preferences.model)
         isUpdating = false
         switch result {
         case .failed(let error) where error as? WindClientError == .outsideCoverage:
@@ -250,14 +260,14 @@ public final class ForecastSession {
     }
 
     /// Re-reads the list from the group defaults after an external write (the watch's `WCSession`
-    /// handler, D5). Returns true when the *fetched* location changed; only then is the cache
-    /// dropped (a different point is a different payload). Fixture mode keeps its data and just
+    /// handler, D5). Returns true when the *fetched* location or model changed; only then is the
+    /// cache dropped (a different point or model is a different payload). Fixture mode keeps its data and just
     /// rebuilds `forecast` with the new `isDefault` flag.
     @discardableResult
     public func reloadPreferences() -> Bool {
         let fresh = LocationSettings.load(from: defaults)
         guard fresh != preferences else { return false }
-        let activeChanged = fresh.activeCustom != preferences.activeCustom
+        let activeChanged = fresh.fetchTarget != preferences.fetchTarget
         preferences = fresh
         if isFixture || !activeChanged {
             setCached(cached)
@@ -268,10 +278,10 @@ public final class ForecastSession {
         return activeChanged
     }
 
-    /// Stores `next`, tells the watch, and swaps the forecast only when the fetched point changed.
+    /// Stores `next`, tells the watch, and swaps the forecast only when the fetched point or model changed.
     /// `prefetched` is the new location's payload when the caller already has it (`tryAddLocation`).
     private func commit(_ next: LocationSettings.Preferences, prefetched: (data: Data, etag: String?)? = nil) {
-        let activeChanged = next.activeCustom != preferences.activeCustom
+        let activeChanged = next.fetchTarget != preferences.fetchTarget
         preferences = next
         LocationSettings.save(preferences, to: defaults)
         if isFixture || !activeChanged {

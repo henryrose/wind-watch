@@ -1,5 +1,6 @@
 // Compile-time constants for the default location (DESIGN §2.1) and KV layout.
 
+import type { ShortModel } from "./openmeteo.js";
 import type { Location } from "./types.js";
 
 /** Default location request coordinates; Open-Meteo snaps them to the sea cell. */
@@ -23,6 +24,19 @@ export const KV_KEYS = {
    */
   nbmMeta: "default:nbm_meta",
 } as const;
+
+/** RRFS bake of the default location: same layout as KV_KEYS under an `rrfs:` prefix. */
+export const RRFS_KV_KEYS = {
+  body: "rrfs:body",
+  etag: "rrfs:etag",
+  meta: "rrfs:meta",
+  nbmMeta: "rrfs:nbm_meta",
+} as const;
+
+/** KV keys of a model's default-location bake. HRRR keeps its original `default:` keys. */
+export function kvKeys(model: ShortModel): { body: string; etag: string; meta: string; nbmMeta: string } {
+  return model === "rrfs" ? RRFS_KV_KEYS : KV_KEYS;
+}
 
 /** Custom-location responses are cached under this synthetic origin (DESIGN §7). */
 export const CUSTOM_CACHE_ORIGIN = "https://wind-watch.cache";

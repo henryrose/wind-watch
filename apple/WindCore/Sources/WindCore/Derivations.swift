@@ -35,10 +35,10 @@ public enum Derivations {
         max(20, Int((Double(maxGust) / 5).rounded(.up)) * 5)
     }
 
-    /// `HRRR ends 05:00`; `short` drops the model name (`ends 05:00`) when the edge is near the now marker.
+    /// `HRRR ends 05:00` (`RRFS ends …`); `short` drops the model name (`ends 05:00`) when the edge is near the now marker.
     public static func horizonLabel(forecast: Forecast, tz: TimeZone? = nil, short: Bool = false) -> String {
         let time = TimeFormat.hhmm(forecast.horizon, tz: tz ?? forecast.timeZone)
-        return short ? "ends \(time)" : "HRRR ends \(time)"
+        return short ? "ends \(time)" : "\(forecast.modelLabel) ends \(time)"
     }
 
     /// `ends Fri 5am` — the phone/web header suffix and chart edge label (HANDOFF §6.4a).

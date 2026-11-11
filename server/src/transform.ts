@@ -4,6 +4,7 @@
 // leaves as null: its window depends on `hours`, so the caller fetches NBM
 // afterwards and attaches it (nbm.ts).
 
+import { MODELS, type ShortModel } from "./openmeteo.js";
 import type { Location, OpenMeteoForecast, OpenMeteoMeta, Payload } from "./types.js";
 import { sunDays } from "./sun.js";
 import { summary } from "./summary.js";
@@ -17,6 +18,8 @@ export interface TransformOptions {
   loc: Location;
   /** Unix seconds: when this forecast was pulled from Open-Meteo. */
   fetched: number;
+  /** Short-range model the forecast came from; HRRR when omitted. */
+  model?: ShortModel;
 }
 
 export function transform(
@@ -57,13 +60,14 @@ export function transform(
 
   const lastHourTime = start + (hours - 1) * HOUR;
   const latest = meta.last_run_initialisation_time;
+  const spec = MODELS[opts.model ?? "hrrr"];
 
   const payload: Payload = {
     v: 1,
     loc: opts.loc,
-    model: "ncep_hrrr_conus",
+    model: spec.id,
     fetched: opts.fetched,
-    run: { latest, extended: inferExtendedRun(lastHourTime, latest) },
+    run: { latest, extended: spec.longRunHours === null ? null : inferExtendedRun(lastHourTime, latest, spec.longRunHours) },
     start,
     hours,
     kn,
@@ -117,8 +121,8 @@ export function countNonNullHours(h: OpenMeteoForecast["hourly"]): number {
  * 00/06/12/18Z init, or it is in the future relative to `latest`, or it equals
  * `latest` (then the newest run is itself the long run and nothing was spliced).
  */
-export function inferExtendedRun(lastHourTime: number, latest: number): number | null {
-  const candidate = lastHourTime - LONG_RUN_HOURS * HOUR;
+export function inferExtendedRun(lastHourTime: number, latest: number, longRunHours = LONG_RUN_HOURS): number | null {
+  const candidate = lastHourTime - longRunHours * HOUR;
   if (candidate % SIX_HOURS !== 0) return null;
   if (candidate >= latest) return null;
   return candidate;

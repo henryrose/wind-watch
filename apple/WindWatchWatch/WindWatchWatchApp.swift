@@ -25,6 +25,11 @@ struct WindWatchWatchApp: App {
                         session.tick()
                     }
                 }
+                // A location or model picked on the wrist swaps the cache outside `refreshIfNeeded`'s
+                // return value; any change to what is cached reaches the complications.
+                .onChange(of: session.cached?.meta.savedAt) { _, _ in
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active {
                         Task {

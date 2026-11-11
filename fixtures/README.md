@@ -13,6 +13,9 @@
 - `openmeteo-nbm-forecast-2026-10-26.json` — NBM for exactly that bake's window
   (`start_hour=2026-10-28T13:00&end_hour=2026-11-02T15:00`, GMT, `cell_selection=sea`, knots): 123 hours,
   41 whole 3-hour blocks.
+- `openmeteo-rrfs-forecast-2026-11-11.json` / `openmeteo-rrfs-meta-2026-11-11.json` — the same request with
+  `models=ncep_rrfs_conus&forecast_hours=90` (DESIGN.md §4.2b) and RRFS's meta.json (`crs_wkt` dropped), captured
+  2026-11-11 21:00Z: 12Z run, 76 non-null hours from 21Z. RRFS runs every 6 h, so nothing is spliced.
 - `payload-reference.json` — the wire payload (DESIGN.md §4.2) hand-built from the handoff doc's
   reference data (design/DESIGN-HANDOFF.md §10). Hour 0 = 2026-10-21 09:00 PDT, 45 hours.
   Used by Swift tests, the web page's fixture mode, and UI previews. Sun times are the handoff's

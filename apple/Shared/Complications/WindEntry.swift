@@ -42,14 +42,14 @@ struct WindEntry: TimelineEntry, Sendable {
     /// `15Z Tue`: the last run, right of `No forecast` on the past-horizon rectangular.
     var lastRunText: String {
         guard let forecast else { return "" }
-        let hour = forecast.run.replacingOccurrences(of: "HRRR ", with: "")
+        let hour = forecast.runHour
         return "\(hour) \(TimeFormat.weekdayShort(forecast.runDate, tz: timeZone))"
     }
 
     /// `15Z Tue`: the past-horizon rectangular's right-hand run label (round five).
     var runShortText: String {
         guard let forecast else { return "" }
-        let hour = forecast.run.replacingOccurrences(of: "HRRR ", with: "")
+        let hour = forecast.runHour
         return "\(hour) \(TimeFormat.weekdayShort(forecast.runDate, tz: timeZone))"
     }
 

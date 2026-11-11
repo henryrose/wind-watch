@@ -191,6 +191,23 @@ Rules:
   the previous bake's `extended` is kept if it still starts at the new `from`, otherwise `extended` is null.
 - Size: ~2.5 KB raw, ~1 KB gzipped.
 
+#### 4.2b RRFS as an alternative short-range model, 11 Nov 2026
+
+`?model=hrrr|rrfs` (absent = `hrrr`; anything else → 400 `bad_model`) picks the model behind `kn` … `precip`.
+Works with the default location (KV) and with `?lat&lon` (Cache API, keyed with the model). The payload shape is
+unchanged; `model` is `ncep_rrfs_conus` and `run.extended` is always null (RRFS runs every 6 h, ~84 h each, so
+Open-Meteo splices nothing). Checked against the live API 2026-11-11: same sea cell as HRRR, all six series,
+76 non-null hours from 21Z on the 12Z run, which became available ~7 h after its init. `extended` (NBM) starts at the
+RRFS horizon exactly as at the HRRR one.
+
+- **Cron:** the default location is baked for both models in one invocation, NBM meta fetched once. HRRR keeps its
+  `default:*` KV keys; RRFS uses `rrfs:body|etag|meta|nbm_meta`. The bakes are independent: one failing never touches
+  the other's keys. RRFS adds ≤ ~10 KV writes/day.
+- **Clients:** the model is a device setting stored with the location list (`Preferences.model`, absent = HRRR) and
+  synced to the watch in the same application context. HRRR requests carry no `model` query, so their URLs, ETags
+  and caches are unchanged. Switching model drops the cache like switching location. Labels that named HRRR
+  (run label, horizon label, 7 d seam and subtitle) use the payload's model.
+
 ### 4.3 What is computed where
 
 | Computed on the Worker | Computed on device |
@@ -223,6 +240,7 @@ Errors (JSON body `{"error": "<code>"}`):
 |---|---|
 | 503 `no_data` | KV empty, only possible before the first cron bake |
 | 400 `bad_location` | lat/lon missing, non-numeric, or out of range |
+| 400 `bad_model` | `model` other than `hrrr` / `rrfs` (§4.2b) |
 | 502 `upstream` | custom-location path and Open-Meteo failed with no cached copy |
 
 ### 4.5 Cron

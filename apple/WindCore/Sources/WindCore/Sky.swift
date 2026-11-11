@@ -157,8 +157,8 @@ extension Derivations {
     /// 7 d subtitle: `HRRR hourly · NBM 3-hourly after Fri 5am`, or `NBM unavailable · HRRR to Fri 5am`.
     public static func weekSubtitle(forecast: Forecast) -> String {
         let edge = TimeFormat.weekdayHour12(forecast.horizon, tz: forecast.timeZone)
-        guard forecast.extended != nil else { return "NBM unavailable · HRRR to \(edge)" }
-        return "HRRR hourly · NBM 3-hourly after \(edge)"
+        guard forecast.extended != nil else { return "NBM unavailable · \(forecast.modelLabel) to \(edge)" }
+        return "\(forecast.modelLabel) hourly · NBM 3-hourly after \(edge)"
     }
 
     /// `ends Tue 9am` (7 d header suffix and edge label), falling back to the HRRR horizon.

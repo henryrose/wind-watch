@@ -2,12 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SELF, createExecutionContext, createScheduledController, env, waitOnExecutionContext } from "cloudflare:test";
 import worker, { decodeStored, etagFor, etagMatches } from "../src/index.js";
 import { KV_KEYS, USER_AGENT } from "../src/config.js";
-import { forecastURL, metaURL, nbmMetaURL } from "../src/openmeteo.js";
+import { RRFS_KV_KEYS } from "../src/config.js";
+import { forecastURL, metaURL, metaURLFor, nbmMetaURL } from "../src/openmeteo.js";
 import { serializePayload } from "../src/stableStringify.js";
 import forecastFixture from "../../fixtures/openmeteo-forecast-2026-10-26.json";
 import metaFixture from "../../fixtures/openmeteo-meta-2026-10-26.json";
 import nbmFixture from "../../fixtures/openmeteo-nbm-forecast-2026-10-26.json";
 import nbmMetaFixture from "../../fixtures/openmeteo-nbm-meta-2026-10-26.json";
+import rrfsFixture from "../../fixtures/openmeteo-rrfs-forecast-2026-11-11.json";
+import rrfsMetaFixture from "../../fixtures/openmeteo-rrfs-meta-2026-11-11.json";
 import type { Payload } from "../src/types.js";
 
 // The handler tests run on the 26 Oct capture: HRRR with the §4.2a series (44 hours from
@@ -15,6 +18,7 @@ import type { Payload } from "../src/types.js";
 
 const META_PATH = new URL(metaURL).pathname;
 const NBM_META_PATH = new URL(nbmMetaURL).pathname;
+const RRFS_META_PATH = new URL(metaURLFor("rrfs")).pathname;
 const HOUR = 3600;
 const START = forecastFixture.hourly.time[0]!;
 const HRRR_HOURS = 44;
@@ -35,6 +39,9 @@ interface Counters {
   forecast: number;
   /** NBM forecast requests. */
   nbm: number;
+  rrfsMeta: number;
+  /** RRFS forecast requests. */
+  rrfs: number;
   /** Every upstream request seen, in order. */
   requests: Request[];
 }
@@ -48,10 +55,18 @@ interface MockOptions {
   forecastBody?: unknown;
   nbmStatus?: number;
   nbmBody?: unknown;
+  /**
+   * RRFS meta.json. Defaults to 503, so tests written before RRFS see its bake fail
+   * quietly and never touch the HRRR counters; RRFS tests pass the fixture.
+   */
+  rrfsMetaStatus?: number;
+  rrfsMeta?: unknown;
+  rrfsStatus?: number;
+  rrfsBody?: unknown;
 }
 
 function mockUpstream(opts: MockOptions = {}): Counters {
-  const counters: Counters = { meta: 0, nbmMeta: 0, forecast: 0, nbm: 0, requests: [] };
+  const counters: Counters = { meta: 0, nbmMeta: 0, forecast: 0, nbm: 0, rrfsMeta: 0, rrfs: 0, requests: [] };
   const json = (status: number, data: unknown) =>
     new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -62,6 +77,14 @@ function mockUpstream(opts: MockOptions = {}): Counters {
     if (url.pathname === META_PATH) {
       counters.meta++;
       return json(opts.metaStatus ?? 200, opts.meta ?? metaFixture);
+    }
+    if (url.pathname === RRFS_META_PATH) {
+      counters.rrfsMeta++;
+      return json(opts.rrfsMetaStatus ?? (opts.rrfsMeta ? 200 : 503), opts.rrfsMeta ?? { error: true, reason: "not mocked" });
+    }
+    if (url.pathname === "/v1/forecast" && url.searchParams.get("models") === "ncep_rrfs_conus") {
+      counters.rrfs++;
+      return json(opts.rrfsStatus ?? 200, opts.rrfsBody ?? rrfsFixture);
     }
     if (url.pathname === NBM_META_PATH) {
       counters.nbmMeta++;
@@ -111,8 +134,8 @@ async function get(path: string, headers: Record<string, string> = {}, method = 
 }
 
 async function clearState(): Promise<void> {
-  await Promise.all(Object.values(KV_KEYS).map((k) => env.WIND.delete(k)));
-  for (const q of ["lat=48.1&lon=-122.75", "lat=48.1&lon=-122.76", "lat=21.31&lon=-157.86", "lat=51.5&lon=-0.12"]) {
+  await Promise.all([...Object.values(KV_KEYS), ...Object.values(RRFS_KV_KEYS)].map((k) => env.WIND.delete(k)));
+  for (const q of ["lat=48.1&lon=-122.75&model=rrfs", "lat=48.1&lon=-122.75", "lat=48.1&lon=-122.76", "lat=21.31&lon=-157.86", "lat=51.5&lon=-0.12"]) {
     await caches.default.delete(new Request(`https://wind-watch.cache/v1/wind?${q}`));
   }
 }
@@ -613,5 +636,82 @@ describe("etag helpers", () => {
     expect(etagMatches('"x"', e)).toBe(false);
     expect(etagMatches(null, e)).toBe(false);
     expect(etagMatches("", e)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RRFS (DESIGN §4.2b)
+
+describe("RRFS", () => {
+  const RRFS_HOURS = 76;
+
+  it("the cron bakes RRFS under rrfs: keys, beside an untouched HRRR bake", async () => {
+    const c = mockUpstream({ rrfsMeta: rrfsMetaFixture });
+    await runScheduled();
+    expect(c.nbmMeta).toBe(1); // shared by both bakes
+    expect(c.rrfs).toBe(1);
+    const [req] = forecastRequests(c, "ncep_rrfs_conus");
+    expect(req!.searchParams.get("forecast_hours")).toBe("90");
+    expect(req!.searchParams.get("cell_selection")).toBe("sea");
+
+    const rrfs = JSON.parse((await env.WIND.get(RRFS_KV_KEYS.body)) as string) as Payload;
+    expect(rrfs.model).toBe("ncep_rrfs_conus");
+    expect(rrfs.hours).toBe(RRFS_HOURS);
+    expect(rrfs.run).toEqual({ latest: rrfsMetaFixture.last_run_initialisation_time, extended: null });
+    expect(await env.WIND.get(RRFS_KV_KEYS.meta)).toBe(String(rrfsMetaFixture.last_run_availability_time));
+    expect((await storedPayload()).model).toBe("ncep_hrrr_conus");
+  });
+
+  it("an unchanged RRFS run is not refetched", async () => {
+    mockUpstream({ rrfsMeta: rrfsMetaFixture });
+    await runScheduled();
+    const c = mockUpstream({ rrfsMeta: rrfsMetaFixture });
+    await runScheduled();
+    expect(c.rrfsMeta).toBe(1);
+    expect(c.rrfs).toBe(0);
+  });
+
+  it("an RRFS failure leaves the HRRR bake intact", async () => {
+    mockUpstream({ rrfsMeta: rrfsMetaFixture, rrfsStatus: 500 });
+    await runScheduled();
+    expect(await env.WIND.get(RRFS_KV_KEYS.body)).toBeNull();
+    expect((await storedPayload()).hours).toBe(HRRR_HOURS);
+  });
+
+  it("GET ?model=rrfs serves the RRFS bake with its own ETag; no model is HRRR", async () => {
+    mockUpstream({ rrfsMeta: rrfsMetaFixture });
+    await runScheduled();
+    const r = await get("/v1/wind?model=rrfs");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("ETag")).toBe(await env.WIND.get(RRFS_KV_KEYS.etag));
+    expect(((await r.json()) as Payload).model).toBe("ncep_rrfs_conus");
+    const h = await get("/v1/wind?model=HRRR");
+    expect(((await h.json()) as Payload).model).toBe("ncep_hrrr_conus");
+    expect(h.headers.get("ETag")).toBe(await env.WIND.get(KV_KEYS.etag));
+  });
+
+  it("an unknown model is 400 bad_model", async () => {
+    const r = await get("/v1/wind?model=gfs");
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ error: "bad_model" });
+  });
+
+  it("?model=rrfs before its first bake is 503 no_data", async () => {
+    const r = await get("/v1/wind?model=rrfs");
+    expect(r.status).toBe(503);
+  });
+
+  it("a custom location with model=rrfs asks Open-Meteo for RRFS and is cached apart from HRRR", async () => {
+    const c = mockUpstream({ rrfsMeta: rrfsMetaFixture });
+    const r = await get("/v1/wind?lat=48.1&lon=-122.75&model=rrfs");
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as Payload).model).toBe("ncep_rrfs_conus");
+    const [req] = forecastRequests(c, "ncep_rrfs_conus");
+    expect(req!.toString()).toBe(forecastURL({ lat: 48.1, lon: -122.75, cell: "nearest", timezone: "auto", model: "rrfs" }));
+    const again = await get("/v1/wind?lat=48.1&lon=-122.75&model=rrfs");
+    expect(again.status).toBe(200);
+    expect(c.rrfs).toBe(1);
+    const hrrr = await get("/v1/wind?lat=48.1&lon=-122.75");
+    expect(((await hrrr.json()) as Payload).model).toBe("ncep_hrrr_conus");
   });
 });

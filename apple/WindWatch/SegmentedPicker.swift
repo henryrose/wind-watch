@@ -63,6 +63,15 @@ extension SegmentedPicker where Value == ChartRange {
     }
 }
 
+extension SegmentedPicker where Value == ForecastModel {
+    /// `HRRR | RRFS` on the About screen (30 pt, 15 pt type, like the temperature unit).
+    init(model: Binding<ForecastModel>) {
+        self.init(options: ForecastModel.allCases, selection: model, label: \.label,
+                  spoken: { $0 == .hrrr ? "H R R R" : "R R F S" },
+                  height: 30, fontSize: 15, accessibilityName: "Forecast model")
+    }
+}
+
 extension SegmentedPicker where Value == TemperatureUnit {
     /// `°F | °C` on the About screen (30 pt, 15 pt type).
     init(unit: Binding<TemperatureUnit>) {

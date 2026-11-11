@@ -27,13 +27,14 @@ export interface SunDay {
 export interface Payload {
   v: 1;
   loc: Location;
-  model: "ncep_hrrr_conus";
+  /** Short-range model that supplies `kn` … `precip` (DESIGN §4.2b). */
+  model: "ncep_hrrr_conus" | "ncep_rrfs_conus";
   /** When the Worker last pulled NEW data from Open-Meteo. */
   fetched: UnixSeconds;
   run: {
-    /** Init time of the newest HRRR run (from meta.json). */
+    /** Init time of the newest run of `model` (from meta.json). */
     latest: UnixSeconds;
-    /** Inferred init time of the 48-h run supplying the tail, or null if indistinguishable. */
+    /** HRRR: inferred init of the 48-h run supplying the tail, or null if indistinguishable. RRFS: always null. */
     extended: UnixSeconds | null;
   };
   /** Unix seconds of hour index 0. `time[i] = start + i*3600`. */

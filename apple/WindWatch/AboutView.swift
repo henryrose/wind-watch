@@ -1,11 +1,12 @@
 import SwiftUI
 import WindCore
 
-/// HANDOFF §8.4 / `Phone-About.dc.html`: the Temperature card (`°F | °C`, §12b), then three
-/// cards — the model, the Beaufort legend (step · swatch bar · knots), attribution with the
-/// version line.
+/// HANDOFF §8.4 / `Phone-About.dc.html`: the Temperature card (`°F | °C`, §12b) and the Forecast
+/// model card (`HRRR | RRFS`, same control), then three cards — the model, the Beaufort legend
+/// (step · swatch bar · knots), attribution with the version line.
 struct AboutView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(ForecastSession.self) private var session
     /// Shared with the watch through the App Group defaults (it shows no temperature today).
     @AppStorage(TemperatureUnit.storageKey, store: .windShared) private var unit: TemperatureUnit = .fahrenheit
 
@@ -50,9 +51,26 @@ struct AboutView: View {
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                // Forecast model: same layout as Temperature; the choice syncs to the watch.
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Forecast model")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(Tokens.inkPrimary(scheme))
+                        Text(session.preferences.model.detail)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Tokens.inkSecondary(scheme))
+                    }
+                    Spacer(minLength: 8)
+                    SegmentedPicker(model: Binding(get: { session.preferences.model }, set: { session.setModel($0) }))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 card(spacing: 8) {
-                    sectionLabel("The model")
-                    Text("HRRR is NOAA's 3 km hourly-updating forecast for the continental US; each run looks 18 hours ahead, and every 6 hours a run looks 48. Wind Watch shows the latest run that reaches furthest, so the chart's horizon moves between about 40 and 47 hours as runs come and go. The run label (\"HRRR 15Z\") is the model's start time in UTC; \"as of\" is when this device last got new data.")
+                    sectionLabel("The models")
+                    Text("HRRR is NOAA's 3 km hourly-updating forecast for the continental US; each run looks 18 hours ahead, and every 6 hours a run looks 48, so the chart's horizon moves between about 40 and 47 hours. RRFS is NOAA's newer 3 km model that replaces HRRR; it runs every 6 hours and looks about 3 days ahead. After either one's last hour the 7-day chart continues with NBM in 3-hour blocks. The run label (\"HRRR 15Z\") is the model's start time in UTC; \"as of\" is when this device last got new data.")
                         .font(.system(size: 17))
                         .lineSpacing(3)
                         .foregroundStyle(cardBody)

@@ -5,7 +5,8 @@ import WindCore
 /// in the iPhone's order, Crown-scrolled: one full-width button per location (44 pt min, radius 12,
 /// plates 14 % / 8 % white, padding 0 10) with a two-line label (name Semibold 14 · coordinates
 /// Regular 10 secondary), a filled blue check on the selected row and an empty ring on the others.
-/// Tapping selects; editing stays on the iPhone. Then the brand footer (HANDOFF §10a): round mark +
+/// Tapping selects; editing stays on the iPhone. Then `Model`: the same plates for HRRR and RRFS
+/// (the iPhone's choice arrives with the location list; a tap here switches locally). Then the brand footer (HANDOFF §10a): round mark +
 /// `Wind Watch 1.0` Rounded Bold 11 over `Weather data by Open-Meteo.com` Regular 10 secondary.
 struct SettingsView: View {
     @Environment(ForecastSession.self) private var session
@@ -34,6 +35,21 @@ struct SettingsView: View {
                         session.select(location.id)
                     }
                     .accessibilityLabel(location.name)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            Text("Model")
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundStyle(Tokens.inkPrimary(.dark))
+                .padding(.horizontal, 4)
+                .padding(.top, 6)
+            VStack(spacing: 5) {
+                ForEach(ForecastModel.allCases, id: \.self) { option in
+                    let selected = option == session.preferences.model
+                    plate(name: option.label, sub: option.detail, selected: selected, enabled: true) {
+                        session.setModel(option)
+                    }
+                    .accessibilityLabel(option == .hrrr ? "H R R R" : "R R F S")
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }

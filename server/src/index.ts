@@ -2,9 +2,9 @@
 // minutes (DESIGN §4.5, §4.2a); `fetch` serves it at GET /v1/wind with an ETag
 // (§4.4) and bakes custom locations on demand behind the Cache API (§7).
 
-import { CUSTOM_CACHE_ORIGIN, CUSTOM_CACHE_TTL, DEFAULT_LOCATION, KV_KEYS } from "./config.js";
+import { CUSTOM_CACHE_ORIGIN, CUSTOM_CACHE_TTL, DEFAULT_LOCATION, kvKeys } from "./config.js";
 import { aggregateNbm, enforceExtended, lastHour, nbmWindow, trimExtended } from "./nbm.js";
-import { fetchForecast, fetchMeta, fetchNbm, fetchNbmMeta, isOutsideCoverage } from "./openmeteo.js";
+import { SHORT_MODELS, fetchForecast, fetchMeta, fetchNbm, fetchNbmMeta, isOutsideCoverage, type ShortModel } from "./openmeteo.js";
 import { serializePayload } from "./stableStringify.js";
 import { transform } from "./transform.js";
 import type { Extended, Location, OpenMeteoMeta, Payload } from "./types.js";
@@ -110,7 +110,19 @@ export function decodeStored(body: string | null): Payload | null {
 }
 
 /**
- * Cron: rebake the default location when either model has a new run (DESIGN §4.2a, §4.5).
+ * Cron: rebake the default location for every short-range model (DESIGN §4.2b). Each model's
+ * bake is independent: one failing never touches the other's KV. NBM meta is fetched once.
+ */
+async function runScheduled(env: Env): Promise<void> {
+  const nbmMeta = await fetchNbmMeta().catch((e: unknown) => {
+    console.error(`scheduled: NBM meta failed: ${errorText(e)}`);
+    return null;
+  });
+  for (const model of SHORT_MODELS) await bakeDefault(env, model, nbmMeta);
+}
+
+/**
+ * Rebake one model's default location when it or NBM has a new run (DESIGN §4.2a, §4.5).
  *
  * - New HRRR (its meta availability differs from `default:meta`, or the stored body is
  *   unusable): fetch HRRR, transform, top-level `fetched` = now. Otherwise the stored
@@ -120,27 +132,23 @@ export function decodeStored(body: string | null): Payload | null {
  *   `from`, else null, and clears `default:nbm_meta` so the next cron retries.
  * - KV is written only where a value changed, so an unchanged bake keeps its ETag.
  */
-async function runScheduled(env: Env): Promise<void> {
+async function bakeDefault(env: Env, model: ShortModel, nbmMeta: OpenMeteoMeta | null): Promise<void> {
+  const keys = kvKeys(model);
+  const tag = `scheduled ${model}`;
   try {
-    const [meta, nbmMeta] = await Promise.all([
-      fetchMeta(),
-      fetchNbmMeta().catch((e: unknown) => {
-        console.error(`scheduled: NBM meta failed: ${errorText(e)}`);
-        return null;
-      }),
-    ]);
+    const meta = await fetchMeta(model);
     const availability = String(meta.last_run_availability_time);
     const nbmAvailability = nbmMeta ? String(nbmMeta.last_run_availability_time) : null;
     const [storedBody, storedMeta, storedNbm] = await Promise.all([
-      env.WIND.get(KV_KEYS.body),
-      env.WIND.get(KV_KEYS.meta),
-      env.WIND.get(KV_KEYS.nbmMeta),
+      env.WIND.get(keys.body),
+      env.WIND.get(keys.meta),
+      env.WIND.get(keys.nbmMeta),
     ]);
     const previous = decodeStored(storedBody);
     const hrrrNew = previous === null || storedMeta !== availability;
     const nbmNew = nbmAvailability !== null && storedNbm !== nbmAvailability;
     if (!hrrrNew && !nbmNew) {
-      console.log(`scheduled: unchanged (availability ${availability}, NBM ${storedNbm})`);
+      console.log(`${tag}: unchanged (availability ${availability}, NBM ${storedNbm})`);
       return;
     }
 
@@ -152,6 +160,7 @@ async function runScheduled(env: Env): Promise<void> {
         lon: DEFAULT_LOCATION.lon,
         cell: "sea",
         timezone: "GMT",
+        model,
       });
       const loc: Location = {
         ...DEFAULT_LOCATION,
@@ -159,7 +168,7 @@ async function runScheduled(env: Env): Promise<void> {
         lon: forecast.longitude,
         cell: "sea",
       };
-      payload = transform(forecast, meta, { loc, fetched: now });
+      payload = transform(forecast, meta, { loc, fetched: now, model });
     } else {
       payload = { ...(previous as Payload), extended: null };
     }
@@ -180,20 +189,20 @@ async function runScheduled(env: Env): Promise<void> {
     // only costs it one extra 200 on its next check. Metas go last so a failed
     // write is retried by the next cron.
     if (body !== storedBody) {
-      await env.WIND.put(KV_KEYS.body, body);
-      await env.WIND.put(KV_KEYS.etag, etag);
+      await env.WIND.put(keys.body, body);
+      await env.WIND.put(keys.etag, etag);
     }
-    if (storedMeta !== availability) await env.WIND.put(KV_KEYS.meta, availability);
-    if (ok && nbmAvailability !== null && storedNbm !== nbmAvailability) await env.WIND.put(KV_KEYS.nbmMeta, nbmAvailability);
-    if (!ok && storedNbm !== null) await env.WIND.delete(KV_KEYS.nbmMeta);
+    if (storedMeta !== availability) await env.WIND.put(keys.meta, availability);
+    if (ok && nbmAvailability !== null && storedNbm !== nbmAvailability) await env.WIND.put(keys.nbmMeta, nbmAvailability);
+    if (!ok && storedNbm !== null) await env.WIND.delete(keys.nbmMeta);
     const blocks = payload.extended?.blocks ?? 0;
     console.log(
-      `scheduled: baked ${payload.hours} hours${hrrrNew ? " (new HRRR)" : ""} + ${blocks} NBM blocks${nbmNew ? " (new NBM)" : ""}, ` +
+      `${tag}: baked ${payload.hours} hours${hrrrNew ? ` (new ${model.toUpperCase()})` : ""} + ${blocks} NBM blocks${nbmNew ? " (new NBM)" : ""}, ` +
         `${new TextEncoder().encode(body).byteLength} bytes, etag ${etag}${body === storedBody ? " (unchanged)" : ""}`,
     );
   } catch (e) {
     // Last bake survives; the client labels its age.
-    console.error(`scheduled: failed, keeping last bake: ${errorText(e)}`);
+    console.error(`${tag}: failed, keeping last bake: ${errorText(e)}`);
   }
 }
 
@@ -234,8 +243,9 @@ function payloadResponse(body: string, etag: string, request: Request): Response
 // ---------------------------------------------------------------------------
 // Default location: KV read
 
-async function serveDefault(request: Request, env: Env): Promise<Response> {
-  const [body, etag] = await Promise.all([env.WIND.get(KV_KEYS.body), env.WIND.get(KV_KEYS.etag)]);
+async function serveDefault(request: Request, env: Env, model: ShortModel): Promise<Response> {
+  const keys = kvKeys(model);
+  const [body, etag] = await Promise.all([env.WIND.get(keys.body), env.WIND.get(keys.etag)]);
   if (body === null || etag === null) return jsonError(503, "no_data", request.method === "HEAD");
   return payloadResponse(body, etag, request);
 }
@@ -250,13 +260,21 @@ function parseCoordinate(raw: string | null, limit: number): number | null {
   return Math.round(n * 100) / 100;
 }
 
-async function serveCustom(request: Request, ctx: ExecutionContext, rawLat: string | null, rawLon: string | null): Promise<Response> {
+async function serveCustom(
+  request: Request,
+  ctx: ExecutionContext,
+  rawLat: string | null,
+  rawLon: string | null,
+  model: ShortModel,
+): Promise<Response> {
   const head = request.method === "HEAD";
   const lat = parseCoordinate(rawLat, 90);
   const lon = parseCoordinate(rawLon, 180);
   if (lat === null || lon === null) return jsonError(400, "bad_location", head);
 
-  const cacheKey = new Request(`${CUSTOM_CACHE_ORIGIN}/v1/wind?lat=${lat}&lon=${lon}`, { method: "GET" });
+  // HRRR keeps its original key, so the cache survives the deploy that added RRFS.
+  const modelPart = model === "hrrr" ? "" : `&model=${model}`;
+  const cacheKey = new Request(`${CUSTOM_CACHE_ORIGIN}/v1/wind?lat=${lat}&lon=${lon}${modelPart}`, { method: "GET" });
   const cache = caches.default;
 
   const cached = await cache.match(cacheKey);
@@ -269,9 +287,9 @@ async function serveCustom(request: Request, ctx: ExecutionContext, rawLat: stri
   let etag: string;
   try {
     const [meta, nbmMeta, forecast] = await Promise.all([
-      fetchMeta(),
+      fetchMeta(model),
       fetchNbmMeta().catch(() => null),
-      fetchForecast({ lat, lon, cell: "nearest", timezone: "auto" }),
+      fetchForecast({ lat, lon, cell: "nearest", timezone: "auto", model }),
     ]);
     const loc: Location = {
       name: "",
@@ -281,14 +299,14 @@ async function serveCustom(request: Request, ctx: ExecutionContext, rawLat: stri
       cell: "nearest",
     };
     const now = Math.floor(Date.now() / 1000);
-    const payload = transform(forecast, meta, { loc, fetched: now });
+    const payload = transform(forecast, meta, { loc, fetched: now, model });
     // NBM failure (including a point outside its grid) → extended null, never an error.
     payload.extended = (
       await extendedFor(payload, { lat, lon, cell: "nearest", nbmMeta, previous: null, previousIsCurrent: false, now })
     ).extended;
     ({ body, etag } = await bake(payload));
   } catch (e) {
-    console.error(`custom ${lat},${lon}: ${e instanceof Error ? e.message : String(e)}`);
+    console.error(`custom ${model} ${lat},${lon}: ${e instanceof Error ? e.message : String(e)}`);
     // Outside the HRRR grid (or all-null at its edge): a definite answer the client shows as such,
     // not a transient failure to retry.
     if (isOutsideCoverage(e) || (e instanceof Error && e.message.startsWith("transform: forecast has no"))) {
@@ -312,6 +330,13 @@ async function serveCustom(request: Request, ctx: ExecutionContext, rawLat: stri
 
 // ---------------------------------------------------------------------------
 
+/** `?model=` → a short-range model; absent means HRRR, anything unknown is null (400). */
+export function parseModel(raw: string | null): ShortModel | null {
+  if (raw === null || raw === "") return "hrrr";
+  const m = raw.toLowerCase();
+  return (SHORT_MODELS as readonly string[]).includes(m) ? (m as ShortModel) : null;
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -324,10 +349,12 @@ export default {
     }
     if (url.pathname !== "/v1/wind") return jsonError(404, "not_found", request.method === "HEAD");
 
+    const model = parseModel(url.searchParams.get("model"));
+    if (model === null) return jsonError(400, "bad_model", request.method === "HEAD");
     const lat = url.searchParams.get("lat");
     const lon = url.searchParams.get("lon");
     const custom = !(lat === null && lon === null);
-    const res = custom ? await serveCustom(request, ctx, lat, lon) : await serveDefault(request, env);
+    const res = custom ? await serveCustom(request, ctx, lat, lon, model) : await serveDefault(request, env, model);
     recordUsage(env.USAGE, request, custom, res.status);
     return res;
   },

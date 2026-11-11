@@ -4,12 +4,40 @@ import { USER_AGENT } from "./config.js";
 import type { OpenMeteoForecast, OpenMeteoMeta } from "./types.js";
 
 const API = "https://api.open-meteo.com";
-export const MODEL = "ncep_hrrr_conus";
-/** National Blend of Models, used only after the HRRR horizon (DESIGN §4.2a). */
+
+/** The short-range models a client can pick with `?model=` (DESIGN §4.2b). */
+export type ShortModel = "hrrr" | "rrfs";
+export const SHORT_MODELS: readonly ShortModel[] = ["hrrr", "rrfs"];
+
+export interface ModelSpec {
+  /** Open-Meteo model id, also the payload's `model`. */
+  id: "ncep_hrrr_conus" | "ncep_rrfs_conus";
+  /** `forecast_hours` asked for; past the model's last hour Open-Meteo returns nulls. */
+  forecastHours: number;
+  /**
+   * Length of the long runs Open-Meteo splices onto the newest run (HRRR: 48 h runs at
+   * 00/06/12/18Z behind hourly 18 h runs), or null when every run has the same length
+   * and nothing is spliced (RRFS: one run every 6 h, ~84 h each, checked 2026-11-11).
+   */
+  longRunHours: number | null;
+}
+
+export const MODELS: Record<ShortModel, ModelSpec> = {
+  hrrr: { id: "ncep_hrrr_conus", forecastHours: 50, longRunHours: 48 },
+  rrfs: { id: "ncep_rrfs_conus", forecastHours: 90, longRunHours: null },
+};
+
+/** HRRR's Open-Meteo id; kept for callers that predate RRFS. */
+export const MODEL = MODELS.hrrr.id;
+/** National Blend of Models, used only after the short-range horizon (DESIGN §4.2a). */
 export const NBM_MODEL = "ncep_nbm_conus";
 
-/** HRRR run metadata; not rate-limited per Open-Meteo (DESIGN §2.2). */
-export const metaURL = `${API}/data/${MODEL}/static/meta.json`;
+/** A model's run metadata; not rate-limited per Open-Meteo (DESIGN §2.2). */
+export function metaURLFor(model: ShortModel): string {
+  return `${API}/data/${MODELS[model].id}/static/meta.json`;
+}
+/** HRRR run metadata. */
+export const metaURL = metaURLFor("hrrr");
 /** NBM run metadata, same shape. */
 export const nbmMetaURL = `${API}/data/${NBM_MODEL}/static/meta.json`;
 
@@ -23,6 +51,8 @@ export interface ForecastURLOptions {
   cell: "sea" | "nearest";
   /** "GMT" for the default bake, "auto" for custom locations (the response then carries the tz). */
   timezone: "GMT" | "auto";
+  /** Short-range model; HRRR when omitted. */
+  model?: ShortModel;
 }
 
 export function forecastURL(opts: ForecastURLOptions): string {
@@ -33,8 +63,8 @@ export function forecastURL(opts: ForecastURLOptions): string {
     wind_speed_unit: "kn",
     timeformat: "unixtime",
     timezone: opts.timezone,
-    forecast_hours: "50",
-    models: MODEL,
+    forecast_hours: String(MODELS[opts.model ?? "hrrr"].forecastHours),
+    models: MODELS[opts.model ?? "hrrr"].id,
     cell_selection: opts.cell,
   });
   return `${API}/v1/forecast?${q.toString()}`;
@@ -122,8 +152,8 @@ export function isOutsideCoverage(e: unknown): boolean {
   return e instanceof UpstreamError && e.status === 400 && /no data is available/i.test(e.reason ?? "");
 }
 
-export function fetchMeta(): Promise<OpenMeteoMeta> {
-  return fetchJSON<OpenMeteoMeta>(metaURL);
+export function fetchMeta(model: ShortModel = "hrrr"): Promise<OpenMeteoMeta> {
+  return fetchJSON<OpenMeteoMeta>(metaURLFor(model));
 }
 
 export function fetchForecast(opts: ForecastURLOptions): Promise<OpenMeteoForecast> {

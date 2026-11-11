@@ -61,7 +61,7 @@ struct WindProvider: TimelineProvider {
         var cached = store.load()
 
         if !isFixture, let client, RefreshPolicy.shouldFetch(cached: cached, now: now, minInterval: 20 * 60) {
-            cached = await refresh(client: client, store: store, location: prefs.activeCustom, now: now)
+            cached = await refresh(client: client, store: store, location: prefs.activeCustom, model: prefs.model, now: now)
         } else if isFixture, cached == nil {
             // The app has not seeded the group store yet: render the reference payload.
             if let data = try? PreviewData.payload.encoded() {

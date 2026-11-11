@@ -164,7 +164,7 @@ public struct GeocodedNames: Sendable, Equatable {
 /// Reads and writes the location list in the shared (App Group) `UserDefaults`, migrates the
 /// pre-list preference, and encodes the list for `WCSession` application context.
 public enum LocationSettings {
-    /// JSON `Preferences` (`{"locations":[…],"selectedID":"…"}`).
+    /// JSON `Preferences` (`{"locations":[…],"selectedID":"…","model":"rrfs"}`; `model` absent = HRRR).
     public static let locationsKey = "locations"
     /// Pre-list keys (one custom location + a flag), read once for migration and then removed.
     public static let legacyCustomLocationKey = "customLocation"
@@ -178,18 +178,25 @@ public enum LocationSettings {
 
         public private(set) var locations: [SavedLocation]
         public private(set) var selectedID: UUID
+        /// The short-range model every surface shows. Rides with the list to the watch, so a
+        /// phone change reaches the wrist like a location change does.
+        public private(set) var model: ForecastModel
 
-        public init(locations: [SavedLocation], selectedID: UUID? = nil) {
+        public init(locations: [SavedLocation], selectedID: UUID? = nil, model: ForecastModel = .hrrr) {
             var list = Array(locations.prefix(Self.maxCount))
             if list.isEmpty { list = [SavedLocation.portTownsendBay] }
             self.locations = list
             self.selectedID = selectedID.flatMap { id in list.contains { $0.id == id } ? id : nil } ?? list[0].id
+            self.model = model
         }
 
+        /// A list stored before RRFS has no `model`, and an unknown one (a newer build's) is HRRR.
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
+            let model = (try? c.decodeIfPresent(ForecastModel.self, forKey: .model)) ?? .hrrr
             self.init(locations: try c.decode([SavedLocation].self, forKey: .locations),
-                      selectedID: try c.decodeIfPresent(UUID.self, forKey: .selectedID))
+                      selectedID: try c.decodeIfPresent(UUID.self, forKey: .selectedID),
+                      model: model)
         }
 
         /// Fresh install: Port Townsend Bay, selected.
@@ -203,6 +210,8 @@ public enum LocationSettings {
         public var selectedIsServerDefault: Bool { selected.isServerDefault }
         /// The point to fetch with `?lat&lon`, nil for the server default.
         public var activeCustom: CustomLocation? { selectedIsServerDefault ? nil : selected.customLocation }
+        /// What to fetch: the selected point from the selected model.
+        public var fetchTarget: FetchTarget { FetchTarget(location: activeCustom, model: model) }
         /// Anything beyond the seeded default (Welcome treats this as "already chosen").
         public var hasNonDefault: Bool { locations.contains { !$0.isServerDefault } }
 
@@ -210,6 +219,14 @@ public enum LocationSettings {
         public var canDelete: Bool { locations.count > 1 }
 
         public func location(id: UUID) -> SavedLocation? { locations.first { $0.id == id } }
+
+        /// False when `model` is already selected.
+        @discardableResult
+        public mutating func setModel(_ model: ForecastModel) -> Bool {
+            guard model != self.model else { return false }
+            self.model = model
+            return true
+        }
 
         @discardableResult
         public mutating func select(_ id: UUID) -> Bool {

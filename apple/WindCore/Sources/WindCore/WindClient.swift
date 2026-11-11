@@ -68,21 +68,25 @@ public final class WindClient: Sendable {
         return "\(surface)/\(version)+\(build)"
     }
 
-    /// The request URL for the default or a custom location.
-    public func url(location: CustomLocation?) -> URL {
+    /// The request URL for the default or a custom location. HRRR sends no `model` query, so its
+    /// URLs are the same as before RRFS existed.
+    public func url(location: CustomLocation?, model: ForecastModel = .hrrr) -> URL {
         var components = URLComponents(url: baseURL.appendingPathComponent("v1/wind"), resolvingAgainstBaseURL: false)!
+        var items: [URLQueryItem] = []
         if let location {
-            components.queryItems = [
-                URLQueryItem(name: "lat", value: String(format: "%.2f", location.lat)),
-                URLQueryItem(name: "lon", value: String(format: "%.2f", location.lon)),
-            ]
+            items.append(URLQueryItem(name: "lat", value: String(format: "%.2f", location.lat)))
+            items.append(URLQueryItem(name: "lon", value: String(format: "%.2f", location.lon)))
         }
+        if let value = model.queryValue {
+            items.append(URLQueryItem(name: "model", value: value))
+        }
+        if !items.isEmpty { components.queryItems = items }
         return components.url!
     }
 
     /// The exact request sent by `fetch`.
-    public func request(ifNoneMatch etag: String?, location: CustomLocation?) -> URLRequest {
-        var request = URLRequest(url: url(location: location))
+    public func request(ifNoneMatch etag: String?, location: CustomLocation?, model: ForecastModel = .hrrr) -> URLRequest {
+        var request = URLRequest(url: url(location: location, model: model))
         request.httpMethod = "GET"
         request.timeoutInterval = timeout
         // ETags are handled here, not by URLSession's cache; never let it synthesise a 200 from a 304.
@@ -99,8 +103,8 @@ public final class WindClient: Sendable {
 
     /// One attempt. 200 → `.updated` (after `Payload.decode` succeeds), 304 → `.notModified`,
     /// anything else → `.failed`.
-    public func fetch(ifNoneMatch etag: String?, location: CustomLocation? = nil) async -> FetchResult {
-        let request = request(ifNoneMatch: etag, location: location)
+    public func fetch(ifNoneMatch etag: String?, location: CustomLocation? = nil, model: ForecastModel = .hrrr) async -> FetchResult {
+        let request = request(ifNoneMatch: etag, location: location, model: model)
         let data: Data
         let response: URLResponse
         do {

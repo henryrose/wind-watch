@@ -263,3 +263,15 @@ dist dir. Contact email stays `windwatch@wilder-roses.com`; the API stays on `wo
 - `docs/screenshots/d7-iphone-{main,scrub,table-open,ax3,landscape,landscape-scrub}.png`, `d7-watch-{strip,strip-short,strip-42mm,now}.png`, `web-d7-{desktop-hover-table,phone-dark}.png`: round two (§6.4d). From G6.
 - `docs/appstore/iphone-69-*.png` (1320 × 2868) and `docs/appstore/watch-46-*.png` (416 × 496): App Store screenshot sets from the simulators with fixture data, no alpha. From H3, 2026-10-23.
 - `docs/screenshots/web-live-1180.png` (live against local Worker, HRRR 17Z, 42 h) and `web-offline-cached-1180.png` (Worker killed, cached data with amber offline line). From E2.
+
+## RRFS option (2026-11-11)
+
+HRRR | RRFS switch on the iPhone (About → Forecast model) and the watch (Settings → Model); DESIGN §4.2b.
+
+| # | Step | State |
+|---|---|---|
+| R1 | Worker: `?model=rrfs`, cron bakes both models, `bad_model` 400; RRFS fixtures; 133 server tests + typecheck | done; verified against live Open-Meteo with `pnpm dev` (RRFS 76 h + 30 NBM blocks) |
+| R2 | WindCore `ForecastModel`, `Preferences.model` (synced), `FetchTarget`, model-aware labels; 177 Swift tests | done |
+| R3 | iPhone About card + watch Settings plates; watch reloads complications when its cache changes | done; simulator screenshots checked |
+| R4 | `pnpm deploy` the Worker | **todo (Henry)** — must happen before 1.1 is released; until then `?model=rrfs` falls through to HRRR on the old Worker |
+| R5 | Build 1.1 (13): archive + upload | see commit / below |
