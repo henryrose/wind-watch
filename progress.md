@@ -273,5 +273,5 @@ HRRR | RRFS switch on the iPhone (About → Forecast model) and the watch (Setti
 | R1 | Worker: `?model=rrfs`, cron bakes both models, `bad_model` 400; RRFS fixtures; 133 server tests + typecheck | done; verified against live Open-Meteo with `pnpm dev` (RRFS 76 h + 30 NBM blocks) |
 | R2 | WindCore `ForecastModel`, `Preferences.model` (synced), `FetchTarget`, model-aware labels; 177 Swift tests | done |
 | R3 | iPhone About card + watch Settings plates; watch reloads complications when its cache changes | done; simulator screenshots checked |
-| R4 | `pnpm deploy` the Worker | **todo (Henry)** — must happen before 1.1 is released; until then `?model=rrfs` falls through to HRRR on the old Worker |
-| R5 | Build 1.1 (13): archive + upload | see commit / below |
+| R4 | `pnpm deploy` the Worker | done 2026-11-11 (version 3c8d21e2); live: default HRRR unchanged, `?model=bogus` → 400, custom `?model=rrfs` → 76 h RRFS |
+| R5 | Build 1.1 (13): archive + upload | uploaded 2026-11-11 (after an Xcode re-sign-in); the default-location RRFS bake was confirmed live. Henry: create version 1.1 in ASC, attach build 13, submit |
