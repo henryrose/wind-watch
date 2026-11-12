@@ -193,7 +193,7 @@ Rules:
 
 #### 4.2b RRFS as an alternative short-range model, 11 Nov 2026
 
-`?model=hrrr|rrfs` (absent = `hrrr`; anything else → 400 `bad_model`) picks the model behind `kn` … `precip`.
+`?model=hrrr|rrfs|nbm` (absent = `hrrr`; anything else → 400 `bad_model`; `nbm` below) picks the model behind `kn` … `precip`.
 Works with the default location (KV) and with `?lat&lon` (Cache API, keyed with the model). The payload shape is
 unchanged; `model` is `ncep_rrfs_conus` and `run.extended` is always null (RRFS runs every 6 h, ~84 h each, so
 Open-Meteo splices nothing). Checked against the live API 2026-11-11: same sea cell as HRRR, all six series,
@@ -207,6 +207,13 @@ RRFS horizon exactly as at the HRRR one.
   synced to the watch in the same application context. HRRR requests carry no `model` query, so their URLs, ETags
   and caches are unchanged. Switching model drops the cache like switching location. Labels that named HRRR
   (run label, horizon label, 7 d seam and subtitle) use the payload's model.
+
+**`?model=nbm` (12 Nov 2026), for the web comparison page (`/compare`).** NBM hourly over `forecast_hours=90`
+(checked against the live API: 90 non-null hours of all six series from the current hour; NBM is native hourly to
+~36 h and 3-hourly after, which Open-Meteo interpolates). Same payload shape: `model` = `ncep_nbm_conus`,
+`run.extended` null, `extended` always null (no NBM tail on NBM). The cron bakes it under `nbm:body|etag|meta` from
+the NBM meta it already fetched for the tails, so it costs no extra meta request; no NBM meta → the NBM bake is
+skipped that cron. The apps never request it.
 
 ### 4.3 What is computed where
 
@@ -240,7 +247,7 @@ Errors (JSON body `{"error": "<code>"}`):
 |---|---|
 | 503 `no_data` | KV empty, only possible before the first cron bake |
 | 400 `bad_location` | lat/lon missing, non-numeric, or out of range |
-| 400 `bad_model` | `model` other than `hrrr` / `rrfs` (§4.2b) |
+| 400 `bad_model` | `model` other than `hrrr` / `rrfs` / `nbm` (§4.2b) |
 | 502 `upstream` | custom-location path and Open-Meteo failed with no cached copy |
 
 ### 4.5 Cron

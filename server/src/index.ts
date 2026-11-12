@@ -4,7 +4,7 @@
 
 import { CUSTOM_CACHE_ORIGIN, CUSTOM_CACHE_TTL, DEFAULT_LOCATION, kvKeys } from "./config.js";
 import { aggregateNbm, enforceExtended, lastHour, nbmWindow, trimExtended } from "./nbm.js";
-import { SHORT_MODELS, fetchForecast, fetchMeta, fetchNbm, fetchNbmMeta, isOutsideCoverage, type ShortModel } from "./openmeteo.js";
+import { MODELS, SHORT_MODELS, fetchForecast, fetchMeta, fetchNbm, fetchNbmMeta, isOutsideCoverage, type ShortModel } from "./openmeteo.js";
 import { serializePayload } from "./stableStringify.js";
 import { transform } from "./transform.js";
 import type { Extended, Location, OpenMeteoMeta, Payload } from "./types.js";
@@ -75,6 +75,8 @@ interface ExtendedResult {
  * a new NBM run, not when the same run is re-requested for a shifted window.
  */
 async function extendedFor(payload: Payload, o: ExtendedOptions): Promise<ExtendedResult> {
+  // NBM's own payload has no NBM tail.
+  if (payload.model === "ncep_nbm_conus") return { extended: null, ok: true };
   const window = nbmWindow(payload.start, payload.hours);
   if (window.blocks === 0) return { extended: null, ok: true };
   // Same NBM data, same window: nothing to fetch.
@@ -110,8 +112,9 @@ export function decodeStored(body: string | null): Payload | null {
 }
 
 /**
- * Cron: rebake the default location for every short-range model (DESIGN §4.2b). Each model's
- * bake is independent: one failing never touches the other's KV. NBM meta is fetched once.
+ * Cron: rebake the default location for every model (DESIGN §4.2b): HRRR, RRFS, and NBM hourly
+ * for the web comparison page. Each bake is independent: one failing never touches another's
+ * KV. NBM meta is fetched once and serves both the NBM tail and the NBM bake.
  */
 async function runScheduled(env: Env): Promise<void> {
   const nbmMeta = await fetchNbmMeta().catch((e: unknown) => {
@@ -136,9 +139,14 @@ async function bakeDefault(env: Env, model: ShortModel, nbmMeta: OpenMeteoMeta |
   const keys = kvKeys(model);
   const tag = `scheduled ${model}`;
   try {
-    const meta = await fetchMeta(model);
+    // NBM's run metadata is the meta already fetched for the tail; no second request.
+    if (model === "nbm" && !nbmMeta) {
+      console.error(`${tag}: skipped, no NBM meta`);
+      return;
+    }
+    const meta = model === "nbm" ? (nbmMeta as OpenMeteoMeta) : await fetchMeta(model);
     const availability = String(meta.last_run_availability_time);
-    const nbmAvailability = nbmMeta ? String(nbmMeta.last_run_availability_time) : null;
+    const nbmAvailability = nbmMeta && MODELS[model].nbmTail ? String(nbmMeta.last_run_availability_time) : null;
     const [storedBody, storedMeta, storedNbm] = await Promise.all([
       env.WIND.get(keys.body),
       env.WIND.get(keys.meta),
@@ -288,7 +296,7 @@ async function serveCustom(
   try {
     const [meta, nbmMeta, forecast] = await Promise.all([
       fetchMeta(model),
-      fetchNbmMeta().catch(() => null),
+      MODELS[model].nbmTail ? fetchNbmMeta().catch(() => null) : Promise.resolve(null),
       fetchForecast({ lat, lon, cell: "nearest", timezone: "auto", model }),
     ]);
     const loc: Location = {

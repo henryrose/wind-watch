@@ -33,9 +33,19 @@ export const RRFS_KV_KEYS = {
   nbmMeta: "rrfs:nbm_meta",
 } as const;
 
+/** NBM hourly bake of the default location (`?model=nbm`); `nbmMeta` is unused (no NBM tail). */
+export const NBM_KV_KEYS = {
+  body: "nbm:body",
+  etag: "nbm:etag",
+  meta: "nbm:meta",
+  nbmMeta: "nbm:nbm_meta",
+} as const;
+
 /** KV keys of a model's default-location bake. HRRR keeps its original `default:` keys. */
 export function kvKeys(model: ShortModel): { body: string; etag: string; meta: string; nbmMeta: string } {
-  return model === "rrfs" ? RRFS_KV_KEYS : KV_KEYS;
+  if (model === "rrfs") return RRFS_KV_KEYS;
+  if (model === "nbm") return NBM_KV_KEYS;
+  return KV_KEYS;
 }
 
 /** Custom-location responses are cached under this synthetic origin (DESIGN §7). */

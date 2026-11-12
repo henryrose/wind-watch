@@ -145,6 +145,27 @@ http://localhost:8080/web/?state=horizon
   generated once with `segno`. `_redirects` makes `/ios` a 302 to the App Store page on Cloudflare Pages.
 - **Events** (GA4): `app_link_header`, `app_card_footer`, `app_strip_dismiss`.
 
+## Model comparison page (`/compare`, 12 Nov)
+
+`compare.html` + `compare-page.js`, pure logic in `lib/compare.js`, chart SVG shared with the main page in
+`lib/chart-svg.js`. Three GETs (`/v1/wind`, `?model=rrfs`, `?model=nbm`), each conditional and cached in
+`localStorage` (`ww.compare.<model>.v1`), re-checked every 10 min while visible.
+
+- **One clock.** `alignForecasts` cuts every forecast to the newest `start` among them (RRFS is baked every 6 h,
+  so its first hours are usually past), so hour index i is the same clock hour in all three. The x-scale spans
+  the longest model (`chartLayout(…, { total, yMax })`): a shorter model's chart ends at its own edge
+  (`ends Sat 4am`) and its ticks and day names carry on across the empty space. One knot scale for all three.
+- **Linked selection.** Hover, touch or ←/→ on any chart selects that hour in all three (a model past its end
+  shows the rule only). The sticky readout shows the hour in each model plus the **spread** (max − min
+  sustained): amber at ≥ 5 kn, red at ≥ 10. With nothing selected it shows the now hour.
+- **Table.** `Hourly comparison` (closed by default, remembered): one row per hour from now, a column per
+  model and the spread. Phone drops the arrows.
+- **Run lines** go amber when a pull is older than its model's cadence allows (HRRR/NBM 90 min, RRFS 8 h).
+  A model that fails or isn't baked yet shows `unavailable` and the page works with the others.
+- Query strings: `fixture=1` (`fixtures/compare/payload-*.json`, clock at the shared start + 30 min),
+  `now=<ISO>`, `hover=<hour index>`, `table=1|0`, `scheme=dark|light`.
+- Linked from the main page footer (`Compare models`). Cloudflare Pages serves it at `/compare`.
+
 ## Deploy and domains
 
 Cloudflare Pages project `wind-watch-web`; the site is **https://wind.watch** (zone on Cloudflare).
@@ -162,7 +183,8 @@ export PATH="$HOME/.nvm/versions/node/v24.13.0/bin:$PATH"   # this machine
 cd web && node --test
 ```
 
-`test/derive.test.js` checks the HANDOFF §10 expected values, the §6.2 twilight
+`test/compare.test.js` checks the comparison page's alignment, per-hour comparison and fixed-span
+layout on the three payloads in `fixtures/compare/`. `test/derive.test.js` checks the HANDOFF §10 expected values, the §6.2 twilight
 fractions, trust-state transitions, labels, and that `styles.css` carries the
 exact §4.1 ramp hexes. `test/chart.test.js` checks the chart port
 (`derive.chartLayout`, the JS twin of `docs/design/reference/chart_reference.py`)

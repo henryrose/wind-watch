@@ -275,3 +275,15 @@ HRRR | RRFS switch on the iPhone (About → Forecast model) and the watch (Setti
 | R3 | iPhone About card + watch Settings plates; watch reloads complications when its cache changes | done; simulator screenshots checked |
 | R4 | `pnpm deploy` the Worker | done 2026-11-11 (version 3c8d21e2); live: default HRRR unchanged, `?model=bogus` → 400, custom `?model=rrfs` → 76 h RRFS |
 | R5 | Build 1.1 (13): archive + upload | uploaded 2026-11-11 (after an Xcode re-sign-in); the default-location RRFS bake was confirmed live. Henry: create version 1.1 in ASC, attach build 13, submit |
+
+## Model comparison page (2026-11-12)
+
+`/compare` on the web: HRRR, RRFS and NBM hourly stacked on one clock and one knot scale, linked hover, spread.
+DESIGN §4.2b (`?model=nbm`), web/README.md.
+
+| # | Step | State |
+|---|---|---|
+| C1 | Worker: `?model=nbm` (90 h hourly, no NBM tail), cron bakes it under `nbm:*` from the shared NBM meta; NBM hourly fixture; 130 server tests + typecheck | done; `pnpm dev` bake of all three against live Open-Meteo (HRRR 44 h, RRFS 80 h, NBM 90 h, same 17Z start) saved as `fixtures/compare/` |
+| C2 | Web: `compare.html`, `compare-page.js`, `lib/compare.js`, chart SVG moved to `lib/chart-svg.js` (id prefix per chart); `chartLayout` `total`/`yMax` options; model-aware run label; footer link; deploy.sh ships the page + fixtures; 68 web tests | done; desktop, phone (375) light/dark screenshots and live mode against the local Worker checked; main page unchanged |
+| C3 | Deploy: Worker (`cd server && pnpm deploy`) first, then web (`web/deploy.sh`) | pending (Henry) |
+

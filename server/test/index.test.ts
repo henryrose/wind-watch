@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SELF, createExecutionContext, createScheduledController, env, waitOnExecutionContext } from "cloudflare:test";
 import worker, { decodeStored, etagFor, etagMatches } from "../src/index.js";
 import { KV_KEYS, USER_AGENT } from "../src/config.js";
-import { RRFS_KV_KEYS } from "../src/config.js";
+import { NBM_KV_KEYS, RRFS_KV_KEYS } from "../src/config.js";
 import { forecastURL, metaURL, metaURLFor, nbmMetaURL } from "../src/openmeteo.js";
 import { serializePayload } from "../src/stableStringify.js";
 import forecastFixture from "../../fixtures/openmeteo-forecast-2026-10-26.json";
@@ -11,6 +11,7 @@ import nbmFixture from "../../fixtures/openmeteo-nbm-forecast-2026-10-26.json";
 import nbmMetaFixture from "../../fixtures/openmeteo-nbm-meta-2026-10-26.json";
 import rrfsFixture from "../../fixtures/openmeteo-rrfs-forecast-2026-11-11.json";
 import rrfsMetaFixture from "../../fixtures/openmeteo-rrfs-meta-2026-11-11.json";
+import nbmHourlyFixture from "../../fixtures/openmeteo-nbm-hourly-forecast-2026-11-12.json";
 import type { Payload } from "../src/types.js";
 
 // The handler tests run on the 26 Oct capture: HRRR with the §4.2a series (44 hours from
@@ -42,6 +43,8 @@ interface Counters {
   rrfsMeta: number;
   /** RRFS forecast requests. */
   rrfs: number;
+  /** NBM hourly (`?model=nbm`) forecast requests, told apart by `forecast_hours`. */
+  nbmHourly: number;
   /** Every upstream request seen, in order. */
   requests: Request[];
 }
@@ -63,10 +66,13 @@ interface MockOptions {
   rrfsMeta?: unknown;
   rrfsStatus?: number;
   rrfsBody?: unknown;
+  /** NBM hourly forecast; 503 unless a body is given, like RRFS meta. */
+  nbmHourlyStatus?: number;
+  nbmHourlyBody?: unknown;
 }
 
 function mockUpstream(opts: MockOptions = {}): Counters {
-  const counters: Counters = { meta: 0, nbmMeta: 0, forecast: 0, nbm: 0, rrfsMeta: 0, rrfs: 0, requests: [] };
+  const counters: Counters = { meta: 0, nbmMeta: 0, forecast: 0, nbm: 0, rrfsMeta: 0, rrfs: 0, nbmHourly: 0, requests: [] };
   const json = (status: number, data: unknown) =>
     new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -89,6 +95,10 @@ function mockUpstream(opts: MockOptions = {}): Counters {
     if (url.pathname === NBM_META_PATH) {
       counters.nbmMeta++;
       return json(opts.nbmMetaStatus ?? 200, opts.nbmMeta ?? nbmMetaFixture);
+    }
+    if (url.pathname === "/v1/forecast" && url.searchParams.get("models") === "ncep_nbm_conus" && url.searchParams.has("forecast_hours")) {
+      counters.nbmHourly++;
+      return json(opts.nbmHourlyStatus ?? (opts.nbmHourlyBody ? 200 : 503), opts.nbmHourlyBody ?? { error: true, reason: "not mocked" });
     }
     if (url.pathname === "/v1/forecast" && url.searchParams.get("models") === "ncep_nbm_conus") {
       counters.nbm++;
@@ -134,8 +144,8 @@ async function get(path: string, headers: Record<string, string> = {}, method = 
 }
 
 async function clearState(): Promise<void> {
-  await Promise.all([...Object.values(KV_KEYS), ...Object.values(RRFS_KV_KEYS)].map((k) => env.WIND.delete(k)));
-  for (const q of ["lat=48.1&lon=-122.75&model=rrfs", "lat=48.1&lon=-122.75", "lat=48.1&lon=-122.76", "lat=21.31&lon=-157.86", "lat=51.5&lon=-0.12"]) {
+  await Promise.all([...Object.values(KV_KEYS), ...Object.values(RRFS_KV_KEYS), ...Object.values(NBM_KV_KEYS)].map((k) => env.WIND.delete(k)));
+  for (const q of ["lat=48.1&lon=-122.75&model=rrfs", "lat=48.1&lon=-122.75&model=nbm", "lat=48.1&lon=-122.75", "lat=48.1&lon=-122.76", "lat=21.31&lon=-157.86", "lat=51.5&lon=-0.12"]) {
     await caches.default.delete(new Request(`https://wind-watch.cache/v1/wind?${q}`));
   }
 }
@@ -713,5 +723,76 @@ describe("RRFS", () => {
     expect(c.rrfs).toBe(1);
     const hrrr = await get("/v1/wind?lat=48.1&lon=-122.75");
     expect(((await hrrr.json()) as Payload).model).toBe("ncep_hrrr_conus");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// NBM hourly (`?model=nbm`, the web comparison page)
+
+describe("NBM hourly", () => {
+  const NBM_HOURS = 90;
+
+  it("the cron bakes NBM hourly under nbm: keys with the NBM meta it already has", async () => {
+    const c = mockUpstream({ nbmHourlyBody: nbmHourlyFixture });
+    await runScheduled();
+    expect(c.nbmMeta).toBe(1); // one request serves the HRRR tail, the RRFS tail and the NBM bake
+    expect(c.nbmHourly).toBe(1);
+    const [req] = forecastRequests(c, "ncep_nbm_conus").filter((u) => u.searchParams.has("forecast_hours"));
+    expect(req!.searchParams.get("forecast_hours")).toBe("90");
+    expect(req!.searchParams.get("cell_selection")).toBe("sea");
+
+    const nbm = JSON.parse((await env.WIND.get(NBM_KV_KEYS.body)) as string) as Payload;
+    expect(nbm.model).toBe("ncep_nbm_conus");
+    expect(nbm.hours).toBe(NBM_HOURS);
+    expect(nbm.extended).toBeNull();
+    expect(nbm.run).toEqual({ latest: nbmMetaFixture.last_run_initialisation_time, extended: null });
+    expect(await env.WIND.get(NBM_KV_KEYS.meta)).toBe(String(nbmMetaFixture.last_run_availability_time));
+    expect((await storedPayload()).model).toBe("ncep_hrrr_conus");
+    expect((await storedPayload()).extended).not.toBeNull();
+  });
+
+  it("an unchanged NBM run is not refetched; a new one is", async () => {
+    mockUpstream({ nbmHourlyBody: nbmHourlyFixture });
+    await runScheduled();
+    const same = mockUpstream({ nbmHourlyBody: nbmHourlyFixture });
+    await runScheduled();
+    expect(same.nbmHourly).toBe(0);
+    const next = mockUpstream({ nbmHourlyBody: nbmHourlyFixture, nbmMeta: newNbmMeta });
+    await runScheduled();
+    expect(next.nbmHourly).toBe(1);
+    expect(next.nbmMeta).toBe(1);
+  });
+
+  it("no NBM meta skips the NBM bake without a second meta request", async () => {
+    const c = mockUpstream({ nbmHourlyBody: nbmHourlyFixture, nbmMetaStatus: 503 });
+    await runScheduled();
+    expect(c.nbmMeta).toBe(1);
+    expect(c.nbmHourly).toBe(0);
+    expect(await env.WIND.get(NBM_KV_KEYS.body)).toBeNull();
+    expect((await storedPayload()).hours).toBe(HRRR_HOURS);
+  });
+
+  it("GET ?model=nbm serves the NBM bake with its own ETag", async () => {
+    mockUpstream({ nbmHourlyBody: nbmHourlyFixture });
+    await runScheduled();
+    const r = await get("/v1/wind?model=nbm");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("ETag")).toBe(await env.WIND.get(NBM_KV_KEYS.etag));
+    expect(((await r.json()) as Payload).model).toBe("ncep_nbm_conus");
+    const again = await get("/v1/wind?model=NBM", { "If-None-Match": r.headers.get("ETag")! });
+    expect(again.status).toBe(304);
+  });
+
+  it("a custom location with model=nbm asks only for NBM hourly, with no tail", async () => {
+    const c = mockUpstream({ nbmHourlyBody: nbmHourlyFixture });
+    const r = await get("/v1/wind?lat=48.1&lon=-122.75&model=nbm");
+    expect(r.status).toBe(200);
+    const p = (await r.json()) as Payload;
+    expect(p.model).toBe("ncep_nbm_conus");
+    expect(p.extended).toBeNull();
+    expect(c.nbmHourly).toBe(1);
+    expect(c.nbm).toBe(0);
+    const [req] = forecastRequests(c, "ncep_nbm_conus");
+    expect(req!.toString()).toBe(forecastURL({ lat: 48.1, lon: -122.75, cell: "nearest", timezone: "auto", model: "nbm" }));
   });
 });

@@ -670,3 +670,92 @@ td.temp { color: var(--ink-body); font-weight: 600; }
 /* Inside the table card the row rules switch from `card` to `hairline` so they stay visible. */
 .table-card td { border-bottom-color: color-mix(in srgb, var(--hairline) 60%, transparent); }
 .table-card tr.now td { background: color-mix(in srgb, var(--ground) 40%, transparent); }
+
+/* --- Model comparison page (compare.html) --------------------------------- */
+.brand-link { color: inherit; text-decoration: none; }
+.cmp-header h1 { margin: 0; }
+.cmp-sub { margin: 6px 0 0; font-size: 15px; line-height: 21px; color: var(--ink-secondary); }
+
+/* Sticky readout: the selected hour (or now) in every model. */
+.cmp-readout {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 10px var(--gutter) 12px;
+  background: color-mix(in srgb, var(--ground) 92%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hairline);
+  font-variant-numeric: tabular-nums;
+}
+.cmp-readout:empty { display: none; }
+.cmp-when { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.cmp-when-t { font-size: 15px; font-weight: 700; color: var(--ink-primary); }
+.cmp-when-rel { font-size: 13px; font-weight: 600; color: var(--ink-secondary); }
+.cmp-spread { margin-left: auto; font-size: 13px; color: var(--ink-secondary); }
+.cmp-spread b { font-size: 15px; color: var(--ink-primary); }
+.cmp-spread.spread-mid b, td.spread-mid { color: var(--trust-amber); }
+.cmp-spread.spread-high b, td.spread-high { color: var(--bft-7); }
+td.spread-mid, td.spread-high { font-weight: 700; }
+.cmp-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cmp-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--card);
+}
+.cmp-cell-model { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-secondary); min-width: 48px; }
+.cmp-cell-model .dot { width: 8px; height: 8px; border-radius: 50%; }
+.cmp-cell-kn { display: inline-flex; align-items: baseline; gap: 6px; }
+.cmp-cell-kn .n { font-size: 24px; font-weight: 700; line-height: 1; color: var(--ink-primary); }
+.cmp-cell-kn .g { font-size: 16px; font-weight: 600; color: var(--ink-body); }
+.cmp-cell-kn .gl { font-size: 12px; color: var(--ink-secondary); margin-right: 1px; }
+.cmp-cell-dir { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-secondary); }
+.cmp-cell-dir svg { display: block; fill: var(--ink-primary); }
+.cmp-cell-none { font-size: 13px; color: var(--ink-disabled); }
+
+.cmp-charts { display: flex; flex-direction: column; gap: 12px; }
+.cmp-card { padding-top: 14px; padding-bottom: 14px; }
+.cmp-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.cmp-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: 0.03em; color: var(--ink-primary); }
+.cmp-run { font-size: 13px; font-weight: 600; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+.cmp-run.amber { color: var(--trust-amber); }
+.cmp-detail { margin: 2px 0 8px; font-size: 12px; color: var(--ink-secondary); }
+.cmp-missing { margin: 8px 0 4px; font-size: 14px; color: var(--ink-secondary); }
+.cmp-legend { margin-top: 0; }
+
+.cmp-table { min-width: 520px; }
+.cmp-table td.cmp-td { font-weight: 400; }
+.cmp-td-in { display: inline-flex; align-items: center; gap: 6px; }
+.cmp-td-in b { font-weight: 700; color: var(--ink-primary); min-width: 2ch; text-align: right; }
+.cmp-td-in .g { color: var(--ink-body); min-width: 3ch; }
+.cmp-td-in svg { display: block; fill: var(--ink-primary); fill-opacity: 0.85; }
+.cmp-td-dir { color: var(--ink-secondary); font-size: 13px; min-width: 2.5ch; text-align: left; }
+.cmp-td-none { color: var(--ink-disabled); }
+.table-card tr.day-row th { padding-top: 14px; }
+
+.cmp-about h2 { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--ink-primary); }
+.cmp-about p { margin: 6px 0 0; font-size: 14px; line-height: 21px; color: var(--ink-body); max-width: 78ch; }
+
+@media (max-width: 599px) {
+  .cmp-sub { font-size: 14px; line-height: 19px; }
+  .cmp-readout { padding: 8px var(--gutter) 10px; }
+  .cmp-when { margin-bottom: 6px; }
+  .cmp-cells { gap: 6px; }
+  .cmp-cell { flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 8px; }
+  .cmp-cell-kn .n { font-size: 22px; }
+  .cmp-cell-kn .g { font-size: 14px; }
+  .page-compare .cmp-card { padding: 12px 0 10px; }
+  .cmp-head, .cmp-detail, .cmp-missing { padding: 0 16px; }
+  .cmp-detail { font-size: 11px; line-height: 15px; }
+  .page-compare .cmp-legend { display: flex; padding: 0 4px; gap: 10px 14px; font-size: 11px; }
+  .cmp-table { min-width: 0; font-size: 14px; }
+  .cmp-table th, .cmp-table td { padding: 8px 5px; }
+  .cmp-td-in { gap: 4px; }
+  .cmp-about { padding: 14px 16px; }
+}

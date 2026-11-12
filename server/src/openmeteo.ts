@@ -6,12 +6,12 @@ import type { OpenMeteoForecast, OpenMeteoMeta } from "./types.js";
 const API = "https://api.open-meteo.com";
 
 /** The short-range models a client can pick with `?model=` (DESIGN §4.2b). */
-export type ShortModel = "hrrr" | "rrfs";
-export const SHORT_MODELS: readonly ShortModel[] = ["hrrr", "rrfs"];
+export type ShortModel = "hrrr" | "rrfs" | "nbm";
+export const SHORT_MODELS: readonly ShortModel[] = ["hrrr", "rrfs", "nbm"];
 
 export interface ModelSpec {
   /** Open-Meteo model id, also the payload's `model`. */
-  id: "ncep_hrrr_conus" | "ncep_rrfs_conus";
+  id: "ncep_hrrr_conus" | "ncep_rrfs_conus" | "ncep_nbm_conus";
   /** `forecast_hours` asked for; past the model's last hour Open-Meteo returns nulls. */
   forecastHours: number;
   /**
@@ -20,16 +20,21 @@ export interface ModelSpec {
    * and nothing is spliced (RRFS: one run every 6 h, ~84 h each, checked 2026-11-11).
    */
   longRunHours: number | null;
+  /** True when NBM 3-hour blocks are appended after the horizon (§4.2a); false for NBM itself. */
+  nbmTail: boolean;
 }
 
 export const MODELS: Record<ShortModel, ModelSpec> = {
-  hrrr: { id: "ncep_hrrr_conus", forecastHours: 50, longRunHours: 48 },
-  rrfs: { id: "ncep_rrfs_conus", forecastHours: 90, longRunHours: null },
+  hrrr: { id: "ncep_hrrr_conus", forecastHours: 50, longRunHours: 48, nbmTail: true },
+  rrfs: { id: "ncep_rrfs_conus", forecastHours: 90, longRunHours: null, nbmTail: true },
+  // NBM hourly over the same 90 h as RRFS, for the web comparison page. NBM is natively
+  // hourly to ~36 h and 3-hourly after; Open-Meteo interpolates the hours in between.
+  nbm: { id: "ncep_nbm_conus", forecastHours: 90, longRunHours: null, nbmTail: false },
 };
 
 /** HRRR's Open-Meteo id; kept for callers that predate RRFS. */
 export const MODEL = MODELS.hrrr.id;
-/** National Blend of Models, used only after the short-range horizon (DESIGN §4.2a). */
+/** National Blend of Models: the 3-hour tail after the short-range horizon (DESIGN §4.2a), and `?model=nbm`. */
 export const NBM_MODEL = "ncep_nbm_conus";
 
 /** A model's run metadata; not rate-limited per Open-Meteo (DESIGN §2.2). */
