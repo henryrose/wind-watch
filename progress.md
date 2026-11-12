@@ -285,5 +285,5 @@ DESIGN §4.2b (`?model=nbm`), web/README.md.
 |---|---|---|
 | C1 | Worker: `?model=nbm` (90 h hourly, no NBM tail), cron bakes it under `nbm:*` from the shared NBM meta; NBM hourly fixture; 130 server tests + typecheck | done; `pnpm dev` bake of all three against live Open-Meteo (HRRR 44 h, RRFS 80 h, NBM 90 h, same 17Z start) saved as `fixtures/compare/` |
 | C2 | Web: `compare.html`, `compare-page.js`, `lib/compare.js`, chart SVG moved to `lib/chart-svg.js` (id prefix per chart); `chartLayout` `total`/`yMax` options; model-aware run label; footer link; deploy.sh ships the page + fixtures; 68 web tests | done; desktop, phone (375) light/dark screenshots and live mode against the local Worker checked; main page unchanged |
-| C3 | Deploy: Worker (`cd server && pnpm deploy`) first, then web (`web/deploy.sh`) | pending (Henry) |
+| C3 | Deploy: Worker (`cd server && pnpm deploy`) first, then web (`web/deploy.sh`) | done | Worker 1c1ee91d, Pages 96a3d782 (2026-11-12) |
 
