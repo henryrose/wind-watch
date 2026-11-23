@@ -12,40 +12,33 @@ export const DEFAULT_LOCATION: Location = {
   cell: "sea",
 };
 
-/** KV keys for the default-location bake. */
-export const KV_KEYS = {
-  body: "default:body",
-  etag: "default:etag",
-  /** `last_run_availability_time` of the meta.json the bake was made from, as a decimal string. */
-  meta: "default:meta",
+/**
+ * KV layout: one value per model, so a bake costs one write (KV's free tier allows 1,000 a day).
+ * The value is the payload body; its KV metadata (`StoredMeta`) carries the ETag and the run
+ * availability times the bake was made from. HRRR keeps its original `default:body` key.
+ */
+export const KV_BODY_KEYS = {
+  hrrr: "default:body",
+  rrfs: "rrfs:body",
+  nbm: "nbm:body",
+} as const satisfies Record<ShortModel, string>;
+
+/** KV metadata stored beside a bake's body. */
+export interface StoredMeta {
+  /** `"sha256-<first 16 hex of SHA-256(body)>"` (DESIGN §4.4). */
+  etag: string;
+  /** `last_run_availability_time` of the model meta.json the bake was made from, decimal string. */
+  meta: string;
   /**
-   * NBM `last_run_availability_time` the bake's `extended` was fetched from. Deleted when
-   * an NBM fetch fails, so the next cron retries.
+   * NBM `last_run_availability_time` the bake's `extended` was fetched from, or null when NBM
+   * failed (so the next cron retries) and for the NBM bake itself (no tail).
    */
-  nbmMeta: "default:nbm_meta",
-} as const;
+  nbmMeta: string | null;
+}
 
-/** RRFS bake of the default location: same layout as KV_KEYS under an `rrfs:` prefix. */
-export const RRFS_KV_KEYS = {
-  body: "rrfs:body",
-  etag: "rrfs:etag",
-  meta: "rrfs:meta",
-  nbmMeta: "rrfs:nbm_meta",
-} as const;
-
-/** NBM hourly bake of the default location (`?model=nbm`); `nbmMeta` is unused (no NBM tail). */
-export const NBM_KV_KEYS = {
-  body: "nbm:body",
-  etag: "nbm:etag",
-  meta: "nbm:meta",
-  nbmMeta: "nbm:nbm_meta",
-} as const;
-
-/** KV keys of a model's default-location bake. HRRR keeps its original `default:` keys. */
-export function kvKeys(model: ShortModel): { body: string; etag: string; meta: string; nbmMeta: string } {
-  if (model === "rrfs") return RRFS_KV_KEYS;
-  if (model === "nbm") return NBM_KV_KEYS;
-  return KV_KEYS;
+/** KV key of a model's default-location bake. */
+export function kvKey(model: ShortModel): string {
+  return KV_BODY_KEYS[model];
 }
 
 /** Custom-location responses are cached under this synthetic origin (DESIGN §7). */

@@ -2,7 +2,7 @@
 // minutes (DESIGN §4.5, §4.2a); `fetch` serves it at GET /v1/wind with an ETag
 // (§4.4) and bakes custom locations on demand behind the Cache API (§7).
 
-import { CUSTOM_CACHE_ORIGIN, CUSTOM_CACHE_TTL, DEFAULT_LOCATION, kvKeys } from "./config.js";
+import { CUSTOM_CACHE_ORIGIN, CUSTOM_CACHE_TTL, DEFAULT_LOCATION, kvKey, type StoredMeta } from "./config.js";
 import { aggregateNbm, enforceExtended, lastHour, nbmWindow, trimExtended } from "./nbm.js";
 import { MODELS, SHORT_MODELS, fetchForecast, fetchMeta, fetchNbm, fetchNbmMeta, isOutsideCoverage, type ShortModel } from "./openmeteo.js";
 import { serializePayload } from "./stableStringify.js";
@@ -127,16 +127,19 @@ async function runScheduled(env: Env): Promise<void> {
 /**
  * Rebake one model's default location when it or NBM has a new run (DESIGN §4.2a, §4.5).
  *
- * - New HRRR (its meta availability differs from `default:meta`, or the stored body is
+ * - New HRRR (its meta availability differs from the stored `meta`, or the stored body is
  *   unusable): fetch HRRR, transform, top-level `fetched` = now. Otherwise the stored
  *   payload's HRRR part is reused byte for byte, so `start`, `hours` and `fetched` hold.
- * - NBM is fetched when its availability differs from `default:nbm_meta` or the HRRR
+ * - NBM is fetched when its availability differs from the stored `nbmMeta` or the HRRR
  *   horizon moved. Failure keeps the previous `extended` if it re-cuts onto the new
- *   `from`, else null, and clears `default:nbm_meta` so the next cron retries.
- * - KV is written only where a value changed, so an unchanged bake keeps its ETag.
+ *   `from`, else null, and clears the stored `nbmMeta` so the next cron retries.
+ * - One KV write per bake at most: the body, with the ETag and both availability times as
+ *   its metadata. Nothing is written when the baked body would be the same as the stored one
+ *   apart from `fetched` (Open-Meteo can move a run's availability time without new data):
+ *   the stored `fetched` is kept, and the next cron simply checks again.
  */
 async function bakeDefault(env: Env, model: ShortModel, nbmMeta: OpenMeteoMeta | null): Promise<void> {
-  const keys = kvKeys(model);
+  const key = kvKey(model);
   const tag = `scheduled ${model}`;
   try {
     // NBM's run metadata is the meta already fetched for the tail; no second request.
@@ -147,11 +150,11 @@ async function bakeDefault(env: Env, model: ShortModel, nbmMeta: OpenMeteoMeta |
     const meta = model === "nbm" ? (nbmMeta as OpenMeteoMeta) : await fetchMeta(model);
     const availability = String(meta.last_run_availability_time);
     const nbmAvailability = nbmMeta && MODELS[model].nbmTail ? String(nbmMeta.last_run_availability_time) : null;
-    const [storedBody, storedMeta, storedNbm] = await Promise.all([
-      env.WIND.get(keys.body),
-      env.WIND.get(keys.meta),
-      env.WIND.get(keys.nbmMeta),
-    ]);
+    const stored = await env.WIND.getWithMetadata<StoredMeta>(key, "text");
+    const storedBody = stored.value;
+    // A body without metadata (baked before the one-key layout) counts as an unknown run.
+    const storedMeta = stored.metadata?.meta ?? null;
+    const storedNbm = stored.metadata?.nbmMeta ?? null;
     const previous = decodeStored(storedBody);
     const hrrrNew = previous === null || storedMeta !== availability;
     const nbmNew = nbmAvailability !== null && storedNbm !== nbmAvailability;
@@ -191,22 +194,29 @@ async function bakeDefault(env: Env, model: ShortModel, nbmMeta: OpenMeteoMeta |
       now,
     });
     payload.extended = extended;
-    const { body, etag } = await bake(payload);
-
-    // Not atomic: a reader may briefly see the new body with the old etag, which
-    // only costs it one extra 200 on its next check. Metas go last so a failed
-    // write is retried by the next cron.
-    if (body !== storedBody) {
-      await env.WIND.put(keys.body, body);
-      await env.WIND.put(keys.etag, etag);
+    let { body, etag } = await bake(payload);
+    // Same forecast as the stored bake apart from the fetch time: keep the stored `fetched`,
+    // so the body (and ETag) is byte for byte the stored one and nothing is written.
+    if (hrrrNew && previous !== null && body !== storedBody && payload.fetched !== previous.fetched) {
+      const kept = await bake({ ...payload, fetched: previous.fetched });
+      if (kept.body === storedBody) {
+        payload.fetched = previous.fetched;
+        ({ body, etag } = kept);
+      }
     }
-    if (storedMeta !== availability) await env.WIND.put(keys.meta, availability);
-    if (ok && nbmAvailability !== null && storedNbm !== nbmAvailability) await env.WIND.put(keys.nbmMeta, nbmAvailability);
-    if (!ok && storedNbm !== null) await env.WIND.delete(keys.nbmMeta);
+
+    const changed = body !== storedBody;
+    // A failed NBM fetch must clear the stored NBM availability so the next cron retries.
+    const clearNbm = !ok && storedNbm !== null;
+    if (changed || clearNbm) {
+      const metadata: StoredMeta = { etag, meta: availability, nbmMeta: ok ? nbmAvailability : null };
+      await env.WIND.put(key, body, { metadata });
+    }
     const blocks = payload.extended?.blocks ?? 0;
     console.log(
       `${tag}: baked ${payload.hours} hours${hrrrNew ? ` (new ${model.toUpperCase()})` : ""} + ${blocks} NBM blocks${nbmNew ? " (new NBM)" : ""}, ` +
-        `${new TextEncoder().encode(body).byteLength} bytes, etag ${etag}${body === storedBody ? " (unchanged)" : ""}`,
+        `${new TextEncoder().encode(body).byteLength} bytes, etag ${etag}` +
+        (changed ? "" : clearNbm ? " (same body; NBM retry flagged)" : " (same forecast, not written)"),
     );
   } catch (e) {
     // Last bake survives; the client labels its age.
@@ -252,10 +262,10 @@ function payloadResponse(body: string, etag: string, request: Request): Response
 // Default location: KV read
 
 async function serveDefault(request: Request, env: Env, model: ShortModel): Promise<Response> {
-  const keys = kvKeys(model);
-  const [body, etag] = await Promise.all([env.WIND.get(keys.body), env.WIND.get(keys.etag)]);
-  if (body === null || etag === null) return jsonError(503, "no_data", request.method === "HEAD");
-  return payloadResponse(body, etag, request);
+  const { value: body, metadata } = await env.WIND.getWithMetadata<StoredMeta>(kvKey(model), "text");
+  if (body === null) return jsonError(503, "no_data", request.method === "HEAD");
+  // A body baked before the one-key layout has no metadata; its ETag is a pure function of it.
+  return payloadResponse(body, metadata?.etag ?? (await etagFor(body)), request);
 }
 
 // ---------------------------------------------------------------------------

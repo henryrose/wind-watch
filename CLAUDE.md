@@ -45,7 +45,7 @@ cd server && pnpm install && pnpm test && pnpm typecheck
 pnpm dev --test-scheduled --port 8787                        # local Worker (no `--` before the flag)
 curl -s "http://localhost:8787/__scheduled?cron=*/10+*+*+*+*" # bake into local KV (hits Open-Meteo once)
 curl -i localhost:8787/v1/wind                                # 200 + ETag; repeat with If-None-Match → 304
-pnpm deploy | pnpm tail | pnpm kv:get default:etag            # deploy Mac only (see server/README.md)
+pnpm deploy | pnpm tail | pnpm kv:get default:body            # deploy Mac only (see server/README.md)
 
 # Swift package (pure logic + shared SwiftUI; tests run on macOS)
 cd apple/WindCore && swift test

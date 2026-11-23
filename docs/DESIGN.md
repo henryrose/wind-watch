@@ -201,8 +201,8 @@ Open-Meteo splices nothing). Checked against the live API 2026-11-11: same sea c
 RRFS horizon exactly as at the HRRR one.
 
 - **Cron:** the default location is baked for both models in one invocation, NBM meta fetched once. HRRR keeps its
-  `default:*` KV keys; RRFS uses `rrfs:body|etag|meta|nbm_meta`. The bakes are independent: one failing never touches
-  the other's keys. RRFS adds ≤ ~10 KV writes/day.
+  `default:body` KV key; RRFS uses `rrfs:body`, NBM hourly `nbm:body`, each with `{etag, meta, nbmMeta}` as KV
+  metadata, so one write per changed bake. The bakes are independent: one failing never touches the other's key.
 - **Clients:** the model is a device setting stored with the location list (`Preferences.model`, absent = HRRR) and
   synced to the watch in the same application context. HRRR requests carry no `model` query, so their URLs, ETags
   and caches are unchanged. Switching model drops the cache like switching location. Labels that named HRRR
@@ -252,7 +252,7 @@ Errors (JSON body `{"error": "<code>"}`):
 
 ### 4.5 Cron
 
-`*/10 * * * *`. Steps: fetch `meta.json` (not rate-limited) → if `last_run_availability_time` unchanged, exit → fetch forecast with `cell_selection=sea&timezone=GMT&timeformat=unixtime&forecast_hours=50` → transform → write `KV["default"] = {body, etag, meta_availability}`. KV writes: ≤144/day, typically ~24/day with the skip. Limit is 1,000/day.
+`*/10 * * * *`. Steps: fetch `meta.json` (not rate-limited) → if `last_run_availability_time` unchanged, exit → fetch forecast with `cell_selection=sea&timezone=GMT&timeformat=unixtime&forecast_hours=50` → transform → write `KV["default:body"]` = body with metadata `{etag, meta, nbmMeta}`, one write, skipped when the body equals the stored one apart from `fetched`. KV writes: ~40/day per model (new runs plus NBM-tail updates), ~120/day for the three. Limit is 1,000/day. (Until Nov 2026 body, etag and both metas were separate keys, ~3.5 writes per bake, and the three-model cron hit the limit daily.)
 
 ## 5. Watch refresh and the complication
 
@@ -385,7 +385,7 @@ Targets: iOS app, watchOS app, watchOS widget extension, plus the `WindCore` pac
 |---|---|---|---|
 | Apple Developer Program | $8.25 | $99 | Required for TestFlight and App Groups on device. Held by the deploy account. |
 | Cloudflare Workers, Free plan | $0 | $0 | 100,000 req/day, 10 ms CPU/req, 5 cron triggers. We use ~30 req/day and 1 cron. |
-| Workers KV, Free | $0 | $0 | 100k reads / 1k writes per day. We use ~30 reads, ≤144 writes. |
+| Workers KV, Free | $0 | $0 | 100k reads / 1k writes per day. One read per default request, ~120 writes/day (three models). |
 | `workers.dev` subdomain | $0 | $0 | No custom domain needed. |
 | Open-Meteo | $0 | $0 | Non-commercial, CC-BY attribution in-app. |
 | **Total excluding Apple** | **$0** | **$0** | |

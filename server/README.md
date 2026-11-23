@@ -104,7 +104,7 @@ All from `server/`. Every `pnpm <name>` below is a script in `package.json`.
 | `pnpm dev` | Local Worker at `http://localhost:8787` with a local KV; add `--test-scheduled` to expose the cron (pnpm forwards flags; do not insert `--`) |
 | `pnpm deploy` | `wrangler deploy`: redeploys code and the cron trigger; KV data is untouched |
 | `pnpm tail` | Live logs from the deployed Worker (`scheduled: baked 44 hours (new HRRR) + 41 NBM blocks, 2395 bytes, etag …` / `scheduled: unchanged …` / `nbm: failed …`) |
-| `pnpm kv:get <key>` | Read a production KV key: `pnpm kv:get default:etag`, `pnpm kv:get default:meta`, `pnpm kv:get default:nbm_meta`, `pnpm kv:get default:body` |
+| `pnpm kv:get <key>` | Read a production bake's body: `pnpm kv:get default:body` (HRRR), `rrfs:body`, `nbm:body`. Its ETag and run times are KV metadata: `pnpm exec wrangler kv key list --binding WIND --remote` shows them |
 
 Local bake and inspection:
 
@@ -122,9 +122,10 @@ Redeploy after a code change: `pnpm test && pnpm typecheck && pnpm deploy`.
 
 1. Cron `*/10 * * * *` → `scheduled()` fetches `meta.json` for `ncep_hrrr_conus` and
    `ncep_nbm_conus` (not rate-limited).
-2. If HRRR's `last_run_availability_time` equals `default:meta` and NBM's equals
-   `default:nbm_meta`, it logs `unchanged` and stops. So KV is written only when a model has a
-   new run, about twice an hour.
+2. Each model's bake is one KV value (`default:body` for HRRR, `rrfs:body`, `nbm:body`) whose
+   metadata holds `{ etag, meta, nbmMeta }`: the ETag and the HRRR/NBM
+   `last_run_availability_time` it was baked from. If both availability times match, it logs
+   `unchanged` and stops.
 3. New HRRR: fetch the forecast (`cell_selection=sea`, 50 hours, knots, unix times, wind +
    `temperature_2m,cloud_cover,precipitation`), run `transform()` (truncate at the first null
    wind hour, round, fill sky/temperature holes from the nearest hour, infer the extended run,
@@ -136,15 +137,19 @@ Redeploy after a code change: `pnpm test && pnpm typecheck && pnpm deploy`.
    are both unchanged. `extended.fetched` changes only with a new NBM run.
 5. NBM failure (error, all null, outside its grid, meta down) never fails a bake: the previous
    `extended` is kept if it re-cuts to whole blocks at the new `from`, else `extended` is null.
-   `default:nbm_meta` is then cleared so the next cron retries NBM alone.
+   The stored `nbmMeta` is then cleared so the next cron retries NBM alone.
 6. `enforceExtended` drops any `extended` that doesn't start exactly at `start + hours*3600`,
-   then the payload is serialised with a fixed key order. KV keys are written only when their
-   value changed: `default:body`, `default:etag` (`"sha256-<first 16 hex of SHA-256(body)>"`),
-   `default:meta`, `default:nbm_meta`. Same data → same bytes → same ETag.
+   then the payload is serialised with a fixed key order and hashed
+   (`"sha256-<first 16 hex of SHA-256(body)>"`). Same data → same bytes → same ETag. One KV
+   write per changed bake (body + metadata), and none when the new body equals the stored one
+   apart from `fetched`: Open-Meteo can move a run's availability time with no new data, and
+   then the stored `fetched` is kept and nothing is written (the next cron checks again). This
+   keeps the free tier's 1,000 writes/day out of reach: ~120/day across the three models.
 7. Any HRRR failure in steps 1–3 is logged and nothing is written: the last bake keeps serving
    and its `fetched` stops advancing, which the clients show as age. A stored body from before
    §4.2a counts as no bake (the next cron refetches HRRR).
-8. `GET /v1/wind` reads body + etag from KV; `If-None-Match` (weak tags and lists accepted)
+8. `GET /v1/wind` reads the body and its metadata ETag from KV in one read (a body without
+   metadata, from the old layout, gets its ETag computed); `If-None-Match` (weak tags and lists accepted)
    → `304` with no body; otherwise `200`. `Cache-Control: no-cache`, CORS `*`.
 9. `GET /v1/wind?lat&lon` validates and rounds to 2 dp, looks in `caches.default` under
    `https://wind-watch.cache/v1/wind?lat=..&lon=..`, and on a miss fetches both models with
