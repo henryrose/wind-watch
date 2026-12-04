@@ -9,7 +9,7 @@ dist="$(mktemp -d)"
 trap 'rm -rf "$dist"' EXIT
 
 cd "$repo/web"
-cp -R index.html app.js compare.html compare-page.js config.js styles.css privacy.html _redirects _worker.js lib icons "$dist/"
+cp -R index.html app.js compare.html compare-page.js config.js styles.css privacy.html _redirects _worker.js lib icons text2sail "$dist/"
 mkdir -p "$dist/fixtures/compare"
 cp "$repo/fixtures/payload-reference.json" "$dist/fixtures/"
 cp "$repo/fixtures/compare/"payload-*.json "$dist/fixtures/compare/"
