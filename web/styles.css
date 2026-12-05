@@ -16,6 +16,9 @@
   --link: #2A5F8F;
   --nbm-ink: #2A5F8F;   /* seam label / NBM tags; #9BB7D4 in dark */
   --nbm-tint: #2A86C4;  /* NBM region, 4.5 %; #4FA3D8 in dark */
+  --t2s: #17785F;       /* Text to Sail: Force 3 teal, darkened for text; #3FC2A0 in dark */
+  --t2s-on: #FFFFFF;
+  --t2s-tint: #E6F3EF;
 
   --bft-calm: #8A97A6;
   --bft-2: #2A86C4;
@@ -57,6 +60,9 @@
     --link: #9BB7D4;
     --nbm-ink: #9BB7D4;
     --nbm-tint: #4FA3D8;
+    --t2s: #3FC2A0;
+    --t2s-on: #0B0E12;
+    --t2s-tint: #12302A;
     --bft-calm: #5C6B7A;
     --bft-2: #4FA3D8;
     --bft-3: #3FC2A0;
@@ -88,6 +94,9 @@
   --link: #9BB7D4;
   --nbm-ink: #9BB7D4;
   --nbm-tint: #4FA3D8;
+  --t2s: #3FC2A0;
+  --t2s-on: #0B0E12;
+  --t2s-tint: #12302A;
   --bft-calm: #5C6B7A;
   --bft-2: #4FA3D8;
   --bft-3: #3FC2A0;
@@ -537,6 +546,38 @@ td.temp { color: var(--ink-body); font-weight: 600; }
 .app-link { font-size: 12px; font-weight: 600; color: var(--link); text-decoration: none; white-space: nowrap; }
 .app-link:hover { color: var(--ink-primary); }
 
+/* --- Text to Sail (the SMS sailing list at /text2sail/) ------------------- */
+.t2s-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px;
+  background: var(--t2s-tint); color: var(--t2s);
+  font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.t2s-pill:hover { color: var(--ink-primary); }
+.t2s-card {
+  display: flex; align-items: flex-start; gap: 24px;
+  padding: 20px 24px;
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+.t2s-icon {
+  flex: none; width: 48px; height: 48px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--t2s); color: var(--t2s-on);
+}
+.t2s-text { display: flex; flex-direction: column; gap: 6px; flex: 1 1 260px; min-width: 0; }
+.t2s-title { font-size: 17px; line-height: 22px; font-weight: 700; }
+.t2s-body { font-size: 14px; line-height: 19px; color: var(--ink-secondary); }
+.t2s-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 6px; }
+.t2s-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 999px;
+  background: var(--t2s); color: var(--t2s-on);
+  font-size: 15px; font-weight: 700; white-space: nowrap; text-decoration: none;
+}
+.t2s-more { font-size: 13px; color: var(--link); text-decoration: none; }
+.t2s-more:hover { color: var(--ink-primary); }
+
 /* Our strip (§1.4): iOS non-Safari only; collapses to 0 over 200 ms on ✕. */
 .app-strip { overflow: hidden; transition: height 200ms ease, margin-bottom 200ms ease, opacity 200ms ease; }
 .app-strip-inner {
@@ -654,6 +695,13 @@ td.temp { color: var(--ink-body); font-weight: 600; }
   .app-card-comp, .comp-host { width: 100%; }
   .comp-host { min-height: 76px; }
   .app-card-store { display: flex; }
+  .t2s-pill { display: none; }
+  .t2s-card { gap: 12px; padding: 16px; }
+  .t2s-icon { width: 40px; height: 40px; border-radius: 9px; }
+  .t2s-title { font-size: 16px; line-height: 21px; }
+  .t2s-body { font-size: 13px; line-height: 18px; }
+  .t2s-btn { flex: 1 0 100%; justify-content: center; }
+  .t2s-more { margin: 0 auto; }
   .page { padding: 24px var(--gutter) 32px; gap: 16px; }
   h1 { font-size: 28px; line-height: 34px; }
   .trust { font-size: 13px; line-height: 18px; }
