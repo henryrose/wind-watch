@@ -39,6 +39,7 @@ targets:
     sources:
       - WindWatch
       - Shared/LocationSync.swift
+      - Shared/CurrentLocation.swift
     dependencies:
       - package: WindCore
       - target: WindWatchWatch
@@ -57,6 +58,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         WWAPIBase: $(WW_API_BASE)
@@ -69,6 +71,7 @@ targets:
       - WindWatchWatch
       - Shared/Complications
       - Shared/LocationSync.swift
+      - Shared/CurrentLocation.swift
     dependencies:
       - package: WindCore
       - target: WindWatchComplications
@@ -85,6 +88,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.
         WKApplication: true
         WKCompanionAppBundleIdentifier: $(WW_BUNDLE_PREFIX).windwatch
         WKRunsIndependentlyOfCompanionApp: true

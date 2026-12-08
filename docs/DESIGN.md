@@ -338,6 +338,8 @@ The only blending I'd consider later is replacing `hours` beyond the HRRR horizo
 
 **On the watch:** Settings shows the same list in the same order, Crown-scrolled; a tap selects. No editing on the watch; the next context from the iPhone wins.
 
+**Current Location (Dec 2026).** A list row with a fixed id (`SavedLocation.currentLocationID`), added from the iPhone Locations screen ("Use Current Location"), the Welcome chooser ("Where I am") or the watch Settings list. It syncs like any row, but its point is each device's own one-shot, ~1 km CoreLocation fix (`Preferences.currentFix`, `apple/Shared/CurrentLocation.swift`), stored with the list in the App Group defaults and stripped from the WatchConnectivity context. Located on foreground and on selection only while the row is selected (when-in-use permission); a new fix replaces the stored one only after a 2 km move, and is refused outside HRRR. Fetched with `?lat&lon` like a custom point; the title is the fix's reverse-geocoded name. The complications fetch the last fix the watch app stored; before the first fix nothing is fetched.
+
 **Worker:** `?lat&lon` → round to 2 decimals (cache key), fetch with `cell_selection=nearest&timezone=auto`, transform with the same function, store in the Cache API for 10 minutes, same response shape with `loc.cell = "nearest"` and `loc.name` empty (the device shows its own stored name). No KV, no cron for custom locations.
 
 **Default path untouched:** no query string → KV read. The custom path is a separate `if` at the top of the handler.

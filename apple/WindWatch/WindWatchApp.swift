@@ -6,6 +6,7 @@ import WindCore
 struct WindWatchApp: App {
     @State private var model: ForecastSession
     @State private var sync: LocationSync
+    @State private var locator: CurrentLocationProvider
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -22,6 +23,7 @@ struct WindWatchApp: App {
         #endif
         _model = State(initialValue: session)
         _sync = State(initialValue: sync)
+        _locator = State(initialValue: CurrentLocationProvider(session: session))
     }
 
     var body: some Scene {
@@ -36,6 +38,9 @@ struct WindWatchApp: App {
                 }
             }
                 .environment(model)
+                .environment(locator)
+                // Choosing "Current Location" (here or from the phone's sync) locates at once.
+                .onChange(of: model.preferences.selectedID) { _, _ in locator.refresh(force: true) }
                 .transformEnvironment(\.dynamicTypeSize) { size in
                     if let forced = model.typeSizeOverride { size = forced }
                 }
@@ -48,6 +53,7 @@ struct WindWatchApp: App {
                 }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active {
+                        locator.refresh()
                         Task {
                             if await model.refreshIfNeeded() {
                                 WidgetCenter.shared.reloadAllTimelines()

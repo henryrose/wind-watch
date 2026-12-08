@@ -60,7 +60,8 @@ struct WindProvider: TimelineProvider {
         let prefs = defaults.map(LocationSettings.load(from:)) ?? .default
         var cached = store.load()
 
-        if !isFixture, let client, RefreshPolicy.shouldFetch(cached: cached, now: now, minInterval: 20 * 60) {
+        // "Current Location" with no fix yet: nothing to fetch until the app has located itself.
+        if !isFixture, let client, !prefs.awaitingFix, RefreshPolicy.shouldFetch(cached: cached, now: now, minInterval: 20 * 60) {
             cached = await refresh(client: client, store: store, location: prefs.activeCustom, model: prefs.model, now: now)
         } else if isFixture, cached == nil {
             // The app has not seeded the group store yet: render the reference payload.

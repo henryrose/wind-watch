@@ -47,10 +47,20 @@ public struct SavedLocation: Codable, Sendable, Hashable, Identifiable {
         name: "Port Townsend Bay", lat: 48.0907, lon: -122.7773, tz: "America/Los_Angeles",
         createdAt: Date(timeIntervalSince1970: 0))
 
+    /// The "Current Location" row: it has no pin of its own. Each device fetches its own GPS fix
+    /// (`LocationSettings.Preferences.currentFix`, never synced); `lat`/`lon` here are unused.
+    public static let currentLocationID = UUID(uuidString: "00000000-0000-4000-8000-0000000000C1")!
+    public static let currentLocationName = "Current Location"
+    public static let currentLocation = SavedLocation(
+        id: currentLocationID, name: currentLocationName, lat: 0, lon: 0, tz: TimeZone.current.identifier,
+        createdAt: Date(timeIntervalSince1970: 0))
+
+    public var isCurrentLocation: Bool { id == Self.currentLocationID }
+
     /// True for the pin at the server default's coordinates, whatever it is called: that one is
     /// fetched from `/v1/wind` (the KV bake), every other location with `?lat&lon`.
     public var isServerDefault: Bool {
-        abs(lat - Self.portTownsendBay.lat) < 1e-6 && abs(lon - Self.portTownsendBay.lon) < 1e-6
+        !isCurrentLocation && abs(lat - Self.portTownsendBay.lat) < 1e-6 && abs(lon - Self.portTownsendBay.lon) < 1e-6
     }
 
     public var customLocation: CustomLocation { CustomLocation(lat: lat, lon: lon) }
@@ -78,6 +88,39 @@ public struct SavedLocation: Codable, Sendable, Hashable, Identifiable {
         else { return nil }
         return (lat, lon)
     }
+}
+
+/// This device's last GPS fix for the "Current Location" row. Stored with the list in the App Group
+/// defaults (so the complications fetch the same point) but stripped from the watch sync: each
+/// device locates itself.
+public struct CurrentFix: Codable, Sendable, Hashable {
+    public var lat: Double
+    public var lon: Double
+    public var at: Date
+    /// Reverse-geocoded place name, shown as the location title; nil until (or unless) found.
+    public var name: String?
+
+    public init(lat: Double, lon: Double, at: Date = .now, name: String? = nil) {
+        self.lat = lat
+        self.lon = lon
+        self.at = at
+        self.name = name
+    }
+
+    /// A new fix replaces the stored one only past this distance: HRRR cells are 3 km and the
+    /// server rounds to 0.01°, so a smaller move would refetch the same forecast.
+    public static let minMoveMeters: Double = 2_000
+
+    /// Great-circle distance in metres.
+    public func distance(to other: CurrentFix) -> Double {
+        let r = 6_371_000.0, rad = Double.pi / 180
+        let dLat = (other.lat - lat) * rad, dLon = (other.lon - lon) * rad
+        let a = sin(dLat / 2) * sin(dLat / 2) + cos(lat * rad) * cos(other.lat * rad) * sin(dLon / 2) * sin(dLon / 2)
+        return 2 * r * asin(min(1, sqrt(a)))
+    }
+
+    public var customLocation: CustomLocation { CustomLocation(lat: lat, lon: lon) }
+    public var coordinateText: String { SavedLocation.coordinateText(lat: lat, lon: lon) }
 }
 
 /// Name rules (location-naming §1): trimmed, internal whitespace collapsed to one space, 1–40
@@ -181,13 +224,17 @@ public enum LocationSettings {
         /// The short-range model every surface shows. Rides with the list to the watch, so a
         /// phone change reaches the wrist like a location change does.
         public private(set) var model: ForecastModel
+        /// This device's GPS fix for the "Current Location" row; never sent to the watch.
+        public private(set) var currentFix: CurrentFix?
 
-        public init(locations: [SavedLocation], selectedID: UUID? = nil, model: ForecastModel = .hrrr) {
+        public init(locations: [SavedLocation], selectedID: UUID? = nil, model: ForecastModel = .hrrr,
+                    currentFix: CurrentFix? = nil) {
             var list = Array(locations.prefix(Self.maxCount))
             if list.isEmpty { list = [SavedLocation.portTownsendBay] }
             self.locations = list
             self.selectedID = selectedID.flatMap { id in list.contains { $0.id == id } ? id : nil } ?? list[0].id
             self.model = model
+            self.currentFix = currentFix
         }
 
         /// A list stored before RRFS has no `model`, and an unknown one (a newer build's) is HRRR.
@@ -196,7 +243,8 @@ public enum LocationSettings {
             let model = (try? c.decodeIfPresent(ForecastModel.self, forKey: .model)) ?? .hrrr
             self.init(locations: try c.decode([SavedLocation].self, forKey: .locations),
                       selectedID: try c.decodeIfPresent(UUID.self, forKey: .selectedID),
-                      model: model)
+                      model: model,
+                      currentFix: try? c.decodeIfPresent(CurrentFix.self, forKey: .currentFix))
         }
 
         /// Fresh install: Port Townsend Bay, selected.
@@ -208,10 +256,25 @@ public enum LocationSettings {
 
         /// The server-default row is selected (fetch `/v1/wind` with no query).
         public var selectedIsServerDefault: Bool { selected.isServerDefault }
-        /// The point to fetch with `?lat&lon`, nil for the server default.
-        public var activeCustom: CustomLocation? { selectedIsServerDefault ? nil : selected.customLocation }
+        /// The point to fetch with `?lat&lon`, nil for the server default. For "Current Location"
+        /// it is the device's fix (nil before the first one: see `awaitingFix`).
+        public var activeCustom: CustomLocation? {
+            if selected.isCurrentLocation { return currentFix?.customLocation }
+            return selectedIsServerDefault ? nil : selected.customLocation
+        }
+        /// "Current Location" is selected and this device has no fix yet: there is nothing to fetch.
+        public var awaitingFix: Bool { selected.isCurrentLocation && currentFix == nil }
+        /// The list holds the "Current Location" row.
+        public var hasCurrentLocation: Bool { location(id: SavedLocation.currentLocationID) != nil }
         /// What to fetch: the selected point from the selected model.
         public var fetchTarget: FetchTarget { FetchTarget(location: activeCustom, model: model) }
+        /// The selected row's title: the place the fix was geocoded to for "Current Location".
+        public var selectedName: String {
+            let row = selected
+            guard row.isCurrentLocation, row.name == SavedLocation.currentLocationName else { return row.name }
+            return currentFix?.name ?? row.name
+        }
+
         /// Anything beyond the seeded default (Welcome treats this as "already chosen").
         public var hasNonDefault: Bool { locations.contains { !$0.isServerDefault } }
 
@@ -226,6 +289,43 @@ public enum LocationSettings {
             guard model != self.model else { return false }
             self.model = model
             return true
+        }
+
+        /// Adds the "Current Location" row at the top (or finds it) and selects it. False when it is
+        /// absent and the list is full.
+        @discardableResult
+        public mutating func addCurrentLocation() -> Bool {
+            if !hasCurrentLocation {
+                guard !isFull else { return false }
+                locations.insert(.currentLocation, at: 0)
+            }
+            selectedID = SavedLocation.currentLocationID
+            return true
+        }
+
+        /// Stores a new fix when there was none, it moved at least `CurrentFix.minMoveMeters`, or it
+        /// brings a name the stored one lacks. False when nothing changed.
+        @discardableResult
+        public mutating func setCurrentFix(_ fix: CurrentFix?) -> Bool {
+            guard let fix else {
+                guard currentFix != nil else { return false }
+                currentFix = nil
+                return true
+            }
+            if let old = currentFix, old.distance(to: fix) < CurrentFix.minMoveMeters {
+                guard old.name == nil, fix.name != nil else { return false }
+                currentFix?.name = fix.name
+                return true
+            }
+            currentFix = fix
+            return true
+        }
+
+        /// `incoming` (from the phone) with this device's own fix kept.
+        public func keepingFix(of local: Preferences) -> Preferences {
+            var merged = self
+            merged.currentFix = local.currentFix
+            return merged
         }
 
         @discardableResult
@@ -306,8 +406,11 @@ public enum LocationSettings {
     }
 
     /// Plist-safe dictionary for `WCSession.updateApplicationContext`: the whole list as JSON.
+    /// The device's fix stays behind: the watch locates itself.
     public static func applicationContext(_ prefs: Preferences) -> [String: Any] {
-        guard let data = try? JSONEncoder().encode(prefs) else { return [:] }
+        var shared = prefs
+        shared.setCurrentFix(nil)
+        guard let data = try? JSONEncoder().encode(shared) else { return [:] }
         return [locationsKey: data]
     }
 

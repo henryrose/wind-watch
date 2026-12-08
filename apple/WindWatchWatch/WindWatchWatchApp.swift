@@ -6,18 +6,23 @@ import WindCore
 struct WindWatchWatchApp: App {
     @State private var session: ForecastSession
     @State private var sync: LocationSync
+    @State private var locator: CurrentLocationProvider
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let session = ForecastSession(bundleInfo: Bundle.main.infoDictionary ?? [:])
         _session = State(initialValue: session)
         _sync = State(initialValue: LocationSync(session: session))
+        _locator = State(initialValue: CurrentLocationProvider(session: session))
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(session)
+                .environment(locator)
+                // Choosing "Current Location" (here or from the phone's sync) locates at once.
+                .onChange(of: session.preferences.selectedID) { _, _ in locator.refresh(force: true) }
                 .task {
                     // One-minute clock so the trust line flips without a fetch.
                     while !Task.isCancelled {
@@ -32,6 +37,7 @@ struct WindWatchWatchApp: App {
                 }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active {
+                        locator.refresh()
                         Task {
                             if await session.refreshIfNeeded() {
                                 WidgetCenter.shared.reloadAllTimelines()

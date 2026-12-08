@@ -287,3 +287,14 @@ DESIGN §4.2b (`?model=nbm`), web/README.md.
 | C2 | Web: `compare.html`, `compare-page.js`, `lib/compare.js`, chart SVG moved to `lib/chart-svg.js` (id prefix per chart); `chartLayout` `total`/`yMax` options; model-aware run label; footer link; deploy.sh ships the page + fixtures; 68 web tests | done; desktop, phone (375) light/dark screenshots and live mode against the local Worker checked; main page unchanged |
 | C3 | Deploy: Worker (`cd server && pnpm deploy`) first, then web (`web/deploy.sh`) | done | Worker 1c1ee91d, Pages 96a3d782 (2026-11-12) |
 
+
+## Current Location (2026-12-04)
+
+"Current Location" row on iPhone and watch; DESIGN §7.
+
+| # | Step | State |
+|---|---|---|
+| L1 | WindCore: `CurrentFix`, `Preferences.currentFix` (device-only, stripped from sync), `addCurrentLocation`, `awaitingFix`, `selectedName`; `ForecastSession.addCurrentLocation` / `updateCurrentFix`; widget skips fetch while awaiting a fix; 187 Swift tests | done |
+| L2 | `Shared/CurrentLocation.swift` (`CurrentLocationProvider`), `NSLocationWhenInUseUsageDescription` on both apps; iPhone Locations button + row status + Settings link, Welcome "Where I am", header arrow; watch Settings plate | done; iOS + watch simulator builds pass |
+| L3 | Simulator check with a simulated location (iPhone + watch), screenshots | todo |
+| L4 | `web/privacy.html` Current Location paragraph (deploy with `web/deploy.sh`); App Privacy answers already list coarse location | written, not deployed |

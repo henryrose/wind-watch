@@ -134,7 +134,8 @@ public final class ForecastSession {
 
     /// The selected location's name, verbatim from the device list (the server sends an empty
     /// name for custom points, and a rename of the default must win over the payload's).
-    public var locationName: String { preferences.selected.name }
+    /// For "Current Location" it is the place the fix was geocoded to, once there is one.
+    public var locationName: String { preferences.selectedName }
 
     public var canReachNetwork: Bool { client != nil && !isFixture }
 
@@ -154,7 +155,7 @@ public final class ForecastSession {
     @discardableResult
     public func refreshIfNeeded(force: Bool = false) async -> Bool {
         tick()
-        guard let client, !isFixture, !isUpdating else { return false }
+        guard let client, !isFixture, !isUpdating, !preferences.awaitingFix else { return false }
         guard force || RefreshPolicy.shouldFetch(cached: cached, now: now, minInterval: Self.foregroundMinInterval) else { return false }
         isUpdating = true
         let before = cached?.meta.savedAt
@@ -188,6 +189,31 @@ public final class ForecastSession {
         var next = preferences
         guard next.select(id) else { return }
         commit(next)
+    }
+
+    /// Adds the "Current Location" row (or finds it) and selects it; false when the list is full.
+    /// The forecast follows once the app's location provider hands over a fix (`updateCurrentFix`).
+    @discardableResult
+    public func addCurrentLocation() -> Bool {
+        var next = preferences
+        guard next.addCurrentLocation() else { return false }
+        if next != preferences { commit(next) }
+        return true
+    }
+
+    /// A new GPS fix from this device. Stored only when it moved far enough to matter
+    /// (`Preferences.setCurrentFix`); when "Current Location" is selected the forecast is refetched
+    /// for the new point, keeping the previous one on screen until it arrives. Not sent to the watch.
+    @discardableResult
+    public func updateCurrentFix(_ fix: CurrentFix) -> Bool {
+        var next = preferences
+        guard next.setCurrentFix(fix) else { return false }
+        let targetChanged = next.fetchTarget != preferences.fetchTarget
+        preferences = next
+        LocationSettings.save(preferences, to: defaults)
+        setCached(cached)
+        if targetChanged, !isFixture { Task { await refreshIfNeeded(force: true) } }
+        return true
     }
 
     /// Adds and selects a location with no network check (fixture mode, debug switches).
