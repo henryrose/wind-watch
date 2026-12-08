@@ -24,6 +24,8 @@ forecast for Port Townsend Bay, WA. One user. Watch complications are the primar
 9. Accounts (Apple Developer, Cloudflare) live on a different Mac; see
    `docs/HANDOFF-OTHER-MACHINE.md` for deploy, signing, device tests and TestFlight.
 10. Build state and decisions: `progress.md`.
+11. Sails (upcoming sails, tracks, notes, recaps) belong to **text2sail**, not the Worker; the
+    forecast never needs an account. Boundaries: `docs/adr/0001-sails-system-boundaries.md`.
 
 ## Documents
 
@@ -35,6 +37,8 @@ forecast for Port Townsend Bay, WA. One user. Watch complications are the primar
   `reference/chart_reference.py` (chart maths). §6.4d (round two) supersedes anything above it.
 - `docs/IMPLEMENTATION_PLAN.md` — multi-agent task breakdown. §0 reconciles the two docs above.
 - `docs/LOOP_PROMPT.md` — orchestrator prompt.
+- `docs/adr/` — architecture decision records. 0001: who owns what once Sails arrive.
+- `docs/sails/SAILS-CONTEXT.md` — Sails discussion so far: current focus (share card), canvas link, parked ideas.
 
 ## Commands
 
