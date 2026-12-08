@@ -38,6 +38,7 @@ forecast for Port Townsend Bay, WA. One user. Watch complications are the primar
 - `docs/IMPLEMENTATION_PLAN.md` — multi-agent task breakdown. §0 reconciles the two docs above.
 - `docs/LOOP_PROMPT.md` — orchestrator prompt.
 - `docs/adr/` — architecture decision records. 0001: who owns what once Sails arrive.
+- `docs/sails/SAILS-CONTEXT.md` — Sails discussion so far: current focus (share card), canvas link, parked ideas.
 
 ## Commands
 
