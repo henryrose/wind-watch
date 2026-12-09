@@ -19,15 +19,18 @@
   <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../site.css">
 </head>
 <body>
-  <!-- Wind Watch site bar: same nav as /, /replays and /r/<id> (web/lib/pages.js topbar) -->
+  <!-- One header on every page (docs/design/web-cleanup/HANDOFF.md §1): tools/build-site.mjs -->
   <div class="site-bar">
-  <div class="topbar">
-  <div class="topbar-left"><a class="lockup" href="../" aria-label="Wind Watch forecast"><svg width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><defs><clipPath id="wk28top"><rect width="180" height="180" rx="40"/></clipPath></defs><g clip-path="url(#wk28top)"><rect width="180" height="180" fill="#0B0E12"/></g><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20 L-37.5,50 Z" fill="#FFFFFF"/></g></svg><span class="wordmark">Wind<span> Watch</span></span></a>
-    <nav class="nav" aria-label="Wind Watch"><a href="../">Forecast</a><a href="../replays/">Sail Replays</a><a href="../text2sail/" aria-current="page">Text to Sail</a></nav></div>
-  <span class="topbar-right"><a class="app-link" href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891">iPhone &amp; Watch app →</a></span>
-</div>
+<!-- site-header -->
+<header class="site-header">
+  <div class="sh-left"><a class="sh-lockup" href="../" aria-label="Wind Watch home"><svg width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><defs><clipPath id="wk28top"><rect width="180" height="180" rx="40"/></clipPath></defs><g clip-path="url(#wk28top)"><rect width="180" height="180" fill="#0B0E12"/></g><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20 L-37.5,50 Z" fill="#FFFFFF"/></g></svg><span class="sh-wordmark">Wind<span> Watch</span></span></a>
+    <nav class="sh-nav" aria-label="Wind Watch"><a href="../">Forecast</a><a href="../replays/">Sail Replays</a><a href="../text2sail/" aria-current="page" data-event="t2s_header">Text to Sail</a></nav></div>
+  <a class="sh-app" href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891" data-event="app_link_header">iPhone &amp; Watch app →</a>
+</header>
+<!-- /site-header -->
   </div>
   <div class="wrap">
     <header>
@@ -45,19 +48,22 @@
 
     <h2>How it works</h2>
     <div class="grid">
+      <div>
       <ol class="steps">
-        <li><span class="step-n">1</span><div><h3>Subscribe</h3><p>Text the number above. Any message starts signup (SAIL is easy to remember). You'll be asked for a display name and then get a confirmation text. You can also sign up through the club's Discord channel.</p></div></li>
+        <li><span class="step-n">1</span><div><h3>Subscribe</h3><p>Text <code>SAIL</code> to the number above (any message works, SAIL is just easiest). You'll be asked for a display name and then get a confirmation text.</p></div></li>
         <li><span class="step-n">2</span><div><h3>Hear about sails</h3><p>When a subscriber posts an outing ("going out 5:30 tomorrow, room for 1"), everyone else gets one text with the time, place, open spots and the wind and tide forecast.</p></div></li>
         <li><span class="step-n">3</span><div><h3>Reply to join</h3><p>Reply with the code in the text (for example <code>J1</code>) to join. You'll only hear more about that sail if it changes or is cancelled.</p></div></li>
       </ol>
-      <div class="phone" role="group" aria-label="Example text messages">
+      <p class="steps-more"><a href="terms.html#commands">All commands →</a></p>
+      </div>
+      <div class="phone" role="group" aria-label="Example conversation with Text to Sail">
         <div class="thread-head"><img src="icons/text-to-sail-contact.png" width="40" height="40" alt="">Text to Sail</div>
-        <div class="msg out">SAIL</div>
-        <div class="msg in">Welcome to Text2Sail, the small-boat sailing list for PT. Sailors text when they are heading out, you reply to join. What name should other sailors see for you? Reply STOP to opt out.</div>
-        <div class="msg out">Sam</div>
-        <div class="msg in">Thanks Sam! You're subscribed to Text to Sail: a text when someone's heading out, plus updates on sails you join. Msg frequency varies. Msg &amp; data rates may apply. PAUSE to snooze, HELP for help, STOP to opt out.</div>
-        <div class="msg in">Henry is sailing tomorrow 5:30pm @ Boat Haven (room for 1). Wind NW 5 g9 kt, flood til 6:30, sunset 6:51. Reply J1 to join, or T1 6:15pm to suggest a time.</div>
-        <div class="msg out">J1</div>
+        <div class="msg out"><span class="visually-hidden">You: </span>SAIL</div>
+        <div class="msg in"><span class="visually-hidden">Text to Sail: </span>Welcome to Text2Sail, the small-boat sailing list for PT. Sailors text when they are heading out, you reply to join. What name should other sailors see for you? Reply STOP to opt out.</div>
+        <div class="msg out"><span class="visually-hidden">You: </span>Sam</div>
+        <div class="msg in"><span class="visually-hidden">Text to Sail: </span>Thanks Sam! You're subscribed to Text to Sail: a text when someone's heading out, plus updates on sails you join. Msg frequency varies. Msg &amp; data rates may apply. PAUSE to snooze, HELP for help, STOP to opt out.</div>
+        <div class="msg in"><span class="visually-hidden">Text to Sail: </span>Henry is sailing tomorrow 5:30pm @ Boat Haven (room for 1). Wind NW 5 g9 kt, flood til 6:30, sunset 6:51. Reply J1 to join, or T1 6:15pm to suggest a time.</div>
+        <div class="msg out"><span class="visually-hidden">You: </span>J1</div>
       </div>
     </div>
 
@@ -69,27 +75,17 @@
     </ul>
     <p>We never send advertising or marketing, and we never text people who haven't subscribed.</p>
 
-    <h2>Commands</h2>
-    <table>
-      <tr><th>Text</th><th>What it does</th></tr>
-      <tr><td><code>STOP</code></td><td>Unsubscribe from all messages. You'll get one confirmation and nothing after that.</td></tr>
-      <tr><td><code>START</code></td><td>Re-subscribe after STOP.</td></tr>
-      <tr><td><code>HELP</code></td><td>List of commands and how to reach us.</td></tr>
-      <tr><td><code>PAUSE</code> / <code>PAUSE 1w</code> / <code>RESUME</code></td><td>Snooze new-sail texts (updates for sails you joined still arrive).</td></tr>
-      <tr><td><code>LIST</code></td><td>See upcoming sails and who's going.</td></tr>
-      <tr><td><code>J1</code> / <code>L1</code></td><td>Join or leave sail number 1.</td></tr>
-    </table>
-
     <h2>Who runs this</h2>
-    <p>Text to Sail is operated by Text2Sail, a volunteer service for Port Townsend small-boat sailors. It's free to use. Questions? Email <a href="mailto:henryrose@gmail.com">henryrose@gmail.com</a> or text HELP.</p>
-
-    <footer>
-      <a href="privacy.html">Privacy policy</a>
-      <a href="terms.html">SMS terms</a>
-      <a href="../">Wind Watch forecast</a>
-      <a href="../replays/">Sail Replays</a>
-      <span>&copy; 2026 Text2Sail</span>
-    </footer>
+    <p>Text to Sail is operated by Text2Sail, a volunteer service for Port Townsend small-boat sailors. It's free to use. Questions? Email <a href="mailto:henryrose@gmail.com">henryrose@gmail.com</a>.</p>
+  </div>
+  <div class="site-bar site-bar-foot">
+<!-- site-footer -->
+<footer class="site-footer">
+  <div class="sf-row"><span class="sf-attr"><span id="attribution">Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a></span><span class="sf-status" id="footer-right"></span></span></div>
+  <div class="sf-row"><span class="sf-links"><a href="../replays/">Sail Replays</a> · <a href="../text2sail/" data-event="t2s_footer">Text to Sail</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:windwatch@wilder-roses.com">Contact</a></span><span class="sf-credit">Built with love by <a href="https://wilder-roses.com" rel="noopener">Wilder Roses</a></span></div>
+  <div class="sf-row sf-extra"><span>&copy; 2026 Text2Sail</span><a href="privacy.html">Privacy policy</a><a href="terms.html">SMS terms</a></div>
+</footer>
+<!-- /site-footer -->
   </div>
 </body>
 </html>

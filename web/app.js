@@ -603,7 +603,7 @@ function render(ctx, opts) {
   $('unit-ctl').classList.toggle('hidden', forecast.hours[0].temp == null);
   syncSegments($('unit-seg'), prefs.unit);
 
-  $('attribution').innerHTML = `Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> · HRRR 3 km · times in ${esc(tzAbbrev(forecast.start, tz))}`;
+  $('attribution').innerHTML = `Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> · times in ${esc(tzAbbrev(forecast.start, tz))}`;
   $('footer-right').textContent = '';
   renderComp(forecast, now);
 }

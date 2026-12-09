@@ -78,4 +78,58 @@ struct SailCardTests {
         #expect(xs.min()! >= SailCardLayout.pad + 20 - 0.1 && xs.max()! <= SailCardLayout.size - SailCardLayout.pad - 20 + 0.1)
         #expect(ys.min()! >= SailCardLayout.trackTop + 20 - 0.1 && ys.max()! <= SailCardLayout.trackBot - 20 + 0.1)
     }
+
+    /// Same numbers as web `fit()`'s `at`/`inv` and `shoreBounds`: the baked shore lands in the band.
+    @Test func shoreDecodesAndProjectsIntoTheBand() throws {
+        let t = try Self.track()
+        let shore = try #require(t.shore)
+        #expect(shore.src == "NOAA ENC")
+        #expect(shore.land?.count == 3 && shore.coast?.count == 46)
+        let m = SailCardModel(t)
+        #expect(m.land.count == 3 && m.coast.count == 46)
+        let band = SailCardLayout.shoreBand
+        // Baked clipped to the band plus a margin (tools/build-shore.mjs), so every point projects into or just
+        // beyond it; the draw clips to the band. 7Q2K's bake reaches x −15, y 189 (band 0…1080 × 210…840).
+        let pts = Array((m.land + m.coast).joined())
+        #expect(pts.count == 79 + t.shore!.coast!.map(\.count).reduce(0, +))
+        for q in pts {
+            #expect(q.x >= band.minX - 24 && q.x <= band.maxX + 24 && q.y >= band.minY - 24 && q.y <= band.maxY + 24)
+        }
+        #expect(pts.filter { band.insetBy(dx: -1, dy: -1).contains($0) }.count * 10 >= pts.count * 9)
+        // at and inv invert each other, and at agrees with the track's own projection.
+        let p = m.projection
+        let ll = p.inv(CGPoint(x: 123, y: 456)), back = p.at(ll.lat, ll.lon)
+        #expect(abs(back.x - 123) < 1e-6 && abs(back.y - 456) < 1e-6)
+        let f = t.pts[0], q = p.at(f[0], f[1])
+        #expect(abs(q.x - m.xy[0].x) <= 0.05 && abs(q.y - m.xy[0].y) <= 0.05)
+    }
+
+    @Test func noShoreIsFine() throws {
+        let url = try #require(Bundle.module.url(forResource: "sail-7Q2K", withExtension: "json"))
+        var obj = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        obj["shore"] = nil
+        let m = SailCardModel(try SailTrack.decode(try JSONSerialization.data(withJSONObject: obj)))
+        #expect(m.sail.shore == nil && m.land.isEmpty && m.coast.isEmpty)
+    }
 }
+
+#if os(macOS)
+import AppKit
+import SwiftUI
+
+/// Opt-in: `WW_SAIL_SNAPSHOT=/some/dir swift test --filter SailCardSnapshot` writes `<id>.png` (1080², still)
+/// for comparing with web/sails/<id>/still.png.
+@MainActor
+struct SailCardSnapshot {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["WW_SAIL_SNAPSHOT"] != nil))
+    func writeStill() throws {
+        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["WW_SAIL_SNAPSHOT"]!)
+        let t = try SailCardTests.track()
+        let r = ImageRenderer(content: SailCard(model: SailCardModel(t)).frame(width: 1080, height: 1080))
+        r.scale = 1
+        let cg = try #require(r.cgImage)
+        let png = try #require(NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]))
+        try png.write(to: dir.appendingPathComponent("\(t.id).png"))
+    }
+}
+#endif

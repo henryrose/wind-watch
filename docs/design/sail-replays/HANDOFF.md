@@ -50,7 +50,9 @@ Canvas: https://claude.ai/artifact/8v6ZfX1Qtzq3tZQybJ4x8d, rows "Sail Replays �
 
 **Honesty.** Recorded numbers, nothing smoothed. Wind is the nearest station's observed range over the sail (`windObs` min speed – max gust), labelled by 16-point compass; no station within 10 km → no wind line, never a forecast value.
 
-**Never on the card.** Map tiles (OSM terms), a shoreline until it is ours, photos, a URL, emoji, a promoted number, light mode.
+**Shoreline (added 9 Dec).** Land behind the track, framing unchanged (whatever the band shows). Land fill `card` `#171C23`, no stroke on the fill (chart cells meet at seams); coastline, breakwaters and piers as a 2 px `#323A45` line, round joins. Drawn across the full card width from y 210 to 840 and faded out over the top and bottom 14 % of that, so it never meets the header or the trace with a hard edge. Under furniture and track; in the replay it fades in with the furniture (0–0.5 s). Source: NOAA ENC (public domain, so it is ours with no credit on the image), harbour-scale charts, approach-scale where those have nothing; simplified to ~2 px at card scale and baked per sail (`shore` in the sail shape, 1–5 KB). Outside US chart coverage the card has no shore. Thumbnails stay track-only. Note: the shore shows where the hidden start was (the marina mouth), which hide-ends alone did not.
+
+**Never on the card.** Map tiles (OSM terms), photos, a URL, emoji, a promoted number, light mode.
 
 **Thumbnail test.** At 160 and 96 px the track must still read as a sail and the name must be legible; nothing else needs to survive.
 
@@ -85,7 +87,7 @@ Three pages on wind.watch. Data per ADR 0001 comes from text2sail (`GET /api/sai
 
 ## 4. Decisions made 8 Dec (so nobody reopens them)
 
-No hero number; tacks and gybes are stats. Username + boat class in the identity row, no avatar, sail number when set. Five stats, average dropped. Speed trace on the still as well as the replay. Hide ends at 100 m. No autoplay on the web. Nav item is "Sail Replays"; text2sail's nav label is "Text to Sail". No replays strip on the home page yet.
+No hero number; tacks and gybes are stats. Username + boat class in the identity row, no avatar, sail number when set. Five stats, average dropped. Speed trace on the still as well as the replay. Hide ends at 100 m. No autoplay on the web. (9 Dec: shoreline added behind the track, option A of the four mocked; see §1.) Nav item is "Sail Replays"; text2sail's nav label is "Text to Sail". No replays strip on the home page yet.
 
 ## 5. Still open
 

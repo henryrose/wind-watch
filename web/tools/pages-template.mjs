@@ -1,7 +1,7 @@
 // Static HTML for /replays/ and /r/<id>/ (HANDOFF §3). Written by build-sails.mjs.
 // The share page is real HTML with the still as <img> and og:image, so link previews and
 // no-JS visitors get the card; replay-page.js swaps the replay in behind it.
-import { topbar, t2sCard, footer, listRow, selectRows, esc, PLAY, APP_STORE, SITE, provenance, pageTitle } from '../lib/pages.js';
+import { siteHeader, siteFooter, t2sCard, listRow, selectRows, esc, plural, PLAY, APP_STORE, SITE, provenance, pageTitle } from '../lib/pages.js';
 import { day, clock } from '../lib/sailcard.js';
 
 const head = (title, root, extra = '') => `<!doctype html>
@@ -15,6 +15,7 @@ const head = (title, root, extra = '') => `<!doctype html>
   <link rel="icon" type="image/png" sizes="32x32" href="${root}icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="${root}icons/apple-touch-icon.png">
   <link rel="stylesheet" href="${root}replays.css">
+  <link rel="stylesheet" href="${root}site.css">
 ${extra}</head>`;
 
 export function listPage(rows, now) {
@@ -25,15 +26,15 @@ export function listPage(rows, now) {
 `)}
 <body>
 <div class="wrap">
-  ${topbar('replays', root)}
+  ${siteHeader('replays', root)}
   <header class="list-head">
-    <div><h1>Sail Replays</h1><div class="sub" id="sub">Sails shared by their sailors · last 30 days, newest first · ${sel.shown.length} sail${sel.shown.length === 1 ? '' : 's'}</div></div>
-    <div class="seg" role="group" aria-label="Which sails" id="filter"><button type="button" data-v="all" aria-pressed="true">Everyone</button><button type="button" data-v="local" aria-pressed="false">Port Townsend</button></div>
+    <div><h1>Sail Replays</h1><div class="sub" id="sub">Sails shared by their sailors · last 30 days, newest first · ${plural(sel.shown.length, 'sail')}</div></div>
+    <div class="filter"><span class="filter-cap" id="filter-cap">Venue</span><div class="seg" role="group" aria-labelledby="filter-cap" id="filter"><button type="button" data-v="all" aria-pressed="true">Everyone</button><button type="button" data-v="local" aria-pressed="false">Port Townsend</button></div></div>
   </header>
   <div class="rows" id="rows">${sel.shown.map(r => listRow(r, root)).join('\n')}</div>
   <button type="button" class="more" id="more"${sel.more ? '' : ' hidden'}>Earlier sails →</button>
   <div class="note">Only sails their sailor chose to share appear here. Start and finish are hidden on every track. ≈ counts are estimated from the track where the recording has no maneuvers.</div>
-  ${footer(root)}
+  ${siteFooter(root)}
 </div>
 <script type="module" src="${root}replays.js"></script>
 </body>
@@ -67,10 +68,10 @@ export function sharePage(s) {
   return `${head(title, root, og)}
 <body>
 <div class="wrap">
-  ${topbar('replays', root)}
+  ${siteHeader('replays', root)}
   <main class="share" id="share" data-id="${s.id}" data-root="${root}">
     <div class="stage" id="stage" role="button" tabindex="0" aria-label="Play the replay, 14 seconds">
-      <img src="${root}sails/${s.id}/still.png" width="1080" height="1080" alt="${esc(`Sail card: ${s.user}, ${s.boat}, ${day(s.start, s.tz)}, ${s.venue}. ${s.stats.dist.toFixed(1)} nm, top speed ${s.stats.top.toFixed(1)} kt, ${s.stats.mins} min${s.stats.tacks != null ? `, ${s.stats.tacks} tacks, ${s.stats.gybes} gybes` : ''}.`)}">
+      <img src="${root}sails/${s.id}/still.png" width="1080" height="1080" alt="${esc(`Sail card: ${s.user}, ${s.boat}, ${day(s.start, s.tz)}, ${s.venue}. ${s.stats.dist.toFixed(1)} nm, top speed ${s.stats.top.toFixed(1)} kt, ${s.stats.mins} min${s.stats.tacks != null ? `, ${plural(s.stats.tacks, 'tack')}, ${plural(s.stats.gybes, 'gybe')}` : ''}.`)}">
       <div class="pill" aria-hidden="true">${PLAY}Replay</div>
     </div>
     <div class="controls">
@@ -84,7 +85,7 @@ export function sharePage(s) {
     </div>
     ${t2sCard(true, root)}
   </main>
-  ${footer(root)}
+  ${siteFooter(root)}
 </div>
 <script type="module" src="${root}replay-page.js"></script>
 </body>
