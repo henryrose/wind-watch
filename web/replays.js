@@ -1,7 +1,7 @@
 // /replays — the Sail Replays list (HANDOFF §3). The page arrives pre-rendered (tools/build-sails.mjs);
 // this re-reads sails.json for today's 30-day window and runs the Everyone | Port Townsend filter,
 // ?user=<name> ("More replays from henry") and "Earlier replays" paging.
-import { listRow, selectRows, plural } from './lib/pages.js';
+import { listRow, selectRows, plural, SHORT_LIST } from './lib/pages.js';
 
 const root = '../';
 const q = new URLSearchParams(location.search);
@@ -21,6 +21,7 @@ function render() {
   $('sub').textContent = `Replays shared by ${user ? user : 'their sailors'} · ` +
     `${state.pages > 1 ? 'newest first' : 'last 30 days, newest first'} · ${plural(n, 'replay')}`;
   $('more').hidden = !sel.more;
+  $('fleet').hidden = n >= SHORT_LIST;
   for (const b of $('filter').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.v === 'local') === state.local));
 }
 $('filter').addEventListener('click', e => {

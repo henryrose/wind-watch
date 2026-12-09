@@ -23,6 +23,8 @@ import {
   rangeHint,
   rangePeak,
   rangeTitle,
+  runHint,
+  sailableWindow,
   selectionGeometry,
   shortDay,
   slotLabel,
@@ -37,7 +39,7 @@ import {
 } from './lib/derive.js';
 import { KITE, buildChart, esc, r2 } from './lib/chart-svg.js';
 import { CACHE_KEY, parseRecord, recordAfterCheck, serializeRecord } from './lib/cache.js';
-import { STRIP_KEY, compMiniHtml, shouldShowStrip } from './lib/awareness.js';
+import { APP_STORE_URL, STRIP_KEY, compMiniHtml, shouldShowStrip } from './lib/awareness.js';
 
 const CHECK_MS = 10 * MINUTE_MS;
 const STATES = new Set(['fresh', 'stale', 'old', 'offline', 'horizon', 'firstrun', 'updating']);
@@ -491,10 +493,7 @@ function installAwareness() {
   if (awarenessInstalled) return;
   awarenessInstalled = true;
 
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('[data-event]');
-    if (a) track(a.dataset.event);
-  });
+  // [data-event] clicks are reported by the site header's script (lib/pages.js), on every page.
 
   // Redraw the phone-width drawing when the card width changes.
   if ('ResizeObserver' in window) {
@@ -509,8 +508,9 @@ function installAwareness() {
   try { dismissedAt = localStorage.getItem(STRIP_KEY); } catch { /* private mode */ }
   const show = shouldShowStrip({ ua: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints || 0, dismissedAt });
   if (!show && new URLSearchParams(location.search).get('strip') !== '1') return;
+  // Built only here, so desktop and Safari pages carry no strip at all, not even hidden (follow-up §A1).
+  document.querySelector('.page > .header').insertAdjacentHTML('beforebegin', STRIP_HTML);
   const strip = $('app-strip');
-  strip.classList.remove('hidden');
   $('app-strip-close').addEventListener('click', () => {
     try { localStorage.setItem(STRIP_KEY, String(Date.now())); } catch { /* still hide it */ }
     track('app_strip_dismiss');
@@ -524,6 +524,45 @@ function installAwareness() {
     strip.addEventListener('transitionend', (ev) => { if (ev.propertyName === 'height') done(); });
     setTimeout(done, 400);
   }, { once: true });
+}
+
+const STRIP_HTML = `<div class="app-strip" id="app-strip" role="region" aria-label="Also on iPhone and Apple Watch">
+  <div class="app-strip-inner">
+    <svg class="app-strip-icon" width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" fill="#0B0E12"/><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20.0 L-37.5,50 Z" fill="#FFFFFF"/></g></svg>
+    <span class="app-strip-text">Also on iPhone and Apple Watch <span class="app-strip-sub">— Get the detailed forecast on your wrist.</span></span>
+    <a class="app-strip-get" href="${APP_STORE_URL}" data-event="app_strip">Get it on the App Store</a>
+    <button type="button" class="app-strip-close" id="app-strip-close" aria-label="Dismiss for 30 days"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3 L11 11 M11 3 L3 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </div>
+</div>`;
+
+// --- Run label hint (follow-up §B) -------------------------------------------
+// The run label in the trust line is an <abbr> with the hint as its tooltip (hover); a tap or
+// Enter opens the same words in a small popover with a link to the compare page's explanation.
+let runHintText = '';
+function runLabelHtml(text, run) {
+  const i = text.indexOf(esc(run));
+  if (i < 0 || !runHintText) return text;
+  return `${text.slice(0, i)}<abbr class="run-label" id="run-label" title="${esc(runHintText)}" tabindex="0" role="button" aria-label="${esc(run)}, what this means" aria-expanded="${!$('run-pop').classList.contains('hidden')}" aria-controls="run-pop">${esc(run)}</abbr>${text.slice(i + esc(run).length)}`;
+}
+function setRunPop(open) {
+  const pop = $('run-pop');
+  if (open) pop.innerHTML = `<p>${esc(runHintText)}</p><a href="compare.html#reading">What's a model run? →</a>`;
+  pop.classList.toggle('hidden', !open);
+  $('run-label')?.setAttribute('aria-expanded', String(open));
+}
+function installRunHint() {
+  const trust = $('trust');
+  trust.addEventListener('click', (e) => {
+    if (!e.target.closest('#run-label')) return;
+    setRunPop($('run-pop').classList.contains('hidden'));
+  });
+  trust.addEventListener('keydown', (e) => {
+    if (e.target.id === 'run-label' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setRunPop($('run-pop').classList.contains('hidden')); }
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#run-label, #run-pop')) setRunPop(false);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setRunPop(false); });
 }
 
 // --- Render --------------------------------------------------------------
@@ -569,13 +608,18 @@ function render(ctx, opts) {
   const tlText = tl.segments
     ? tl.segments.map((g) => `<span class="${g.amber ? 'seg-amber' : ''}">${esc(g.text)}</span>`).join('')
     : esc(tl.text);
-  trust.innerHTML = `${tl.glyph === 'wifi-slash' ? WIFI_SLASH : ''}${tl.glyph === 'ring' ? '<span class="ring" aria-hidden="true"></span>' : ''}<span>${tlText}</span>`;
+  runHintText = runHint(forecast, tz);
+  trust.innerHTML = `${tl.glyph === 'wifi-slash' ? WIFI_SLASH : ''}${tl.glyph === 'ring' ? '<span class="ring" aria-hidden="true"></span>' : ''}<span>${runLabelHtml(tlText, forecast.run)}</span>`;
 
   const hero = buildHero(forecast, now, range);
   $('hero').innerHTML = hero.html;
   $('hero').setAttribute('aria-label', hero.label);
 
   $('summary').textContent = forecast.summary;
+  // §C7: a sailable daylight window in the next 48 h points at Text to Sail (Port Townsend only).
+  const sail = forecast.location.isDefault && state.kind !== 'horizon' && state.tier !== 'old' ? sailableWindow(forecast, now) : null;
+  $('nudge').classList.toggle('hidden', !sail);
+  $('nudge').innerHTML = sail ? `<a href="text2sail/" data-event="t2s_nudge">${esc(sail.text)} — see who's going →</a>` : '';
 
   const layout = chartLayout(forecast, wide ? CHART_STYLES.desktop : CHART_STYLES.phone, { nowIdx, range });
   chartState.forecast = forecast;
@@ -731,6 +775,7 @@ function main() {
   const opts = readOptions();
   loadPrefs(opts);
   installAwareness();
+  installRunHint();
   // ?fixture=1 forces fixture mode (the reference payload) whatever config.js says.
   const base = new URLSearchParams(location.search).get('fixture') === '1' ? '' : apiBase();
   return base ? bootLive(opts, base) : bootFixture(opts);

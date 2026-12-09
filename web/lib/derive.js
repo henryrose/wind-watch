@@ -1009,3 +1009,54 @@ export function localDayNumber(date, tz) {
 export function localDayDiff(a, b, tz) {
   return localDayNumber(a, tz) - localDayNumber(b, tz);
 }
+
+// --- Clarity follow-up (docs/design/web-cleanup/FOLLOWUP-2026-12-09.md) ---
+
+const MODEL_WORDS = {
+  HRRR: "NOAA's 3 km hourly wind model",
+  RRFS: "NOAA's 3 km Rapid Refresh Forecast System, HRRR's successor",
+  NBM: "the National Blend of Models, NOAA's calibrated blend of many models",
+};
+
+// §B: the run label in plain words. The label itself stays "HRRR 17Z" (the model's own name for
+// the run, as on /compare and in the data); this explains it in place.
+export function runHint(forecast, tz) {
+  const model = modelLabel(forecast.model);
+  const hh = String(forecast.runAt.getUTCHours()).padStart(2, '0');
+  const local = `${hour12At(forecast.runAt, tz).replace(/(am|pm)$/, ' $1')} ${tzAbbrev(forecast.runAt, tz)}`;
+  return `${model} is ${MODEL_WORDS[model]}. ${hh}Z is the model run that started at ${hh}:00 UTC (${local}). ` +
+    '"as of" is when this page last got new data.';
+}
+
+// §C7: the first daylight stretch in the next 48 h with sustained wind of 7–20 kn for at least
+// 3 hours (HRRR hours only, from the current hour). Daylight = the middle of the hour between
+// sunrise and sunset. Returns null when there is none.
+//   { from, to, lo, hi, dirFrom, text: "Looks sailable Thu afternoon (12–16 kn W)" }
+export function sailableWindow(forecast, now, { lo = 7, hi = 20, minHours = 3, within = 48 } = {}) {
+  const tz = forecast.location.tz;
+  const first = Math.max(0, Math.floor(nowIndex(forecast, now)));
+  const last = Math.min(forecast.hours.length - 1, first + within - 1);
+  const ok = (i) => {
+    const h = forecast.hours[i];
+    const mid = new Date(hourAt(forecast, i).getTime() + HOUR_MS / 2);
+    return h.kn >= lo && h.kn <= hi && dayFraction(mid, forecast.sun) >= 1;
+  };
+  for (let i = first; i <= last; i++) {
+    if (!ok(i)) continue;
+    let j = i;
+    while (j + 1 <= last && ok(j + 1)) j++;
+    if (j - i + 1 >= minHours) {
+      const run = forecast.hours.slice(i, j + 1);
+      const kns = run.map((h) => h.kn);
+      const a = Math.min(...kns);
+      const b = Math.max(...kns);
+      const dirFrom = vectorMeanDir(run.map((h) => h.dirFrom));
+      const mid = hourAt(forecast, Math.floor((i + j) / 2));
+      const when = relativeTimePhrase(mid, now, tz);
+      const speed = a === b ? `${a} kn` : `${a}–${b} kn`;
+      return { from: i, to: j, lo: a, hi: b, dirFrom, text: `Looks sailable ${when} (${speed} ${compassLabel(dirFrom)})` };
+    }
+    i = j;
+  }
+  return null;
+}

@@ -36,8 +36,8 @@
 .sh-nav a { font-size: 14px; font-weight: 600; color: var(--sc-sec); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
 .sh-nav a:hover { color: var(--sc-ink); text-decoration: none; }
 .sh-nav a[aria-current="page"] { color: var(--sc-ink); border-bottom-color: var(--sc-ink); }
-.sh-app { font-size: 12px; font-weight: 600; color: var(--sc-link); text-decoration: none; white-space: nowrap; }
-.sh-app:hover { color: var(--sc-ink); text-decoration: none; }
+.sh-act { font-size: 12px; font-weight: 600; color: var(--sc-link); text-decoration: none; white-space: nowrap; }
+.sh-act:hover { color: var(--sc-ink); text-decoration: none; }
 
 /* --- Footer: two lines (+ a page's own third) ----------------------------- */
 .site-footer {
@@ -46,7 +46,7 @@
   font-family: var(--sc-font-text); font-size: 13px; line-height: 1.45; color: var(--sc-sec);
 }
 .sf-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; }
-.sf-attr { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+.sf-status:not(:empty) { margin-left: 16px; }
 .sf-status:empty { display: none; }
 .sf-status .trying { display: inline-flex; align-items: center; gap: 8px; }
 .site-footer a { color: var(--sc-link); text-decoration: none; }
@@ -60,7 +60,7 @@
   .sh-lockup svg { width: 24px; height: 24px; }
   .sh-wordmark { font-size: 22px; }
   .sh-nav { flex: 1 0 100%; gap: 18px; }
-  /* phone: the header is lockup + nav; the app link sits beside the lockup */
+  /* phone: the header is lockup + nav; the Text to Sail action sits beside the lockup */
   .site-header { position: relative; }
-  .sh-app { position: absolute; top: 4px; right: 0; }
+  .sh-act { position: absolute; top: 4px; right: 0; }
 }

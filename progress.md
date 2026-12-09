@@ -375,3 +375,16 @@ DESIGN §4.2b (`?model=nbm`), web/README.md.
 | W5 | Privacy: three-line summary first, Children/Changes removed, sub-headings under "What the apps send" | done |
 | W6 | `/r/<id>`: autoplay-on-view removed (it had landed in a2343a8; the handoff wants the still); there was no "Replay" heading to drop | done |
 | W7 | 88 web tests (`test/site.test.js` covers the acceptance list); screenshots at 1280 and 390 of `/`, `/replays/`, `/r/7Q2K/`, `/compare.html`, `/privacy.html`, `/text2sail/` checked. Lighthouse not run. Deploy with `web/deploy.sh` (now ships `site.css`) | done; not deployed |
+
+## Web clean-up follow-up (2026-12-09)
+
+`docs/design/web-cleanup/FOLLOWUP-2026-12-09.md`.
+
+| # | Step | State |
+|---|---|---|
+| WF1 | §A: strip markup now built by app.js only when it applies (desktop/Safari pages carry none, even hidden); the replay pill's word drawn by CSS so the page text has no "Replay" above the buttons; real spaces in `henry ILCA 7 · sail 212946`; the sample thread is `role="img"` with the conversation as its label; strip wraps its button on phones | done |
+| WF2 | §B web: run label is an `<abbr>` with the hint as tooltip, tap/Enter opens a popover linking `compare.html#reading` (`runHint` in derive.js) | done; **iOS popover not done** |
+| WF3 | §C1–C5: Text to Sail card before the app card ("Going sailing this week?"), header action `Text SAIL to join a sail →` (sms: on touch, /text2sail/ otherwise), app link in footer line 1, nav Forecast · Text to Sail · Sail Replays, app card one row on desktop | done |
+| WF4 | §C7 nudge (`sailableWindow`: first daylight 3 h+ at 7–20 kn in 48 h, Port Townsend only); §C8 fleet line on lists under 3 rows | done |
+| WF5 | §C6 next sail | waits on text2sail `GET /api/next-sail` |
+| WF6 | Events: one delegated listener in the site header script on every page (`t2s_header`, `t2s_nav`, `t2s_card`, `t2s_card_more`, `t2s_nudge`, `t2s_list`, `t2s_footer`, `app_card`, `app_footer`, `app_strip`); checked with a stub gtag. 92 web tests; 1280/390 screenshots checked. Not deployed | done |

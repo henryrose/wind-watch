@@ -1,7 +1,7 @@
 // Static HTML for /replays/ and /r/<id>/ (HANDOFF §3). Written by build-sails.mjs.
 // The share page is real HTML with the still as <img> and og:image, so link previews and
 // no-JS visitors get the card; replay-page.js swaps the replay in behind it.
-import { siteHeader, siteFooter, t2sCard, listRow, selectRows, esc, plural, PLAY, APP_STORE, SITE, provenance, pageTitle } from '../lib/pages.js';
+import { siteHeader, siteFooter, t2sCard, listRow, selectRows, esc, plural, PLAY, APP_STORE, SITE, provenance, pageTitle, T2S, SHORT_LIST } from '../lib/pages.js';
 import { day, clock } from '../lib/sailcard.js';
 
 const head = (title, root, extra = '') => `<!doctype html>
@@ -33,6 +33,7 @@ export function listPage(rows, now) {
   </header>
   <div class="rows" id="rows">${sel.shown.map(r => listRow(r, root)).join('\n')}</div>
   <button type="button" class="more" id="more"${sel.more ? '' : ' hidden'}>Earlier replays →</button>
+  <a class="fleet-line" id="fleet" href="${root}${T2S.how}" data-event="t2s_list"${sel.shown.length < SHORT_LIST ? '' : ' hidden'}>Sail with the Port Townsend fleet →</a>
   <div class="note">Only replays their sailor chose to share appear here. Start and finish are hidden on every track. ≈ counts are estimated from the track where the recording has no maneuvers.</div>
   ${siteFooter(root)}
 </div>
@@ -72,7 +73,7 @@ export function sharePage(s) {
   <main class="share" id="share" data-id="${s.id}" data-root="${root}">
     <div class="stage" id="stage" role="button" tabindex="0" aria-label="Play the replay, 14 seconds">
       <img src="${root}sails/${s.id}/still.png" width="1080" height="1080" alt="${esc(`Sail Replay: ${s.user}, ${s.boat}, ${day(s.start, s.tz)}, ${s.venue}. ${s.stats.dist.toFixed(1)} nm, top speed ${s.stats.top.toFixed(1)} kt, ${s.stats.mins} min${s.stats.tacks != null ? `, ${plural(s.stats.tacks, 'tack')}, ${plural(s.stats.gybes, 'gybe')}` : ''}.`)}">
-      <div class="pill" aria-hidden="true">${PLAY}Replay</div>
+      <div class="pill" aria-hidden="true">${PLAY}</div>
     </div>
     <div class="controls">
       <div class="controls-left"><button type="button" class="btn primary" id="replay">${PLAY}Replay · 14 s</button><button type="button" class="btn" id="share-btn">Share</button></div>

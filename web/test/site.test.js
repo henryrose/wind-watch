@@ -27,21 +27,31 @@ test('one header and one two-line footer, one link home, no back links', () => {
     assert.equal(want.split('<footer class="site-footer">').length, 2, file);
     assert.doesNotMatch(want, /← Forecast|class="brand-row"|class="topbar"/, file);
     const head = headerOf(want);
-    assert.match(head, />Forecast<\/a><a [^>]*>Sail Replays<\/a><a [^>]*>Text to Sail<\/a>/, file);
-    assert.match(head, /iPhone &amp; Watch app →/, file);
+    assert.match(head, />Forecast<\/a><a [^>]*>Text to Sail<\/a><a [^>]*>Sail Replays<\/a><\/nav>/, file); // follow-up §C3
+    assert.match(head, /<a class="sh-act" href="[^"]*text2sail\/" data-sms="sms:\+18773606751\?&body=SAIL" data-event="t2s_header">Text SAIL to join a sail →<\/a>/, file);
+    assert.doesNotMatch(head, /apps\.apple\.com/, file);
     const foot = footerOf(want);
     assert.doesNotMatch(foot, /HRRR|Compare models|RRFS/, file);
     assert.match(foot, /Sail Replays<\/a> · <a [^>]*>Text to Sail<\/a> · <a [^>]*>Privacy<\/a> · <a href="mailto:[^"]+">Contact<\/a>/, file);
+    assert.match(foot, /<\/span> · <a href="https:\/\/apps\.apple\.com[^"]+" data-event="app_footer">iPhone &amp; Watch app<\/a>/, file);
     assert.match(foot, /Built with love by/, file);
   }
 });
 
-test('home: the app is pitched twice, compare lives in the chart row', () => {
+test('home: Text to Sail first, the app twice, no strip markup, compare in the chart row', () => {
   const html = read('index.html');
-  const strip = html.slice(html.indexOf('id="app-strip"'), html.indexOf('<header class="header">'));
-  const rest = html.replace(strip, '');
-  assert.equal((rest.match(/apps\.apple\.com/g) || []).length, 2); // header link + card button
-  assert.doesNotMatch(rest, />wind\.watch\/ios</);
+  assert.doesNotMatch(html, /id="app-strip"|Also on iPhone/); // app.js builds it on iOS non-Safari only
+  assert.equal((html.match(/apps\.apple\.com/g) || []).length, 2); // app card button + footer link
+  assert.doesNotMatch(html, />wind\.watch\/ios</);
+  const t2s = html.indexOf('class="t2s-card"'), app = html.indexOf('class="app-card"'), table = html.indexOf('id="table-card"');
+  assert.ok(table < t2s && t2s < app, 'table, then Text to Sail, then the app card');
+  assert.match(html, /<div class="t2s-title" id="t2s-title">Going sailing this week\?<\/div>/);
+  assert.match(html, /data-event="t2s_card">Text SAIL to \(877\) 360-6751<\/a>/);
+  assert.match(html, /data-event="t2s_card_more">How it works →<\/a>/);
+  assert.match(html, /data-event="app_card">/);
+  assert.match(html, /Wind Watch for iPhone and Apple Watch<span class="app-card-tag"> — the forecast as a watch-face complication<\/span>/);
+  assert.match(html, /<p class="nudge hidden" id="nudge"><\/p>/);
+  assert.match(read('compare.html'), /<section class="card cmp-about" id="reading">/);
   assert.match(html, /role="radio" data-v="7d"[\s\S]*?<\/div>\s*<a class="chart-compare" href="compare.html">compare with RRFS and NBM →<\/a>/);
   assert.match(html, /id="unit-ctl"/); // °F | °C only where there is a chart
   assert.doesNotMatch(read('compare.html'), /id="unit-ctl"/);
@@ -50,13 +60,18 @@ test('home: the app is pitched twice, compare lives in the chart row', () => {
 
 test('labels: sail number, venue caption, plurals', () => {
   assert.equal(identity({ user: 'henry', boat: 'ILCA 7', no: '212946' }),
-    'henry<span class="boat">ILCA 7</span><span class="no">· <span class="no-word">sail</span> 212946</span>');
+    'henry <span class="boat">ILCA 7</span> <span class="no">· <span class="no-word">sail</span> 212946</span>');
   assert.equal(plural(1, 'gybe'), '1 gybe');
   assert.equal(plural(2, 'tack'), '2 tacks');
   assert.match(read('replays/index.html'), /<span class="filter-cap" id="filter-cap">Venue<\/span><div class="seg" role="group" aria-labelledby="filter-cap"/);
   const share = read('r/7Q2K/index.html');
   assert.match(share, /16 tacks, 1 gybe\."/);
   assert.doesNotMatch(share, /<h[1-6][^>]*>Replay/);
+  // The pill's word is drawn by CSS: the page text above the buttons has no stray "Replay" (follow-up §A2)
+  assert.match(share, /<div class="pill" aria-hidden="true"><svg[^>]*>.*?<\/svg><\/div>/);
+  assert.match(read('replays.css'), /\.pill::after \{ content: "Replay"; \}/);
+  // A short list offers the fleet (§C8)
+  assert.match(read('replays/index.html'), /<a class="fleet-line" id="fleet" href="..\/text2sail\/" data-event="t2s_list">Sail with the Port Townsend fleet →<\/a>/);
 });
 
 test('replay page loads as the still: nothing autoplays', () => {
@@ -70,10 +85,11 @@ test('Text to Sail: says each thing once', () => {
   assert.doesNotMatch(html, /<table|<h2>Commands/);
   assert.match(html, /<a href="terms.html#commands">All commands →<\/a>/);
   assert.match(read('text2sail/terms.html'), /<h2 id="commands">Commands<\/h2>/);
-  assert.equal((html.match(/HELP for help/g) || []).length, 2); // the legal line + inside the sample thread
+  const visible = html.replace(/aria-label="[^"]*"/g, '');
+  assert.equal((visible.match(/HELP for help/g) || []).length, 2); // the legal line + inside the sample thread
   assert.doesNotMatch(html, /text HELP|Discord/);
   assert.match(html, /Text <code>SAIL<\/code> to the number above \(any message works, SAIL is just easiest\)/);
-  assert.match(html, /<span class="visually-hidden">You: <\/span>SAIL/);
+  assert.match(html, /<div class="phone" role="img" aria-label="Example text conversation with Text to Sail\. You: SAIL\. Text to Sail: Welcome[^"]*You: J1\.">/);
 });
 
 test('privacy: leads with the summary; no boilerplate sections', () => {
@@ -81,4 +97,28 @@ test('privacy: leads with the summary; no boilerplate sections', () => {
   assert.match(html, /Forecast requests carry no identity\./);
   assert.doesNotMatch(html, /<h2>Children|<h2>Changes|does not sell or share data with anyone/);
   for (const h of ['Forecast requests', 'Custom locations', 'Place search', 'Current Location']) assert.match(html, new RegExp(`<h3>${h}</h3>`));
+});
+
+test('run label hint: model, run in UTC and local time, "as of"', async () => {
+  const { toForecast, runHint } = await import('../lib/derive.js');
+  const f = toForecast(JSON.parse(readFileSync(join(WEB, '..', 'fixtures', 'payload-reference.json'), 'utf8')));
+  assert.equal(runHint(f, f.location.tz),
+    `HRRR is NOAA's 3 km hourly wind model. 15Z is the model run that started at 15:00 UTC (8 am PDT). "as of" is when this page last got new data.`);
+});
+
+test('sailable window: first daylight run of 3+ hours at 7–20 kn in the next 48 h', async () => {
+  const { toForecast, sailableWindow } = await import('../lib/derive.js');
+  const f = toForecast(JSON.parse(readFileSync(join(WEB, '..', 'fixtures', 'payload-reference.json'), 'utf8')));
+  const now = new Date(f.start.getTime() + 30 * 60e3); // Wed 9:30am; the windy hours tonight are dark
+  const w = sailableWindow(f, now);
+  assert.deepEqual({ from: w.from, to: w.to, text: w.text }, { from: 23, to: 25, text: 'Looks sailable tomorrow morning (7–8 kn NW)' });
+  // Too light everywhere → nothing
+  const calm = { ...f, hours: f.hours.map(h => ({ ...h, kn: 3 })) };
+  assert.equal(sailableWindow(calm, now), null);
+  // Too strong everywhere → nothing
+  const gale = { ...f, hours: f.hours.map(h => ({ ...h, kn: 25 })) };
+  assert.equal(sailableWindow(gale, now), null);
+  // Steady 12 kn W in daylight → names this afternoon
+  const nice = { ...f, hours: f.hours.map(h => ({ ...h, kn: 12, dirFrom: 270 })) };
+  assert.match(sailableWindow(nice, now).text, /^Looks sailable this (morning|afternoon) \(12 kn W\)$/);
 });
