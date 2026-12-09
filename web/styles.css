@@ -154,7 +154,21 @@ body {
   gap: 16px 32px;
   flex-wrap: wrap;
 }
-.header-left { min-width: 0; }
+.header-left { min-width: 0; position: relative; }
+
+/* Run label hint (cleanup follow-up §B): dotted underline + native tooltip; tap opens the popover. */
+.run-label { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; border-radius: 3px; }
+.run-label:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.run-pop {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 3;
+  max-width: min(360px, calc(100vw - 2 * var(--gutter)));
+  padding: 10px 14px; border-radius: 10px;
+  background: var(--ground);
+  box-shadow: 0 0 0 1.5px var(--ink-primary), 0 8px 24px var(--tip-shadow);
+  font-size: 13px; line-height: 18px; color: var(--ink-body);
+}
+.run-pop p { margin: 0 0 6px; }
+.run-pop a { color: var(--link); font-weight: 600; text-decoration: none; }
 h1 {
   font-size: 32px;
   font-weight: 700;
@@ -251,6 +265,10 @@ h1 {
 .arrow { fill: currentColor; }
 
 /* --- Summary / body ------------------------------------------------------- */
+/* Wind-aware nudge to Text to Sail (follow-up §C7): one line under the summary, absent otherwise. */
+.nudge { margin: -8px 0 0; font-size: 15px; line-height: 21px; }
+.nudge a { color: var(--t2s); font-weight: 600; text-decoration: none; }
+.nudge a:hover { color: var(--ink-primary); }
 .summary {
   font-size: 16px;
   line-height: 22px;
@@ -554,6 +572,13 @@ td.temp { color: var(--ink-body); font-weight: 600; }
   display: flex; align-items: center; justify-content: center;
 }
 @media (prefers-reduced-motion: reduce) { .app-strip { transition: none; } }
+/* Phones: icon · words · close on the first line, the App Store button under the words. */
+@media (max-width: 519px) {
+  .app-strip-inner { flex-wrap: wrap; row-gap: 8px; }
+  .app-strip-text { flex: 1 1 calc(100% - 90px); }
+  .app-strip-close { order: 1; }
+  .app-strip-get { order: 2; margin-left: 38px; }
+}
 
 /* Persistent card above the footer (§1.3). Desktop: one wrapping row. */
 .app-card {
@@ -624,6 +649,16 @@ td.temp { color: var(--ink-body); font-weight: 600; }
 .state-horizon .comp-mini .cm-bars,
 .state-horizon .chip { filter: saturate(0.35); opacity: 0.7; }
 
+/* App card, one row on desktop (follow-up §C5): icon · title — tagline · QR · button. */
+@media (min-width: 600px) {
+  .app-card { padding: 14px 24px; gap: 20px; flex-wrap: nowrap; }
+  .app-card .app-icon-48 { width: 40px; height: 40px; }
+  .app-card-body, .app-card-comp, .app-card-qr figcaption { display: none; }
+  .app-card-title { font-size: 15px; line-height: 20px; }
+  .app-card-tag { font-weight: 500; color: var(--ink-secondary); }
+  .app-card .qr { width: 56px; height: 56px; }
+}
+
 /* --- Breakpoints ---------------------------------------------------------- */
 @media (max-width: 699px) {
   .header { flex-direction: column; align-items: stretch; }
@@ -639,7 +674,7 @@ td.temp { color: var(--ink-body); font-weight: 600; }
   .app-card-text { display: contents; }
   .app-card-title { flex: 1 1 0; min-width: 0; font-size: 16px; line-height: 21px; }
   .app-card-body { flex: 1 0 100%; font-size: 13px; line-height: 18px; }
-  .app-card-qr, .app-card .cap-wide { display: none; }
+  .app-card-qr, .app-card .cap-wide, .app-card-tag { display: none; }
   .app-card .cap-narrow { display: inline; }
   .app-card-art { display: block; }
   .app-card-comp, .comp-host { width: 100%; }
@@ -655,6 +690,7 @@ td.temp { color: var(--ink-body); font-weight: 600; }
   h1 { font-size: 28px; line-height: 34px; }
   .trust { font-size: 13px; line-height: 18px; }
   .summary { font-size: 15px; line-height: 20px; }
+  .nudge { margin-top: -4px; font-size: 14px; line-height: 20px; }
   .chip-peak { white-space: normal; }
   .card { padding: 10px 0 12px; }
   .legend, .chart-hint { display: none; }

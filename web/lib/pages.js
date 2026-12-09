@@ -18,25 +18,38 @@ export const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&l
 // tools/build-site.mjs; test/site.test.js fails when a stamped copy drifts from these functions.
 export const CONTACT = 'mailto:windwatch@wilder-roses.com';
 
-/** Lockup → home · Forecast · Sail Replays · Text to Sail · app link. `active`: forecast | replays | t2s | null. */
+/**
+ * Lockup → home · Forecast · Text to Sail · Sail Replays · "Text SAIL to join a sail →".
+ * `active`: forecast | replays | t2s | null. The header action is Text to Sail (follow-up 9 Dec §C2): it opens
+ * Messages on touch devices and /text2sail/ elsewhere; the app link lives in the footer.
+ * The inline script also sends the analytics event for any [data-event] link, on every page (once per page).
+ */
 export function siteHeader(active, root) {
   const nav = (label, href, key, ev) => `<a href="${href}"${active === key ? ' aria-current="page"' : ''}${ev ? ` data-event="${ev}"` : ''}>${label}</a>`;
   return `<header class="site-header">
   <div class="sh-left"><a class="sh-lockup" href="${root || './'}" aria-label="Wind Watch home">${icon(28, 'top')}<span class="sh-wordmark">Wind<span> Watch</span></span></a>
-    <nav class="sh-nav" aria-label="Wind Watch">${nav('Forecast', root || './', 'forecast')}${nav('Sail Replays', root + 'replays/', 'replays')}${nav('Text to Sail', root + T2S.how, 't2s', 't2s_header')}</nav></div>
-  <a class="sh-app" href="${APP_STORE}" data-event="app_link_header">iPhone &amp; Watch app →</a>
+    <nav class="sh-nav" aria-label="Wind Watch">${nav('Forecast', root || './', 'forecast')}${nav('Text to Sail', root + T2S.how, 't2s', 't2s_nav')}${nav('Sail Replays', root + 'replays/', 'replays')}</nav></div>
+  <a class="sh-act" href="${root}${T2S.how}" data-sms="${T2S.sms}" data-event="t2s_header">Text SAIL to join a sail →</a>
+  <script>${HEADER_JS}</script>
 </header>`;
 }
+
+// Touch devices text straight from the header; every page reports [data-event] clicks to GA when it is there.
+const HEADER_JS = "(function(a){if(matchMedia('(pointer: coarse)').matches)a.href=a.dataset.sms;" +
+  "if(window.wwEvents)return;window.wwEvents=1;document.addEventListener('click',function(e){" +
+  "var t=e.target.closest&&e.target.closest('[data-event]');" +
+  "if(t&&typeof gtag==='function')try{gtag('event',t.dataset.event,{transport_type:'beacon'})}catch(_){}})" +
+  "})(document.currentScript.previousElementSibling)";
 
 const UNIT_CTL = `<span class="unit-ctl hidden" id="unit-ctl">Temperature <span class="seg seg-unit" id="unit-seg" role="radiogroup" aria-label="Temperature unit"><button type="button" role="radio" data-v="F" aria-checked="true">°F</button><button type="button" role="radio" data-v="C" aria-checked="false" tabindex="-1">°C</button></span></span>`;
 
 /**
- * Two lines: attribution (+ a status slot, + °F | °C on pages with a chart) / site links + credit.
+ * Two lines: attribution + the app link (+ a status slot, + °F | °C on pages with a chart) / site links + credit.
  * `extra`: a page's own third line (Text to Sail: privacy, SMS terms, ©).
  */
 export function siteFooter(root, { unit = false, extra = '' } = {}) {
   return `<footer class="site-footer">
-  <div class="sf-row"><span class="sf-attr"><span id="attribution">Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a></span><span class="sf-status" id="footer-right"></span></span>${unit ? UNIT_CTL : ''}</div>
+  <div class="sf-row"><span class="sf-attr"><span id="attribution">Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a></span> · <a href="${APP_STORE}" data-event="app_footer">iPhone &amp; Watch app</a><span class="sf-status" id="footer-right"></span></span>${unit ? UNIT_CTL : ''}</div>
   <div class="sf-row"><span class="sf-links"><a href="${root}replays/">Sail Replays</a> · <a href="${root}${T2S.how}" data-event="t2s_footer">Text to Sail</a> · <a href="${root}privacy.html">Privacy</a> · <a href="${CONTACT}">Contact</a></span><span class="sf-credit">Built with love by <a href="https://wilder-roses.com" rel="noopener">Wilder Roses</a></span></div>${extra ? `
   <div class="sf-row sf-extra">${extra}</div>` : ''}
 </footer>`;
@@ -65,7 +78,7 @@ export function movesLine(r) {
 export const whenLine = r => `${day(r.start, r.tz, false)} · ${clock(r.start, r.tz)} · ${esc(r.venue)}`;
 
 export function identity(r) {
-  return `${esc(r.user)}${r.boat ? `<span class="boat">${esc(r.boat)}</span>` : ''}${r.no ? `<span class="no">· <span class="no-word">sail</span> ${esc(r.no)}</span>` : ''}`;
+  return `${esc(r.user)}${r.boat ? ` <span class="boat">${esc(r.boat)}</span>` : ''}${r.no ? ` <span class="no">· <span class="no-word">sail</span> ${esc(r.no)}</span>` : ''}`;
 }
 
 export function listRow(r, root) {
@@ -84,6 +97,7 @@ export function kmBetween(a, b) {
 }
 
 export const PAGE = 10; // rows before "Earlier replays", and per click after
+export const SHORT_LIST = 3; // fewer rows than this: the list offers the fleet (follow-up 9 Dec §C8)
 
 /**
  * Which rows a list page shows: newest first, the last 30 days, up to PAGE (then "Earlier replays"

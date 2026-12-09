@@ -29,28 +29,23 @@
     <!-- site-header -->
 <header class="site-header">
   <div class="sh-left"><a class="sh-lockup" href="./" aria-label="Wind Watch home"><svg width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><defs><clipPath id="wk28top"><rect width="180" height="180" rx="40"/></clipPath></defs><g clip-path="url(#wk28top)"><rect width="180" height="180" fill="#0B0E12"/></g><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20 L-37.5,50 Z" fill="#FFFFFF"/></g></svg><span class="sh-wordmark">Wind<span> Watch</span></span></a>
-    <nav class="sh-nav" aria-label="Wind Watch"><a href="./" aria-current="page">Forecast</a><a href="replays/">Sail Replays</a><a href="text2sail/" data-event="t2s_header">Text to Sail</a></nav></div>
-  <a class="sh-app" href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891" data-event="app_link_header">iPhone &amp; Watch app →</a>
+    <nav class="sh-nav" aria-label="Wind Watch"><a href="./" aria-current="page">Forecast</a><a href="text2sail/" data-event="t2s_nav">Text to Sail</a><a href="replays/">Sail Replays</a></nav></div>
+  <a class="sh-act" href="text2sail/" data-sms="sms:+18773606751?&body=SAIL" data-event="t2s_header">Text SAIL to join a sail →</a>
+  <script>(function(a){if(matchMedia('(pointer: coarse)').matches)a.href=a.dataset.sms;if(window.wwEvents)return;window.wwEvents=1;document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-event]');if(t&&typeof gtag==='function')try{gtag('event',t.dataset.event,{transport_type:'beacon'})}catch(_){}})})(document.currentScript.previousElementSibling)</script>
 </header>
 <!-- /site-header -->
-    <!-- Our own strip, iOS non-Safari only (§1.4); shown by app.js -->
-    <div class="app-strip hidden" id="app-strip" role="region" aria-label="Also on iPhone and Apple Watch">
-      <div class="app-strip-inner">
-        <svg class="app-strip-icon" width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" fill="#0B0E12"/><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20.0 L-37.5,50 Z" fill="#FFFFFF"/></g></svg>
-        <span class="app-strip-text">Also on iPhone and Apple Watch <span class="app-strip-sub">— Get the detailed forecast on your wrist.</span></span>
-        <a class="app-strip-get" href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891">Get it on the App Store</a>
-        <button type="button" class="app-strip-close" id="app-strip-close" aria-label="Dismiss for 30 days"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3 L11 11 M11 3 L3 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-      </div>
-    </div>
+    <!-- Our own strip, iOS non-Safari only (awareness §1.4): app.js inserts it here when it applies; no markup otherwise -->
     <header class="header">
       <div class="header-left">
         <h1 id="location">Wind Watch</h1>
         <div class="trust" id="trust" aria-live="polite"></div>
+        <div class="run-pop hidden" id="run-pop" role="dialog" aria-label="What the run label means"></div>
       </div>
       <section class="hero" id="hero" aria-label="Loading"></section>
     </header>
 
     <p class="summary" id="summary"></p>
+    <p class="nudge hidden" id="nudge"></p>
 
     <section class="card" id="chart-card">
       <div class="chart-head" id="chart-head">
@@ -79,13 +74,26 @@
       <section class="table-wrap" id="table-wrap" aria-label="Hourly table"></section>
     </details>
 
-    <!-- Persistent app card (§1.3): part of the page, never dismissed -->
+    <!-- Text to Sail first, the app second (cleanup follow-up 9 Dec §C1): the list gets a local sailor on the water -->
+    <section class="t2s-card" aria-labelledby="t2s-title">
+      <div class="t2s-icon"><svg width="26" height="26" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+      <div class="t2s-text">
+        <div class="t2s-title" id="t2s-title">Going sailing this week?</div>
+        <div class="t2s-body">A text-message list for Port Townsend small-boat sailors. When someone's heading out, you get one short text with the time, place, wind and tide, and reply to join. Free.</div>
+        <div class="t2s-actions">
+          <a class="t2s-btn" href="sms:+18773606751?&amp;body=SAIL" data-event="t2s_card">Text SAIL to (877) 360-6751</a>
+          <a class="t2s-more" href="text2sail/" data-event="t2s_card_more">How it works →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Persistent app card (§1.3): one row on desktop (follow-up §C5), the complication drawing on phones -->
     <section class="app-card" id="app-card" aria-label="Wind Watch for iPhone and Apple Watch">
       <div class="app-card-head">
         <svg class="app-icon app-icon-48" width="48" height="48" viewBox="0 0 180 180" role="img" aria-label="Wind Watch app icon"><rect width="180" height="180" rx="40" fill="#0B0E12"/><g transform="translate(115.2,101.8) rotate(103)"><line x1="-22" x2="-22" y1="58" y2="80" stroke="#4FA3D8" stroke-width="11" stroke-linecap="round"/><line x1="0" x2="0" y1="58" y2="92" stroke="#3FC2A0" stroke-width="11" stroke-linecap="round"/><line x1="22" x2="22" y1="58" y2="84" stroke="#8DD44A" stroke-width="11" stroke-linecap="round"/><path d="M0,-46 L34.5,46 L0,18.4 L-34.5,46 Z" fill="#FFFFFF"/></g></svg>
         <svg class="app-icon app-icon-40" width="40" height="40" viewBox="0 0 180 180" role="img" aria-label="Wind Watch app icon"><rect width="180" height="180" rx="40" fill="#0B0E12"/><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20.0 L-37.5,50 Z" fill="#FFFFFF"/></g></svg>
         <div class="app-card-text">
-          <div class="app-card-title">Wind Watch for iPhone and Apple Watch</div>
+          <div class="app-card-title">Wind Watch for iPhone and Apple Watch<span class="app-card-tag"> — the forecast as a watch-face complication</span></div>
           <div class="app-card-body">The same forecast, on your wrist: the next 12 hours as a watch-face complication, the now readout a glance away, up to 12 saved spots. Free.</div>
         </div>
       </div>
@@ -100,26 +108,13 @@
         </figure>
       </div>
       <div class="app-card-store">
-        <a class="store-btn" href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891" data-event="app_card_footer"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 L8 10.5 M4.5 7 L8 10.5 L11.5 7 M2.5 13.5 L13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Get it on the App Store</a>
-      </div>
-    </section>
-
-    <!-- Text to Sail: the SMS list for PT small-boat sailors (web/text2sail/) -->
-    <section class="t2s-card" aria-labelledby="t2s-title">
-      <div class="t2s-icon"><svg width="26" height="26" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
-      <div class="t2s-text">
-        <div class="t2s-title" id="t2s-title">Text to Sail</div>
-        <div class="t2s-body">A text-message list for Port Townsend small-boat sailors. When someone's heading out, you get one short text with the time, place, wind and tide, and reply to join. Free.</div>
-        <div class="t2s-actions">
-          <a class="t2s-btn" href="sms:+18773606751?&amp;body=SAIL" data-event="t2s_card_sms">Text SAIL to (877) 360-6751</a>
-          <a class="t2s-more" href="text2sail/" data-event="t2s_card_more">How it works</a>
-        </div>
+        <a class="store-btn" href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891" data-event="app_card"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 L8 10.5 M4.5 7 L8 10.5 L11.5 7 M2.5 13.5 L13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Get it on the App Store</a>
       </div>
     </section>
 
     <!-- site-footer -->
 <footer class="site-footer">
-  <div class="sf-row"><span class="sf-attr"><span id="attribution">Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a></span><span class="sf-status" id="footer-right"></span></span><span class="unit-ctl hidden" id="unit-ctl">Temperature <span class="seg seg-unit" id="unit-seg" role="radiogroup" aria-label="Temperature unit"><button type="button" role="radio" data-v="F" aria-checked="true">°F</button><button type="button" role="radio" data-v="C" aria-checked="false" tabindex="-1">°C</button></span></span></div>
+  <div class="sf-row"><span class="sf-attr"><span id="attribution">Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a></span> · <a href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891" data-event="app_footer">iPhone &amp; Watch app</a><span class="sf-status" id="footer-right"></span></span><span class="unit-ctl hidden" id="unit-ctl">Temperature <span class="seg seg-unit" id="unit-seg" role="radiogroup" aria-label="Temperature unit"><button type="button" role="radio" data-v="F" aria-checked="true">°F</button><button type="button" role="radio" data-v="C" aria-checked="false" tabindex="-1">°C</button></span></span></div>
   <div class="sf-row"><span class="sf-links"><a href="replays/">Sail Replays</a> · <a href="text2sail/" data-event="t2s_footer">Text to Sail</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:windwatch@wilder-roses.com">Contact</a></span><span class="sf-credit">Built with love by <a href="https://wilder-roses.com" rel="noopener">Wilder Roses</a></span></div>
 </footer>
 <!-- /site-footer -->
