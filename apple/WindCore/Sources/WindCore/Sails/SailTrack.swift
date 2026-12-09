@@ -30,6 +30,15 @@ public struct SailTrack: Codable, Equatable, Sendable {
     }
     public struct Top: Codable, Equatable, Sendable { public let t: Double, kt: Double }
     public struct Estimate: Codable, Equatable, Sendable { public let tacks: Int }
+    /// Land behind the track (HANDOFF §1 "Shoreline"): NOAA ENC, baked per sail by web/tools/build-shore.mjs,
+    /// clipped to the band. `land` rings fill nonzero (chart cells overlap); `coast` lines are coastline,
+    /// breakwaters and piers. Points are `[lat, lon]`. Absent outside US chart coverage.
+    public struct Shore: Codable, Equatable, Sendable {
+        public let src: String?
+        public let land: [[[Double]]]?
+        public let coast: [[[Double]]]?
+        public var isEmpty: Bool { (land ?? []).isEmpty && (coast ?? []).isEmpty }
+    }
 
     public let id: String
     public let user: String?
@@ -48,6 +57,7 @@ public struct SailTrack: Codable, Equatable, Sendable {
     public let man: [Maneuver]?
     public let topBefore: Double
     public let pts: [[Double]]
+    public let shore: Shore?
 
     public static func decode(_ data: Data) throws -> SailTrack {
         let d = JSONDecoder()
@@ -69,6 +79,24 @@ public enum SailCardLayout {
     public static let duration: Double = 14, t0: Double = 0.6, t1: Double = 11.6
     public static let maxKt: Double = 9
     public static let hideRadius: Double = 100
+    /// Where land may be drawn: full width, the track band plus 20 px each side (web `SHORE_BAND`).
+    public static let shoreBand = CGRect(x: 0, y: trackTop - 20, width: size, height: trackBot - trackTop + 40)
+    /// Share of the band's height over which land fades in at the top and out at the bottom.
+    public static let shoreFade: Double = 0.14
+}
+
+/// The card's map projection (web `fit()`'s `at` / `inv`): equirectangular about `lat0`, card px.
+public struct SailProjection: Sendable, Equatable {
+    let kx: Double, ky: Double, minx: Double, miny: Double, ox: Double, oy: Double
+    public let scale: Double
+    /// `[lat, lon]` → card px (unrounded).
+    public func at(_ lat: Double, _ lon: Double) -> CGPoint {
+        CGPoint(x: ox + (lon * kx - minx) * scale, y: oy + (-lat * ky - miny) * scale)
+    }
+    /// Card px → `(lat, lon)`.
+    public func inv(_ p: CGPoint) -> (lat: Double, lon: Double) {
+        (-((p.y - oy) / scale + miny) / ky, ((p.x - ox) / scale + minx) / kx)
+    }
 }
 
 public enum SailMath {
@@ -116,14 +144,15 @@ public enum SailMath {
     }
 
     /// Project fixes into a box: equirectangular about `lat0`, aspect kept, centred, 0.1 px rounding.
-    public static func fit(_ pts: [[Double]], lat0: Double, box: CGRect) -> (xy: [CGPoint], scale: Double) {
+    public static func fit(_ pts: [[Double]], lat0: Double, box: CGRect) -> (xy: [CGPoint], scale: Double, projection: SailProjection) {
         let kx = 111_320 * cos(lat0 * .pi / 180), ky = 111_320.0
         let xs = pts.map { $0[1] * kx }, ys = pts.map { -$0[0] * ky }
         let minx = xs.min() ?? 0, maxx = xs.max() ?? 0, miny = ys.min() ?? 0, maxy = ys.max() ?? 0
         let sc = Swift.min(box.width / Swift.max(1, maxx - minx), box.height / Swift.max(1, maxy - miny))
         let ox = box.minX + (box.width - (maxx - minx) * sc) / 2, oy = box.minY + (box.height - (maxy - miny) * sc) / 2
         func r1(_ v: Double) -> Double { (v * 10).rounded() / 10 }
-        return (zip(xs, ys).map { CGPoint(x: r1(ox + ($0 - minx) * sc), y: r1(oy + ($1 - miny) * sc)) }, sc)
+        let proj = SailProjection(kx: kx, ky: ky, minx: minx, miny: miny, ox: ox, oy: oy, scale: sc)
+        return (zip(xs, ys).map { CGPoint(x: r1(ox + ($0 - minx) * sc), y: r1(oy + ($1 - miny) * sc)) }, sc, proj)
     }
 
     /// Index of the last fix at or before `t` seconds, clamped to the drawn track.
@@ -143,6 +172,10 @@ public struct SailCardModel: Sendable {
     public let sail: SailTrack
     public let xy: [CGPoint]
     public let scale: Double
+    public let projection: SailProjection
+    /// Shore projected to card px, rounded to whole px like the web's `Math.round` in `shoreSVG`; empty without a shore.
+    public let land: [[CGPoint]]
+    public let coast: [[CGPoint]]
     public let dots: [Dot]
     public let topIndex: Int
     /// Cumulative running max of speed (incl. the hidden start), per fix.
@@ -153,7 +186,12 @@ public struct SailCardModel: Sendable {
         let L = SailCardLayout.self
         let box = CGRect(x: L.pad + 20, y: L.trackTop + 20, width: L.size - 2 * L.pad - 40, height: L.trackBot - L.trackTop - 40)
         let fit = SailMath.fit(sail.pts, lat0: sail.lat0, box: box)
-        xy = fit.xy; scale = fit.scale
+        xy = fit.xy; scale = fit.scale; projection = fit.projection
+        let proj = fit.projection
+        func px(_ ls: [[[Double]]]?) -> [[CGPoint]] {
+            (ls ?? []).map { l in l.map { let q = proj.at($0[0], $0[1]); return CGPoint(x: (q.x + 0.5).rounded(.down), y: (q.y + 0.5).rounded(.down)) } }
+        }
+        land = px(sail.shore?.land); coast = px(sail.shore?.coast)
         dots = (sail.man ?? []).filter { $0.type != .other }
             .map { Dot(index: SailMath.index(sail.pts, at: $0.t), gybe: $0.type == .gybe) }
         topIndex = SailMath.index(sail.pts, at: sail.max.t)

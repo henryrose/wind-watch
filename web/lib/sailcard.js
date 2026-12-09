@@ -66,7 +66,40 @@ export function fit(pts, lat0, box) {
   const sc = Math.min(box.w / Math.max(1, maxx - minx), box.h / Math.max(1, maxy - miny));
   const ox = box.x + (box.w - (maxx - minx) * sc) / 2, oy = box.y + (box.h - (maxy - miny) * sc) / 2;
   const r1 = v => Math.round(v * 10) / 10;
-  return { xy: pts.map((_, i) => [r1(ox + (xs[i] - minx) * sc), r1(oy + (ys[i] - miny) * sc)]), sc };
+  const at = (lat, lon) => [ox + (lon * kx - minx) * sc, oy + (-lat * ky - miny) * sc];
+  const inv = (x, y) => [-((y - oy) / sc + miny) / ky, ((x - ox) / sc + minx) / kx];
+  return { xy: pts.map((_, i) => [r1(ox + (xs[i] - minx) * sc), r1(oy + (ys[i] - miny) * sc)]), sc, at, inv };
+}
+
+// ---- shoreline (land behind the track) ------------------------------------------------------
+// s.shore = { src, land: [[ring of [lat, lon]] …], coast: [[line of [lat, lon]] …] } | absent. Land is filled nonzero:
+// neighbouring chart cells overlap, and even–odd would punch holes where they do (holes wind the other way).
+// Baked once per sail by tools/build-shore.mjs from NOAA ENC (public domain), clipped to the
+// band and simplified to ~2 px at card scale. Land one step up from ground, no stroke on the fill
+// (ENC cells meet at seams), coastline + breakwaters as a hairline, band edges fade out.
+
+/** Card px of the area land may be drawn in: full width, the track band plus 20 px each side. */
+export const SHORE_BAND = { x: 0, y: TRACK_TOP - 20, w: W, h: TRACK_BOT - TRACK_TOP + 40 };
+export const SHORE = { land: C.card, coast: '#323A45' };
+
+/** [south, west, north, east] of what the band shows, for baking (needs geo from geometry()). */
+export function shoreBounds(geo) {
+  const [n, w] = geo.inv(SHORE_BAND.x, SHORE_BAND.y), [s, e] = geo.inv(SHORE_BAND.x + SHORE_BAND.w, SHORE_BAND.y + SHORE_BAND.h);
+  return [s, w, n, e];
+}
+
+/** The shore layer as SVG (empty string when the sail has none). `id` keeps mask ids unique per page. */
+export function shoreSVG(shore, geo, id = '') {
+  if (!shore || (!shore.land?.length && !shore.coast?.length)) return '';
+  const d = (ls, close) => ls.map(l => 'M' + l.map(([la, lo]) => geo.at(la, lo).map(v => Math.round(v)).join(' ')).join('L') + (close ? 'Z' : '')).join('');
+  const { x, y, w, h } = SHORE_BAND, m = `shf${id}`;
+  return `<defs><linearGradient id="${m}g" x1="0" y1="${y}" x2="0" y2="${y + h}" gradientUnits="userSpaceOnUse">` +
+    `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.14" stop-color="#fff"/><stop offset="0.86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+    `<mask id="${m}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${m}g)"/></mask></defs>` +
+    `<g id="shore" mask="url(#${m})">` +
+    (shore.land?.length ? `<path d="${d(shore.land, true)}" fill="${SHORE.land}" fill-rule="nonzero" stroke="${SHORE.land}" stroke-width="1.5" stroke-linejoin="round"/>` : '') +
+    (shore.coast?.length ? `<path d="${d(shore.coast, false)}" fill="none" stroke="${SHORE.coast}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : '') +
+    `</g>`;
 }
 
 /** Card geometry: the track band 230–820 with a 20 px inset. */
@@ -152,6 +185,7 @@ export function cardSVG(s, { still = true, geo = geometry(s), width = W, label =
   const o = [
     `<svg id="card" xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}" viewBox="0 0 ${W} ${H}" font-family="${TXT}"${label ? ` role="img" aria-label="${esc(aria)}"` : ' aria-hidden="true"'}>`,
     `<rect width="${W}" height="${H}" fill="${C.ground}"/>`,
+    shoreSVG(s.shore, geo, s.id || ''),
     `<text x="${PAD}" y="${PAD + 26}" font-size="26" font-weight="600" fill="${C.sec}">${esc(headerLine(s))}</text>`,
     `<g transform="translate(${lockX},${PAD - 6})">${icon(44, s.id || '')}<text x="58" y="33" font-family="${RND}" font-size="32" font-weight="800" letter-spacing="-0.03em" fill="${C.ink}">Wind<tspan font-weight="500" fill="${C.sec}"> Watch</tspan></text></g>`,
     `<text x="${PAD - 2}" y="${ID_Y + 46}" font-family="${RND}" font-size="48" font-weight="800" letter-spacing="-0.03em" fill="${C.ink}">${ident.join('')}</text>`,

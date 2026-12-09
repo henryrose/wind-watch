@@ -13,7 +13,7 @@
 // Sources: a window.SAIL .js (docs/sails/data/track-*.js: 2 s fixes with speed, heading, maneuvers,
 // wind observations) or one or more GPX files (Open GPX Tracker: position and time only; speed and
 // heading are derived over ±3 s, maneuvers are unknown, so tack counts are estimated and marked ≈).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { distM, trimEnds, thumbSVG } from '../lib/sailcard.js';
@@ -176,7 +176,10 @@ function main() {
     const full = meta.files[0].endsWith('.js') ? fromSailJS(files[0]) : fromGPX(files.flatMap(x => settle(parseGPX(x))), meta.window);
     const { detail, row } = publish(meta, full);
     mkdirSync(join(WEB, 'sails', meta.id), { recursive: true });
-    writeFileSync(join(WEB, 'sails', meta.id, 'sail.json'), JSON.stringify(detail));
+    const out = join(WEB, 'sails', meta.id, 'sail.json');
+    // The shoreline is baked separately (tools/build-shore.mjs, needs the network): keep it.
+    if (existsSync(out)) { const prev = JSON.parse(readFileSync(out, 'utf8')); if (prev.shore) detail.shore = prev.shore; }
+    writeFileSync(out, JSON.stringify(detail));
     mkdirSync(join(WEB, 'r', meta.id), { recursive: true });
     writeFileSync(join(WEB, 'r', meta.id, 'index.html'), sharePage(detail));
     rows.push(row);

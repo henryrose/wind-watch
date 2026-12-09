@@ -21,6 +21,7 @@ public struct SailCard: View {
     static let ground = Color(hex: "#0B0E12"), hair = Color(hex: "#2A2F36"), ink = Color.white
     static let body = Color(hex: "#C7CED8"), sec = Color(hex: "#9AA4B1"), dis = Color(hex: "#5C6B7A")
     static let gybe = Color(hex: "#EC5A2A")
+    static let land = Color(hex: "#171C23"), coastline = Color(hex: "#323A45")
 
     static func speed(_ kt: Double) -> Color {
         let (r, g, b) = SailMath.speedRGB(kt)
@@ -69,11 +70,46 @@ public struct SailCard: View {
 
     func line(_ a: CGPoint, _ b: CGPoint) -> Path { var p = Path(); p.move(to: a); p.addLine(to: b); return p }
 
+    /// Land behind the track (web `shoreSVG`): rings filled nonzero plus a 1.5 px same-colour stroke to
+    /// hide chart-cell seams, then the 2 px coastline; clipped to the shore band and faded over its top
+    /// and bottom 14 %. The whole layer follows the furniture fade.
+    func drawShore(_ ctx: inout GraphicsContext, opacity: Double) {
+        guard !model.land.isEmpty || !model.coast.isEmpty else { return }
+        let band = SailCardLayout.shoreBand, f = SailCardLayout.shoreFade
+        func path(_ ls: [[CGPoint]], close: Bool) -> Path {
+            var p = Path()
+            for l in ls where !l.isEmpty {
+                p.move(to: l[0])
+                for q in l.dropFirst() { p.addLine(to: q) }
+                if close { p.closeSubpath() }
+            }
+            return p
+        }
+        ctx.drawLayer { l in
+            l.opacity = opacity
+            l.clip(to: Path(band))
+            l.clipToLayer { m in
+                let fade = Gradient(stops: [.init(color: .white.opacity(0), location: 0), .init(color: .white, location: f),
+                                            .init(color: .white, location: 1 - f), .init(color: .white.opacity(0), location: 1)])
+                m.fill(Path(band), with: .linearGradient(fade, startPoint: CGPoint(x: 0, y: band.minY), endPoint: CGPoint(x: 0, y: band.maxY)))
+            }
+            if !model.land.isEmpty {
+                let p = path(model.land, close: true)
+                l.fill(p, with: .color(Self.land), style: FillStyle(eoFill: false))
+                l.stroke(p, with: .color(Self.land), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+            }
+            if !model.coast.isEmpty {
+                l.stroke(path(model.coast, close: false), with: .color(Self.coastline), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            }
+        }
+    }
+
     // swiftlint:disable:next function_body_length
     func draw(_ ctx: inout GraphicsContext, _ F: SailFrame) {
         let L = SailCardLayout.self, s = model.sail, P = model.xy, pts = s.pts
         let W = L.size, pad = L.pad
         ctx.fill(Path(CGRect(x: 0, y: 0, width: W, height: W)), with: .color(Self.ground))
+        drawShore(&ctx, opacity: F.furniture)
 
         // Header: date · time · venue, lockup right. Text baselines sit at the SVG y values.
         put(&ctx, text(model.header, size: 26, weight: .semibold, color: Self.sec), x: pad, y: pad + 26, .leading)

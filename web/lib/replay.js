@@ -32,7 +32,7 @@ export function mount(svg, s) {
     return [d, k];
   });
   const vis = (e, on) => { e.style.display = on ? '' : 'none'; };
-  const boat = $('boat'), boath = $('boath'), live = $('live'), ph = $('ph'), top = $('top'), furn = $('furn');
+  const boat = $('boat'), boath = $('boath'), live = $('live'), ph = $('ph'), top = $('top'), furn = $('furn'), shore = $('shore');
   let shown = n; // the skeleton's lines start visible; first seek hides what it must
   function seek(a) {
     const F = frameAt(s, a);
@@ -55,6 +55,7 @@ export function mount(svg, s) {
     for (const k of Object.keys(F.stats)) { const v = $('v-' + k); if (v) v.textContent = F.stats[k]; }
     top.setAttribute('opacity', F.top ? 1 : 0);
     furn.setAttribute('opacity', F.furn);
+    shore?.setAttribute('opacity', F.furn); // the land fades in with the furniture (0–0.5 s)
     return F;
   }
   let raf = 0;
