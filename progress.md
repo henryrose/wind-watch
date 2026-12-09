@@ -388,3 +388,4 @@ DESIGN §4.2b (`?model=nbm`), web/README.md.
 | WF4 | §C7 nudge (`sailableWindow`: first daylight 3 h+ at 7–20 kn in 48 h, Port Townsend only); §C8 fleet line on lists under 3 rows | done |
 | WF5 | §C6 next sail | waits on text2sail `GET /api/next-sail` |
 | WF6 | Events: one delegated listener in the site header script on every page (`t2s_header`, `t2s_nav`, `t2s_card`, `t2s_card_more`, `t2s_nudge`, `t2s_list`, `t2s_footer`, `app_card`, `app_footer`, `app_strip`); checked with a stub gtag. 92 web tests; 1280/390 screenshots checked. Not deployed | done |
+| WF7 | Hotfix: deploy-time asset versioning (`tools/version-assets.mjs`, run by `deploy.sh`). After the WF deploy a browser ran the new HTML with its cached old `app.js` (JS/CSS are cached 4 h, HTML 0); on iOS non-Safari the old strip code would throw on the missing strip markup and leave the page empty. Every local .js/.css URL now carries one `?v=` per deploy | done |
