@@ -1,0 +1,66 @@
+/* Site chrome: the one header and one footer every wind.watch page carries
+   (docs/design/web-cleanup/HANDOFF.md §1; markup from lib/pages.js siteHeader / siteFooter).
+   Pages use three stylesheets with different token names (styles.css, replays.css, text2sail/style.css),
+   so the chrome carries its own tokens. Same values as styles.css; ?scheme=light|dark is honoured
+   where a page sets data-scheme. */
+:root {
+  --sc-ink: #0B0E12; --sc-sec: #5F6975; --sc-dis: #A0A8B2; --sc-link: #2A5F8F;
+  --sc-card: #FFFFFF; --sc-hair: #D9DDE3;
+  --sc-font-text: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --sc-font-round: ui-rounded, -apple-system, "SF Pro Rounded", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme="light"]) {
+    --sc-ink: #FFFFFF; --sc-sec: #9AA4B1; --sc-dis: #5C6B7A; --sc-link: #9BB7D4;
+    --sc-card: #171C23; --sc-hair: #2A2F36;
+  }
+}
+:root[data-scheme="dark"] {
+  --sc-ink: #FFFFFF; --sc-sec: #9AA4B1; --sc-dis: #5C6B7A; --sc-link: #9BB7D4;
+  --sc-card: #171C23; --sc-hair: #2A2F36;
+}
+
+/* --- Header: lockup · nav · app link -------------------------------------- */
+.site-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--sc-card);
+  font-family: var(--sc-font-text); line-height: 1.3;
+}
+.sh-left { display: flex; align-items: center; gap: 36px; min-width: 0; }
+.sh-lockup { display: flex; align-items: center; gap: 10px; flex: none; color: var(--sc-ink); text-decoration: none; }
+.sh-lockup:hover { text-decoration: none; color: var(--sc-ink); }
+.sh-lockup svg { display: block; flex: none; }
+.sh-wordmark { font-family: var(--sc-font-round); font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; color: var(--sc-ink); }
+.sh-wordmark span { font-weight: 500; color: var(--sc-sec); }
+.sh-nav { display: inline-flex; gap: 22px; }
+.sh-nav a { font-size: 14px; font-weight: 600; color: var(--sc-sec); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
+.sh-nav a:hover { color: var(--sc-ink); text-decoration: none; }
+.sh-nav a[aria-current="page"] { color: var(--sc-ink); border-bottom-color: var(--sc-ink); }
+.sh-app { font-size: 12px; font-weight: 600; color: var(--sc-link); text-decoration: none; white-space: nowrap; }
+.sh-app:hover { color: var(--sc-ink); text-decoration: none; }
+
+/* --- Footer: two lines (+ a page's own third) ----------------------------- */
+.site-footer {
+  display: flex; flex-direction: column; gap: 8px;
+  padding-top: 10px; border-top: 1px solid var(--sc-hair);
+  font-family: var(--sc-font-text); font-size: 13px; line-height: 1.45; color: var(--sc-sec);
+}
+.sf-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; }
+.sf-attr { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+.sf-status:empty { display: none; }
+.sf-status .trying { display: inline-flex; align-items: center; gap: 8px; }
+.site-footer a { color: var(--sc-link); text-decoration: none; }
+.site-footer a:hover { color: var(--sc-ink); text-decoration: none; }
+.sf-extra { justify-content: flex-start; gap: 6px 16px; color: var(--sc-sec); }
+
+@media (max-width: 640px) {
+  .site-header { flex-wrap: wrap; row-gap: 8px; }
+  .sh-left { flex-wrap: wrap; gap: 8px 16px; }
+  .sh-lockup { gap: 9px; }
+  .sh-lockup svg { width: 24px; height: 24px; }
+  .sh-wordmark { font-size: 22px; }
+  .sh-nav { flex: 1 0 100%; gap: 18px; }
+  /* phone: the header is lockup + nav; the app link sits beside the lockup */
+  .site-header { position: relative; }
+  .sh-app { position: absolute; top: 4px; right: 0; }
+}

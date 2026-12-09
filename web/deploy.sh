@@ -9,7 +9,7 @@ dist="$(mktemp -d)"
 trap 'rm -rf "$dist"' EXIT
 
 cd "$repo/web"
-cp -R index.html app.js compare.html compare-page.js config.js styles.css privacy.html _redirects _worker.js lib icons text2sail \
+cp -R index.html app.js compare.html compare-page.js config.js styles.css site.css privacy.html _redirects _worker.js lib icons text2sail \
   replays.css replays.js replay-page.js replays r sails "$dist/"
 rm -f "$dist/sails/manifest.json"   # build input, not served
 mkdir -p "$dist/fixtures/compare"
