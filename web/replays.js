@@ -18,7 +18,7 @@ function render() {
   $('rows').innerHTML = sel.shown.length ? sel.shown.map(r => listRow(r, root)).join('\n')
     : '<div class="empty">No shared sails here in the last 30 days.</div>';
   const n = sel.shown.length;
-  $('sub').textContent = `Sails recorded on Apple Watch, shared by ${user ? user : 'their sailors'} · ` +
+  $('sub').textContent = `Sails shared by ${user ? user : 'their sailors'} · ` +
     `${state.pages > 1 ? 'newest first' : 'last 30 days, newest first'} · ${n} sail${n === 1 ? '' : 's'}`;
   $('more').hidden = !sel.more;
   for (const b of $('filter').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.v === 'local') === state.local));

@@ -20,19 +20,19 @@ ${extra}</head>`;
 export function listPage(rows, now) {
   const root = '../';
   const sel = selectRows(rows, { now });
-  return `${head('Sail Replays — Wind Watch', root, `  <meta name="description" content="Sails recorded on Apple Watch with Wind Watch, shared by their sailors.">
+  return `${head('Sail Replays — Wind Watch', root, `  <meta name="description" content="Sail Replays on Wind Watch: sails shared by their sailors.">
   <meta name="apple-itunes-app" content="app-id=6825620891, app-argument=${SITE}/replays">
 `)}
 <body>
 <div class="wrap">
   ${topbar('replays', root)}
   <header class="list-head">
-    <div><h1>Sail Replays</h1><div class="sub" id="sub">Sails recorded on Apple Watch, shared by their sailors · last 30 days, newest first · ${sel.shown.length} sail${sel.shown.length === 1 ? '' : 's'}</div></div>
+    <div><h1>Sail Replays</h1><div class="sub" id="sub">Sails shared by their sailors · last 30 days, newest first · ${sel.shown.length} sail${sel.shown.length === 1 ? '' : 's'}</div></div>
     <div class="seg" role="group" aria-label="Which sails" id="filter"><button type="button" data-v="all" aria-pressed="true">Everyone</button><button type="button" data-v="local" aria-pressed="false">Port Townsend</button></div>
   </header>
   <div class="rows" id="rows">${sel.shown.map(r => listRow(r, root)).join('\n')}</div>
   <button type="button" class="more" id="more"${sel.more ? '' : ' hidden'}>Earlier sails →</button>
-  <div class="note">Only sails their sailor chose to share appear here. Start and finish are hidden on every track. ≈ counts are estimated from the track where the watch recorded no maneuvers.</div>
+  <div class="note">Only sails their sailor chose to share appear here. Start and finish are hidden on every track. ≈ counts are estimated from the track where the recording has no maneuvers.</div>
   ${footer(root)}
 </div>
 <script type="module" src="${root}replays.js"></script>
