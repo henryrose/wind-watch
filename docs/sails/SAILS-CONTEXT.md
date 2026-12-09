@@ -52,6 +52,13 @@ Pointers to the ADR were added to this repo's `CLAUDE.md` (item 11) and to text2
 
 The card is the likely growth vector: every share puts Wind Watch in front of other sailors.
 
+> **Status, 8 Dec 2026: designed and handed off.** The feature is named **Sail Replays**; the
+> card (username · boat class · sail number, track as hero, speed trace, five stats), the 14 s
+> replay, and the web pages (`/replays`, `/r/<id>`, nav `Forecast · Sail Replays · Text to Sail`)
+> are specified in [`docs/design/sail-replays/HANDOFF.md`](../design/sail-replays/HANDOFF.md).
+> The decisions below it supersede the directions A/B/C and the recommendation in this section.
+> The 5 Dec track used throughout is checked in at `docs/sails/data/`.
+
 ### Design canvas
 
 [Sail card and moment comments: design options](https://claude.ai/artifact/BmYxvvogbHyfprySppfRw7)

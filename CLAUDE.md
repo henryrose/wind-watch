@@ -39,6 +39,7 @@ forecast for Port Townsend Bay, WA. One user. Watch complications are the primar
 - `docs/LOOP_PROMPT.md` — orchestrator prompt.
 - `docs/adr/` — architecture decision records. 0001: who owns what once Sails arrive.
 - `docs/sails/SAILS-CONTEXT.md` — Sails discussion so far: current focus (share card), canvas link, parked ideas.
+- `docs/design/sail-replays/` — **Sail Replays** design handoff (8 Dec 2026): the share card, the 14 s replay, and the web pages (`/replays`, `/r/<id>`, nav). Read `HANDOFF.md` first; `reference/` has renders, artboards, generators, the MP4. Track data for it: `docs/sails/data/`.
 
 ## Commands
 
