@@ -27,3 +27,7 @@ apple/Config/Local.xcconfig
 # Secrets
 .dev.vars
 .env
+
+# Capability loop (deploy Mac validation state, local only)
+.validate/
+docs/validate/

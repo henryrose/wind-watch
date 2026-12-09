@@ -100,3 +100,15 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 - Integers in knots. Arrows rotate `dirFrom + 180`. Never hardcode team ids, bundle prefixes,
   KV ids, or API URLs.
 - Never commit `apple/Config/Local.xcconfig`.
+
+## Capability loop
+
+Work arrives as slices of a capability. The dossier `docs/capabilities/<slug>.md` is the state (nine stages;
+stages 1–5 happen in Cowork, 6–9 here); `docs/capabilities/QUEUE.md` is the order; `docs/capability-matrix.md`
+is the surface-by-surface inventory. One slice = one branch `cap/<slug>/<n>` from `main` = one PR titled
+`<slug> <n>/<total>: <one line>` whose body lists the acceptance items passed, the suites run, screenshots and
+the dossier link. Each slice: code, tests, fixtures, screenshots where UI changed, a `progress.md` entry, one
+commit. Before the PR: every suite (`server`, `WindCore`, `web`, `./build.sh all`) and the neighbouring
+handoffs' acceptance lists. A text2sail slice that this repo consumes ships first, and the consumer hides the
+feature while the endpoint is absent. Never deploy from a dev session: the deploy Mac's scheduled task pulls
+merged PRs, validates (`docs/validate/`, `.validate/`, both git-ignored) and deploys when Henry fires it.
