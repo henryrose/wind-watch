@@ -76,6 +76,7 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 # Web query params (web/README.md): fixture=1 (reference payload whatever config.js says), state=…, now=<ISO>,
 # scheme=dark|light, hover=<slot index>, table=1|0, range=48h|7d, unit=f|c, nbm=stale|old|off, sky=off.
 # Headless Chrome won't go below ~500 px wide: screenshot narrow widths through an <iframe width=375>.
+# Site chrome: node web/tools/build-site.mjs   (one header + footer on every page, from lib/pages.js; rebuilds /replays + /r/<id> from sails/)
 # Sail Replays: node web/tools/build-sails.mjs --src <gpx folder>  (data + /replays + /r/<id> pages; sails/manifest.json)
 #               node web/tools/build-shore.mjs [id…]                (bake NOAA shoreline into sails/<id>/sail.json; network)
 #               node web/tools/render-sails.mjs [id…]               (still.png + replay.mp4 per sail; Playwright + ffmpeg)

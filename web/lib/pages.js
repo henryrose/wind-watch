@@ -12,13 +12,34 @@ export const LOCAL_KM = 25;
 
 export const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function topbar(active, root) {
-  const nav = (label, href, key) => `<a href="${href}"${active === key ? ' aria-current="page"' : ''}>${label}</a>`;
-  return `<div class="topbar">
-  <div class="topbar-left"><a class="lockup" href="${root}" aria-label="Wind Watch forecast">${icon(28, 'top')}<span class="wordmark">Wind<span> Watch</span></span></a>
-    <nav class="nav" aria-label="Wind Watch">${nav('Forecast', root, 'forecast')}${nav('Sail Replays', root + 'replays/', 'replays')}${nav('Text to Sail', root + T2S.how, 't2s')}</nav></div>
-  <span class="topbar-right"><a class="app-link" href="${APP_STORE}">iPhone &amp; Watch app →</a></span>
-</div>`;
+// --- Site chrome: one header and one footer on every page (docs/design/web-cleanup/HANDOFF.md §1) ---
+// Styled by /site.css, which every page links. The hand-written pages (/, /compare.html, /privacy.html,
+// /text2sail/*) carry a stamped copy between <!-- site-header --> / <!-- site-footer --> markers, written by
+// tools/build-site.mjs; test/site.test.js fails when a stamped copy drifts from these functions.
+export const CONTACT = 'mailto:windwatch@wilder-roses.com';
+
+/** Lockup → home · Forecast · Sail Replays · Text to Sail · app link. `active`: forecast | replays | t2s | null. */
+export function siteHeader(active, root) {
+  const nav = (label, href, key, ev) => `<a href="${href}"${active === key ? ' aria-current="page"' : ''}${ev ? ` data-event="${ev}"` : ''}>${label}</a>`;
+  return `<header class="site-header">
+  <div class="sh-left"><a class="sh-lockup" href="${root || './'}" aria-label="Wind Watch home">${icon(28, 'top')}<span class="sh-wordmark">Wind<span> Watch</span></span></a>
+    <nav class="sh-nav" aria-label="Wind Watch">${nav('Forecast', root || './', 'forecast')}${nav('Sail Replays', root + 'replays/', 'replays')}${nav('Text to Sail', root + T2S.how, 't2s', 't2s_header')}</nav></div>
+  <a class="sh-app" href="${APP_STORE}" data-event="app_link_header">iPhone &amp; Watch app →</a>
+</header>`;
+}
+
+const UNIT_CTL = `<span class="unit-ctl hidden" id="unit-ctl">Temperature <span class="seg seg-unit" id="unit-seg" role="radiogroup" aria-label="Temperature unit"><button type="button" role="radio" data-v="F" aria-checked="true">°F</button><button type="button" role="radio" data-v="C" aria-checked="false" tabindex="-1">°C</button></span></span>`;
+
+/**
+ * Two lines: attribution (+ a status slot, + °F | °C on pages with a chart) / site links + credit.
+ * `extra`: a page's own third line (Text to Sail: privacy, SMS terms, ©).
+ */
+export function siteFooter(root, { unit = false, extra = '' } = {}) {
+  return `<footer class="site-footer">
+  <div class="sf-row"><span class="sf-attr"><span id="attribution">Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a></span><span class="sf-status" id="footer-right"></span></span>${unit ? UNIT_CTL : ''}</div>
+  <div class="sf-row"><span class="sf-links"><a href="${root}replays/">Sail Replays</a> · <a href="${root}${T2S.how}" data-event="t2s_footer">Text to Sail</a> · <a href="${root}privacy.html">Privacy</a> · <a href="${CONTACT}">Contact</a></span><span class="sf-credit">Built with love by <a href="https://wilder-roses.com" rel="noopener">Wilder Roses</a></span></div>${extra ? `
+  <div class="sf-row sf-extra">${extra}</div>` : ''}
+</footer>`;
 }
 
 export function t2sCard(local = true, root = '') {
@@ -29,12 +50,7 @@ export function t2sCard(local = true, root = '') {
 </section>`;
 }
 
-export function footer(root) {
-  return `<footer class="footer"><span>Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> · HRRR 3 km</span>
-  <span class="footer-links"><a href="${root}compare.html">Compare models</a><a href="${root}replays/">Sail Replays</a><a href="${root}${T2S.how}">Text to Sail</a><a href="${root}privacy.html">Privacy</a></span></footer>`;
-}
-
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /** `16 tacks · 1 gybe · wind ESE 14–23 kt`; estimated counts carry ≈ and no gybes. */
 export function movesLine(r) {
@@ -49,7 +65,7 @@ export function movesLine(r) {
 export const whenLine = r => `${day(r.start, r.tz, false)} · ${clock(r.start, r.tz)} · ${esc(r.venue)}`;
 
 export function identity(r) {
-  return `${esc(r.user)}${r.boat ? `<span class="boat">${esc(r.boat)}</span>` : ''}${r.no ? `<span class="no">· ${esc(r.no)}</span>` : ''}`;
+  return `${esc(r.user)}${r.boat ? `<span class="boat">${esc(r.boat)}</span>` : ''}${r.no ? `<span class="no">· <span class="no-word">sail</span> ${esc(r.no)}</span>` : ''}`;
 }
 
 export function listRow(r, root) {
