@@ -10,6 +10,8 @@ Last updated: 2026-10-25 (design rounds 4–5 and location naming implemented, b
 
 ## Tasks
 
+_Workstream `W` rows are capability-loop slices (see `docs/capabilities/`). Statuses for them: `todo` → `in-progress` → `pr-open <url>` → `merged` → `deployed`; `blocked` with a note. One slice = one branch `cap/<slug>/<n>` = one PR._
+
 | ID | Workstream | Task | Depends on | Status | Verification | Commit / notes |
 |---|---|---|---|---|---|---|
 | A1 | foundation | Repo hygiene: .gitignore, Local.xcconfig.example, CLAUDE.md skeleton, commit docs | — | done | `git status` clean | 9d4b3db |
@@ -34,6 +36,8 @@ Last updated: 2026-10-25 (design rounds 4–5 and location naming implemented, b
 | E2 | web | Live mode against wrangler dev; offline-with-cache | E1, B4 | done | manual curl/reload sequence |  22 tests; live + offline-cached screenshots in docs/screenshots |
 | F1 | handoff | docs/HANDOFF-OTHER-MACHINE.md checklist | B5, D5, E2 | done | orchestrator review |  docs/HANDOFF-OTHER-MACHINE.md |
 | F2 | handoff | CLAUDE.md complete, README.md | F1 | done | orchestrator review |  CLAUDE.md commands + layout, README.md |
+| W-web-followup-1 | W capability | web-followup 1/2: header links to Text to Sail, card disclosure line, phone gate `Android.*Mobile`, strip copy, obfuscated contact on /text2sail/ | — | in-progress | `cd web && node --test`; screenshots home 1280/390, /text2sail/ 390; handoff acceptance 1, 6, 4 | brief: `docs/capabilities/web-followup.md` §6 slice 1; design `docs/design/web-followup/HANDOFF.md`; branch `cap/web-followup/1`; notes under WF8 and dossier §6 |
+| W-web-followup-2 | W capability | web-followup 2/2: one-row app card (desktop + phone), remove `compMiniHtml`/`next12` and their tests | W-web-followup-1 merged | todo | `cd web && node --test`; screenshots home 1280/900/899/390; handoff acceptance 8 | brief: dossier §6 slice 2; branch `cap/web-followup/2` |
 
 ## Design package reconciliation (docs/design, 2026-10-21 evening)
 
@@ -389,3 +393,4 @@ DESIGN §4.2b (`?model=nbm`), web/README.md.
 | WF5 | §C6 next sail | waits on text2sail `GET /api/next-sail` |
 | WF6 | Events: one delegated listener in the site header script on every page (`t2s_header`, `t2s_nav`, `t2s_card`, `t2s_card_more`, `t2s_nudge`, `t2s_list`, `t2s_footer`, `app_card`, `app_footer`, `app_strip`); checked with a stub gtag. 92 web tests; 1280/390 screenshots checked. Not deployed | done |
 | WF7 | Hotfix: deploy-time asset versioning (`tools/version-assets.mjs`, run by `deploy.sh`). After the WF deploy a browser ran the new HTML with its cached old `app.js` (JS/CSS are cached 4 h, HTML 0); on iOS non-Safari the old strip code would throw on the missing strip markup and leave the page empty. Every local .js/.css URL now carries one `?v=` per deploy | done |
+| WF8 | web-followup 1/2 (capability slice `W-web-followup-1`): header action is `Join a sail by text →` to /text2sail/ on every device; card keeps `sms:` on phones (/text2sail/ elsewhere) with the SMS disclosure line; strip copy and one-row phone layout; /text2sail/ contact is the site's role address. 96 web tests; `docs/screenshots/web-home-{1280,390,390-strip}.png`, `web-t2s-390.png` | done; not deployed |

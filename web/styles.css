@@ -549,6 +549,8 @@ td.temp { color: var(--ink-body); font-weight: 600; }
 }
 .t2s-more { font-size: 13px; color: var(--link); text-decoration: none; }
 .t2s-more:hover { color: var(--ink-primary); }
+.t2s-fine { margin: 2px 0 0; font-size: 12px; line-height: 16px; color: var(--ink-secondary); }
+.t2s-fine a { color: var(--link); }
 
 /* Our strip (§1.4): iOS non-Safari only; collapses to 0 over 200 ms on ✕. */
 .app-strip { overflow: hidden; transition: height 200ms ease, margin-bottom 200ms ease, opacity 200ms ease; }
@@ -572,13 +574,6 @@ td.temp { color: var(--ink-body); font-weight: 600; }
   display: flex; align-items: center; justify-content: center;
 }
 @media (prefers-reduced-motion: reduce) { .app-strip { transition: none; } }
-/* Phones: icon · words · close on the first line, the App Store button under the words. */
-@media (max-width: 519px) {
-  .app-strip-inner { flex-wrap: wrap; row-gap: 8px; }
-  .app-strip-text { flex: 1 1 calc(100% - 90px); }
-  .app-strip-close { order: 1; }
-  .app-strip-get { order: 2; margin-left: 38px; }
-}
 
 /* Persistent card above the footer (§1.3). Desktop: one wrapping row. */
 .app-card {

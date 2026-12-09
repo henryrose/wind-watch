@@ -19,9 +19,9 @@ export const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&l
 export const CONTACT = 'mailto:windwatch@wilder-roses.com';
 
 /**
- * Lockup → home · Forecast · Text to Sail · Sail Replays · "Text SAIL to join a sail →".
- * `active`: forecast | replays | t2s | null. The header action is Text to Sail (follow-up 9 Dec §C2): it opens
- * Messages on touch devices and /text2sail/ elsewhere; the app link lives in the footer.
+ * Lockup → home · Forecast · Text to Sail · Sail Replays · "Join a sail by text →".
+ * `active`: forecast | replays | t2s | null. The header action is a plain link to /text2sail/ on every device, where
+ * the SMS disclosure lives (web-followup §5, S1); the app link lives in the footer.
  * The inline script also sends the analytics event for any [data-event] link, on every page (once per page).
  */
 export function siteHeader(active, root) {
@@ -29,17 +29,17 @@ export function siteHeader(active, root) {
   return `<header class="site-header">
   <div class="sh-left"><a class="sh-lockup" href="${root || './'}" aria-label="Wind Watch home">${icon(28, 'top')}<span class="sh-wordmark">Wind<span> Watch</span></span></a>
     <nav class="sh-nav" aria-label="Wind Watch">${nav('Forecast', root || './', 'forecast')}${nav('Text to Sail', root + T2S.how, 't2s', 't2s_nav')}${nav('Sail Replays', root + 'replays/', 'replays')}</nav></div>
-  <a class="sh-act" href="${root}${T2S.how}" data-sms="${T2S.sms}" data-event="t2s_header">Text SAIL to join a sail →</a>
+  <a class="sh-act" href="${root}${T2S.how}" data-event="t2s_header">Join a sail by text →</a>
   <script>${HEADER_JS}</script>
 </header>`;
 }
 
-// Touch devices text straight from the header; every page reports [data-event] clicks to GA when it is there.
-const HEADER_JS = "(function(a){if(matchMedia('(pointer: coarse)').matches)a.href=a.dataset.sms;" +
+// Every page reports [data-event] clicks to GA when it is there.
+const HEADER_JS = "(function(){" +
   "if(window.wwEvents)return;window.wwEvents=1;document.addEventListener('click',function(e){" +
   "var t=e.target.closest&&e.target.closest('[data-event]');" +
   "if(t&&typeof gtag==='function')try{gtag('event',t.dataset.event,{transport_type:'beacon'})}catch(_){}})" +
-  "})(document.currentScript.previousElementSibling)";
+  "})()";
 
 const UNIT_CTL = `<span class="unit-ctl hidden" id="unit-ctl">Temperature <span class="seg seg-unit" id="unit-seg" role="radiogroup" aria-label="Temperature unit"><button type="button" role="radio" data-v="F" aria-checked="true">°F</button><button type="button" role="radio" data-v="C" aria-checked="false" tabindex="-1">°C</button></span></span>`;
 

@@ -28,7 +28,8 @@ test('one header and one two-line footer, one link home, no back links', () => {
     assert.doesNotMatch(want, /← Forecast|class="brand-row"|class="topbar"/, file);
     const head = headerOf(want);
     assert.match(head, />Forecast<\/a><a [^>]*>Text to Sail<\/a><a [^>]*>Sail Replays<\/a><\/nav>/, file); // follow-up §C3
-    assert.match(head, /<a class="sh-act" href="[^"]*text2sail\/" data-sms="sms:\+18773606751\?&body=SAIL" data-event="t2s_header">Text SAIL to join a sail →<\/a>/, file);
+    assert.match(head, /<a class="sh-act" href="[^"]*text2sail\/" data-event="t2s_header">Join a sail by text →<\/a>/, file);
+    assert.doesNotMatch(head, /sms:|pointer: coarse/, file); // the header never prefills a text (web-followup S1)
     assert.doesNotMatch(head, /apps\.apple\.com/, file);
     const foot = footerOf(want);
     assert.doesNotMatch(foot, /HRRR|Compare models|RRFS/, file);
@@ -48,6 +49,13 @@ test('home: Text to Sail first, the app twice, no strip markup, compare in the c
   assert.match(html, /<div class="t2s-title" id="t2s-title">Going sailing this week\?<\/div>/);
   assert.match(html, /data-event="t2s_card">Text SAIL to \(877\) 360-6751<\/a>/);
   assert.match(html, /data-event="t2s_card_more">How it works →<\/a>/);
+  // The card's sms: button carries the SMS disclosure (web-followup S1); off phones app.js points it at /text2sail/
+  assert.match(html, /id="t2s-btn" href="sms:\+18773606751\?&amp;body=SAIL"/);
+  assert.match(html, /<p class="t2s-fine">Msg &amp; data rates may apply\. Reply STOP to unsubscribe, HELP for help\. <a href="text2sail\/terms\.html">Terms<\/a> · <a href="text2sail\/privacy\.html">Privacy<\/a><\/p>/);
+  const js = read('app.js');
+  assert.match(js, /if \(!isPhoneUA\(navigator\.userAgent\)\) \$\('t2s-btn'\)\.href = 'text2sail\/';/);
+  assert.match(js, /— the 12-hour strip as a complication\./);
+  assert.match(js, /data-event="app_strip">Get it<\/a>/);
   assert.match(html, /data-event="app_card">/);
   assert.match(html, /Wind Watch for iPhone and Apple Watch<span class="app-card-tag"> — the forecast as a watch-face complication<\/span>/);
   assert.match(html, /<p class="nudge hidden" id="nudge"><\/p>/);
@@ -88,6 +96,8 @@ test('Text to Sail: says each thing once', () => {
   const visible = html.replace(/aria-label="[^"]*"/g, '');
   assert.equal((visible.match(/HELP for help/g) || []).length, 2); // the legal line + inside the sample thread
   assert.doesNotMatch(html, /text HELP|Discord/);
+  assert.doesNotMatch(html, /gmail/i); // contact is the site's own Contact link (web-followup S4)
+  assert.match(html, /Questions\? <a href="mailto:[^"]+">Contact us<\/a>/);
   assert.match(html, /Text <code>SAIL<\/code> to the number above \(any message works, SAIL is just easiest\)/);
   assert.match(html, /<div class="phone" role="img" aria-label="Example text conversation with Text to Sail\. You: SAIL\. Text to Sail: Welcome[^"]*You: J1\.">/);
 });

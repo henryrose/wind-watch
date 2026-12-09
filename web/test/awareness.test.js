@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { HOUR_MS, toForecast } from '../lib/derive.js';
-import { STRIP_SNOOZE_MS, compMiniHtml, isIOS, isIOSSafari, next12, shouldShowStrip } from '../lib/awareness.js';
+import { STRIP_SNOOZE_MS, compMiniHtml, isIOS, isIOSSafari, isPhoneUA, next12, shouldShowStrip } from '../lib/awareness.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const payload = JSON.parse(readFileSync(join(here, '..', '..', 'fixtures', 'payload-reference.json'), 'utf8'));
@@ -20,6 +20,7 @@ const UA = {
   slack: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Slack/25.10',
   ipadSafari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
   macSafari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+  androidTablet: 'Mozilla/5.0 (Linux; Android 16; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36',
   android: 'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36',
 };
 
@@ -28,6 +29,11 @@ test('iOS detection, including iPadOS reporting as a Mac', () => {
   assert.equal(isIOS(UA.ipadSafari, 5), true);
   assert.equal(isIOS(UA.macSafari, 0), false);
   assert.equal(isIOS(UA.android), false);
+});
+
+test('phones are where sms: works: not tablets, not desktops', () => {
+  for (const k of ['safari', 'chromeIOS', 'android']) assert.equal(isPhoneUA(UA[k]), true, k);
+  for (const k of ['ipadSafari', 'macSafari', 'androidTablet']) assert.equal(isPhoneUA(UA[k]), false, k);
 });
 
 test('Safari is the only iOS browser left to the Smart Banner', () => {
