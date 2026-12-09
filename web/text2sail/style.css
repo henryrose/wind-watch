@@ -86,31 +86,23 @@ a:hover { color: var(--accent-hover); }
   .site-bar .topbar-right { display: none; }
 }
 
-/* Brand lockup row (same pattern as Wind Watch) */
-.brand-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
-  padding-bottom: 14px;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--hairline);
-}
-.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
-.brand:hover { color: var(--ink); }
+/* Text to Sail lockup: sits on the page header, directly above the H1 (inside it on the home page),
+   so the Wind Watch site bar is the only bar and the brand reads as the page's title. */
+.hero-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; color: var(--ink); text-decoration: none; }
+a.hero-brand:hover { color: var(--ink); }
 .brand-tile { display: block; flex: none; border-radius: 22%; }
 @media (prefers-color-scheme: dark) { .brand-tile { box-shadow: 0 0 0 1px var(--hairline); } }
 .wordmark {
   font-family: var(--font-round);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1;
   font-weight: 800;
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
 .wordmark-light { font-weight: 500; color: var(--muted); }
-.brand-tagline { font-size: 13px; color: var(--muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap > header { padding-top: 12px; }
 
 /* Type */
 h1 {
