@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sail Replays on the web — load state, entry points, data</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0;background:#262D36}</style></helmet>
+<div style="width: 1400px; height: 900px; box-sizing: border-box; padding: 40px 44px; background: #0B0E12; color: #FFFFFF; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 36px; font-size: 13px; line-height: 1.5">
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">The name, then the load state</div>
+    <div style="color: #C7CED8"><b style="color: #FFFFFF">Sail Replays</b> is the feature's name everywhere a person sees it: the nav item, the list page, the home strip, the section in the app. One of them is <b>a replay</b> ("send me the replay"); its page says "Sail Replay". Title case as a name, lower case as a noun, never abbreviated, never a wordmark of its own — it sits inside Wind Watch and borrows its lockup. URLs follow it: <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">/replays</span> for the list, <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">/r/&lt;id&gt;</span> for one replay. "Watch me sail" survives as a share caption, not a name.</div>
+    <div style="color: #C7CED8">A share page loads as the <b>still card</b> — the last frame of the replay, as a real image — with a Replay pill on it. Nothing moves until the visitor asks. That is also what link previews, screenshots, slow connections and <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">prefers-reduced-motion</span> get, so the card never depends on the animation to make sense.</div>
+    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">First paint</b><span>The still as {m("&lt;img&gt;")} (PNG 1080², also the {m("og:image")}). The replay SVG + JS load behind it and swap in without a flash when ready; if JS never arrives, the image is the page.</span>
+      <b style="color: #FFFFFF">Replay</b><span>Tap the card or the Replay button: the pill fades, the replay runs once from zero and ends on the still (same frame as the image). Tap again to replay. No autoplay, no loop on the web — the sailor is one tap away and the page stays quiet in a tab.</span>
+      <b style="color: #FFFFFF">Reduced motion</b><span>Replay button still works (the visitor asked for it); nothing plays on load.</span>
+      <b style="color: #FFFFFF">Share</b><span>The Share button copies {m("wind.watch/r/7Q2K")} and, on devices that support it, opens the system share sheet with the still PNG and the MP4 attached. Open in app → universal link to the sail in the app (installed) or the App Store (not).</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">Entry points and URLs</div>
+    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">/</span></b><span>The forecast page gains a <b>Forecast · Sail Replays · Text to Sail</b> nav after the lockup and a <b>Sail Replays</b> link in the footer row. Production today has no nav, just two header links ("Find people to sail with" → {m("/text2sail/")} and the app link); the nav replaces the first and keeps the second. "Text to Sail" is the public spelling already live on the site; text2sail stays the internal name. <b>No replays strip on the home page for now:</b> with one sailor's replays it would merchandise one person. The Text to Sail card stays under the app card as it is in production. When several sailors are sharing, revisit a strip between the table and the cards.</span>
+      <b style="color: #FFFFFF"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">/replays</span></b><span>The list, titled Sail Replays: newest first, last 30 days, up to 20, then a "Earlier sails" link that pages. Row = 120 px thumbnail · sailor, boat, number · date, venue · tacks/gybes/wind line · distance, top, time · chevron. Filter: Everyone / Port Townsend (venue within 25 km of the bay). Rows are one link to {m("/r/&lt;id&gt;")}.</span>
+      <b style="color: #FFFFFF"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">/r/&lt;id&gt;</span></b><span>One replay ({m("wind.watch/r/7Q2K")}, short enough to read aloud). Only the card, its controls, one line of provenance (watch, wind station, ends hidden) and "More replays from &lt;sailor&gt; →". No comments, no map, no nav beyond the top bar. {m("&lt;title&gt;")}: "henry · ILCA 7 · Sat 5 Dec — Wind Watch". OG: still PNG, {m("og:video")} the MP4 for sites that play it. IDs are opaque, 4 chars, unguessable enough for "private by link".</span>
+      <b style="color: #FFFFFF">Phone</b><span>Same pages at 390 px: the card is full-width, controls stack under it, list rows drop the stats column to a second line.</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">Where the sails come from</div>
+    <div style="color: #C7CED8">Per ADR 0001 the Worker serves forecast only, so the web reads sails from <b>text2sail</b>: <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">GET /api/sails?limit=20&amp;since=…</span> → rows (id, sailor, boat, start, venue, stats, thumbnail SVG) and <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">GET /api/sails/&lt;id&gt;</span> → the card data (trimmed track, maneuvers, stats, wind, still PNG URL, MP4 URL). text2sail renders stills and MP4s once on upload; the web never computes from raw tracks. Until that API exists the page can read a static <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">sails.json</span> exported from the phone — the same shapes.</div>
+    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Privacy</b><span>A sail is on the web only after its sailor tapped Share in the app (private by default). Hide-ends is applied by the server before anything leaves it; the trimmed track is all the web ever sees. Unshare removes the page and the row within a minute; the still URL is versioned so scrapers drop it.</span>
+      <b style="color: #FFFFFF">Thumbnails</b><span>Speed-coloured track on {m("card")}, 2–2.5 px, no dots, ends hidden, same ramp. Served as inline SVG in the list payload (≈ 3 KB each after downsampling to 400 segments).</span>
+      <b style="color: #FFFFFF">Estimates</b><span>A sail with no maneuver data (older recordings) shows ≈ before its tack count on the list and no tacks/gybes tiles on the card.</span>
+      <b style="color: #FFFFFF">Awareness</b><span>The share page and list are the best entry for the app: the "Open in app" link and the footer card from the awareness handoff apply here too, nothing extra.</span>
+    </div>
+    <div style="margin-top: auto; padding: 12px 14px; border-radius: 10px; background: #171C23; color: #9AA4B1; font-size: 12px">Decide: (1) autoplay once on <span style="font-family: ui-monospace, Menlo, monospace; font-size: 11.5px">/r/</span> when arriving from a shared link, or always wait for the tap? (2) is the home strip three sails or one (the newest, larger)? (3) list filter by venue, or by sailor you follow (needs accounts)?</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

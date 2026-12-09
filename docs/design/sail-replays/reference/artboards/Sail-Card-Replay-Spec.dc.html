@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sail card replay — timing, additions, shipping</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0;background:#262D36}</style></helmet>
+<div style="width: 1400px; height: 900px; box-sizing: border-box; padding: 40px 44px; background: #0B0E12; color: #FFFFFF; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 36px; font-size: 13px; line-height: 1.5">
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">The replay, 14 seconds</div>
+    <div style="color: #C7CED8">The still card is the last frame. Everything that moves is the sail itself happening: the track draws at a constant time scale (53 min → 11 s), every stat runs live from zero and lands on the recorded total, the speed trace fills in under it, the boat marker shows heading. Nothing decorative moves. Loops when posted; the hold at the end is the card people screenshot.</div>
+    <div style="display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">0.0–0.6 s</b><span>Header, lockup, identity row (username · boat class), empty track band, stats at zero, furniture (N, wind, scale) fade in over 0.5 s. The live readout at the right of the identity row shows the clock: "11:04 am · 0.3 kt".</span>
+      <b style="color: #FFFFFF">0.6–11.6 s</b><span>Replay. Track segments appear in order; speed trace draws in step; the readout is live time and speed; the boat marker (white dot + heading tick) leads the line. Stats run live: distance and time accumulate, top speed is the running max. Each tack: its white dot pops <b>and the TACKS tile increments</b> at the same frame; the gybe pops in red-orange and GYBES goes to 1. At 11:17 the top-speed ring and leader appear and stay.</span>
+      <b style="color: #FFFFFF">11.6–12.2 s</b><span>Boat marker, playhead and live readout fade; stats snap to the recorded totals. This frame is the still card.</span>
+      <b style="color: #FFFFFF">12.2–14 s</b><span>Hold. Export ends here; social loops restart from 0.</span>
+      <b style="color: #FFFFFF">Easing</b><span>None on the replay (linear time is the point). 0.5 s ease-out on the fades. No camera moves, no zoom, no parallax.</span>
+      <b style="color: #FFFFFF">Tap</b><span>In the app, tapping the card replays it; a scrub on the speed trace seeks. On the canvas: click the card to replay.</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">What was added to the still</div>
+    <div style="color: #C7CED8">The <b>speed trace</b> strip above the stats (846–906 px, 0–9 kt, same ramp, tack ticks on its top edge). It exists because the replay needs a timeline, and it earns its place on the still too: it shows the rhythm of the sail — the long reaches, the slow stop — that the track alone can't.</div>
+    <div style="display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Trace</b><span>3 px round-capped segments, x = time, y = speed clipped at 9 kt, label "SPEED" 16 px left and the range/clock right in {m("ink.disabled")}. Tack ticks 2 px white, gybe tick in {m("#EC5A2A")}. Playhead 2 px white during the replay only.</span>
+      <b style="color: #FFFFFF">Boat marker</b><span>11 px white dot, 3 px ground ring, heading triangle (GPS heading, not COG-smoothed). Never on the still.</span>
+      <b style="color: #FFFFFF">Readout</b><span>Right end of the identity row during replay: {m("11:17 am · 7.4 kt")}, 30 px Semibold {m("ink.body")}, tabular numerals. Time of day in the venue's zone. Gone on the still.</span>
+      <b style="color: #FFFFFF">Counters</b><span>Stats tiles are the counters; same glyph size, so nothing shifts. They step, never tween digits.</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">How it ships</div>
+    <div style="display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Render</b><span>On the phone: the same SwiftUI drawing stepped through {m("seek(t)")} and written frame by frame with AVAssetWriter, 30 fps, H.264, 1080×1080, ~14 s, no audio track. Target under 4 MB. No server (ADR 0001: share works without an account).</span>
+      <b style="color: #FFFFFF">Formats</b><span>Square MP4 (default), 9:16 MP4 for stories (track band taller, stats under), and the still PNG. A short GIF (480 px, 10 fps, 2 MB) only as the iMessage fallback where video previews don't autoplay.</span>
+      <b style="color: #FFFFFF">Share sheet</b><span>Video and still are both offered; video first. The still is also the video's poster frame. Hide-start/finish applies to both.</span>
+      <b style="color: #FFFFFF">Reference</b><span>The canvas board is the spec: {m("Sail-Card-Replay.dc.html")} runs the real timing in JS with {m("window.seek(seconds)")}, which is what produced the MP4 in the handoff — match it frame for frame.</span>
+      <b style="color: #FFFFFF">Not now</b><span>Aerial imagery, coastline, music, titles, slow-motion on highlights. The replay is the sail at constant speed on a dark ground; that is the style.</span>
+    </div>
+    <div style="margin-top: auto; padding: 12px 14px; border-radius: 10px; background: #171C23; color: #9AA4B1; font-size: 12px">Decide: (1) 14 s, or shorter (10 s) for feeds that cut off? (2) keep the speed trace on the still, or only in the video? (3) boat marker with heading tick, or a plain dot?</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
