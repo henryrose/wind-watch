@@ -165,3 +165,21 @@ markers every day, block labels, the range peak chip, sky tones/rain ticks/cells
 and captions, and the two-model trust line.
 `test/cache.test.js` checks the live-mode cache record (200 / 304 / error
 folding, serialize/parse).
+
+## Sail Replays (`/replays/`, `/r/<id>/`)
+
+Per `docs/design/sail-replays/HANDOFF.md` §3. Always dark; static HTML, no build step at serve time.
+
+| File | What |
+|---|---|
+| `lib/sailcard.js` | The card: geometry, hide-ends, speed ramp, `cardSVG(sail, {still})`, `frameAt(sail, t)`, thumbnails. Node + browser. |
+| `lib/replay.js` | Mounts the replay on a card skeleton: `seek(t)`, `play(onEnd)`. |
+| `lib/pages.js` | Shared markup (top bar + nav, Text to Sail card, footer, list rows, 30-day / 25 km selection). |
+| `replays/index.html`, `replays.js` | The list (pre-rendered; JS applies today's window, filter, `?user=`, paging). |
+| `r/<id>/index.html`, `replay-page.js` | One replay: still `<img>` + OG tags, replay on tap, Share. |
+| `sails/sails.json`, `sails/<id>/{sail.json,still.png,replay.mp4}` | The data, in the shapes text2sail's `GET /api/sails` and `/api/sails/<id>` will serve. |
+| `tools/build-sails.mjs` | Tracks → data + pages. `node web/tools/build-sails.mjs --src <folder with the GPX files>` (sails listed in `sails/manifest.json`). |
+| `tools/render-sails.mjs` | Still PNG + 14 s MP4 per sail (Playwright + ffmpeg): `node web/tools/render-sails.mjs [id…]`. |
+
+Serve `web/` as the site root to try them (`python3 -m http.server 8080 --directory web`, then `/replays/`,
+`/r/7Q2K/`); `?now=<ISO>` on `/replays/` moves the 30-day window.

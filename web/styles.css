@@ -157,6 +157,23 @@ body {
 }
 .wordmark-watch { font-weight: 500; color: var(--ink-secondary); }
 .brand-right { display: inline-flex; align-items: center; gap: 16px; min-width: 0; }
+/* Site nav after the lockup (Sail Replays HANDOFF §3): 14 px Semibold, active ink with a 2 px underline. */
+.brand-row { position: relative; }
+.brand-row > .brand { flex: none; }
+.site-nav { display: inline-flex; gap: 22px; margin-left: 36px; margin-right: auto; }
+.site-nav a { font-size: 14px; font-weight: 600; color: var(--ink-secondary); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
+.site-nav a:hover { color: var(--ink-primary); }
+.site-nav a[aria-current="page"] { color: var(--ink-primary); border-bottom-color: var(--ink-primary); }
+
+/* Text to Sail card (production copy) */
+.t2s-card { display: flex; flex-direction: column; gap: 10px; background: var(--card); border-radius: var(--radius-card); padding: 20px 24px; }
+.t2s-title { font-size: 17px; font-weight: 700; color: var(--ink-primary); }
+.t2s-body { font-size: 14px; line-height: 1.45; color: var(--ink-secondary); }
+.t2s-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 2px; }
+.t2s-actions a { font-size: 14px; font-weight: 600; color: var(--link); text-decoration: none; }
+.t2s-actions a:hover { color: var(--ink-primary); }
+.t2s-actions .t2s-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; background: var(--ink-primary); color: var(--ground); font-size: 15px; font-weight: 700; }
+.t2s-actions .t2s-btn:hover { color: var(--ground); opacity: 0.9; }
 
 /* --- Header + hero cluster (HANDOFF §9, §8.1) ----------------------------- */
 .header {
@@ -640,6 +657,11 @@ td.temp { color: var(--ink-body); font-weight: 600; }
   :root { --gutter: 16px; }
   .brand { gap: 9px; }
   .brand-tile { width: 24px; height: 24px; }
+  .brand-row { flex-wrap: wrap; row-gap: 8px; }
+  .site-nav { order: 3; flex: 1 0 100%; margin-left: 0; gap: 18px; }
+  .t2s-card { padding: 16px; }
+  .t2s-title { font-size: 16px; }
+  .t2s-body { font-size: 13px; }
   .wordmark { font-size: 22px; }
   .app-card { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 12px; padding: 16px; }
   .app-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

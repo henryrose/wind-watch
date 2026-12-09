@@ -150,6 +150,58 @@ Not built:
   Associated Domains entitlement and a new App Store build. Until then every app link goes to the App Store page,
   which shows **Open** when the app is installed.
 
+## Sail Replays (docs/design/sail-replays/HANDOFF.md, 2026-12-09)
+
+Built from the 8 Dec handoff, with the static tracks Henry supplied as data (until text2sail's API exists).
+
+- **Card + replay, web** — `web/lib/sailcard.js` ports `sailcard2.py` (geometry, hide-ends, ramp, skeleton,
+  `frameAt(sail, t)`); `web/lib/replay.js` mounts it and runs `seek(t)` / `play()`. The 5 Dec still matches
+  `renders/Sail-Card.png`; replay frames at 0.4 / 0.7 / 6 / 11.7 s match `sail-replay-1080.mp4` (readout `11:06 am · 1.5 kt`,
+  stats `0.1 · 4.6 · 2 · 1 · 0`, then `11:30 am · 5.6 kt`, `2.6 · 8.7 · 26 · 8 · 0`); those numbers are pinned in
+  `web/test/sailcard.test.js` and `SailCardTests.swift`.
+- **Data** — `web/tools/build-sails.mjs --src <gpx folder>` reads `web/sails/manifest.json` and writes
+  `web/sails/sails.json` (list rows + inline thumbnails) and `web/sails/<id>/sail.json` (the `GET /api/sails/<id>` shape),
+  hide-ends applied before writing; raw GPX is not committed. 5 Dec (`7Q2K`) comes from `docs/sails/data/track-2026-12-05.js`
+  (maneuvers + station wind); six GPX outings (30 Jul stitched from four files, 14/21/26/27 Sep, 5 Oct) are cut to the
+  time on the water (2–15 kt over 2 min; the drive home at > 12 kt for 4 s ends a recording; first 10 s of each file
+  dropped), speed/course derived over ±3 s, top speed held over three fixes. GPX has no maneuvers → `≈` tack counts
+  (seconds-based turn counter, 15 on the 5 Dec track vs 17 recorded) and three tiles on the card. No station data for
+  them → no wind line.
+- **Stills + MP4s** — `web/tools/render-sails.mjs` (Playwright + ffmpeg): the still PNG and 14 s, 30 fps H.264 MP4
+  per sail, 270–350 KB each. Stand-in for text2sail rendering on upload.
+- **Pages** — `/replays/` (list: 30-day window, `Earlier sails` paging, Everyone | Port Townsend within 25 km,
+  `?user=`), `/r/<id>/` (static HTML per sail with og:image / og:video, loads as the still with the Replay pill, replay
+  swaps in on tap, no autoplay, Share copies the link + share sheet with PNG and MP4, fleet card), nav
+  `Forecast · Sail Replays · Text to Sail` and footer links on `/`, plus the Text to Sail card under the app card.
+- **Swift (not compiled — no Mac in that session)** — `WindCore/Sails/SailTrack.swift` (Codable `SailTrack`,
+  `SailMath`, `SailCardModel.frame(at:)`), `UI/SailCard.swift` (one Canvas, `time` parameter, still = 14),
+  `Sails/SailReplayExporter.swift` (ImageRenderer → AVAssetWriter, H.264 1080², `stillPNG()`),
+  `Tests/…/SailCardTests.swift` + `Resources/sail-7Q2K.json`. First job on the Mac: `swift test`, then compare a
+  `SailCard` snapshot with `renders/Sail-Card.png` (text is placed by first baseline to match SVG `<text y>`).
+
+Handoff §6 acceptance:
+
+| Item | Status |
+|---|---|
+| Still matches `Sail-Card.png` (5 Dec) | pass (web, `docs/screenshots/web-replay-share-desktop.png`); Swift unverified |
+| Hide ends 100 m, stats on whole recording, first tack visible | pass (tests) |
+| Replay matches the MP4, < 4 MB, no audio | pass (web frames + rendered MP4s); Swift exporter unverified |
+| Identity row, number only when set, no avatar | pass (tests) |
+| `/replays` and `/r/<id>`; still + pill, no autoplay, og:image | pass |
+| Nav on all three pages, footer link, no strip, Text to Sail card on home | pass, with deviations below |
+| Fleet card with Text SAIL number and `/text2sail/` | pass |
+| `≈` counts on the list and no tacks/gybes tiles without maneuver data | pass |
+
+Deviations / open:
+- The handoff describes production (`Find people to sail with` link, a Text to Sail card, `compare.html`) that is not
+  in this repo. The nav was added after the lockup and the Text to Sail card was added from the handoff copy;
+  `Compare models` is left out of the footers (no page here). `/text2sail/` is linked as given.
+- Absolute share/OG URLs use `https://wind.watch` (`SITE` in `web/lib/pages.js`) per the handoff, while the forecast page
+  still says `windwatch.wilder-roses.com`; change `SITE` if the replays deploy elsewhere.
+- "Open in app →" goes to the App Store page (no universal links yet, as for app awareness §3).
+- The list's 30-day window shows only 5 Dec today; the other six are behind `Earlier sails`.
+- Provenance says "recorded on Apple Watch with Wind Watch" for every sail; the GPX ones were recorded with Open GPX Tracker.
+
 ## Needs the other machine (from plan §7)
 
 | Item | Status | Where verified |
@@ -245,4 +297,5 @@ Not built:
 - `docs/screenshots/web-d6-{desktop-dark,desktop-light,desktop-hover,phone-dark}.png`: web after the design package (hover = `?hover=15`). From G4.
 - `docs/screenshots/d7-iphone-{main,scrub,table-open,ax3,landscape,landscape-scrub}.png`, `d7-watch-{strip,strip-short,strip-42mm,now}.png`, `web-d7-{desktop-hover-table,phone-dark}.png`: round two (§6.4d). From G6.
 - `docs/appstore/iphone-69-*.png` (1320 × 2868) and `docs/appstore/watch-46-*.png` (416 × 496): App Store screenshot sets from the simulators with fixture data, no alpha. From H3, 2026-10-23.
+- `docs/screenshots/web-replay-share-desktop.png`, `web-replays-list-desktop.png` (after Earlier sails), `web-replays-phone.png` (share + list at 390 px via iframes), `web-home-nav.png`: Sail Replays, 2026-12-09.
 - `docs/screenshots/web-live-1180.png` (live against local Worker, HRRR 17Z, 42 h) and `web-offline-cached-1180.png` (Worker killed, cached data with amber offline line). From E2.
