@@ -201,6 +201,7 @@ Deviations / open:
 - Absolute share/OG URLs use `https://wind.watch` (`SITE` in `web/lib/pages.js`), the canonical host since main moved the site there.
 - "Open in app →" goes to the App Store page (no universal links yet, as for app awareness §3).
 - The list's 30-day window shows only 5 Dec today; the other six are behind `Earlier sails`.
+- 2026-12-09: `/text2sail/` (index, privacy, terms) carries the same Wind Watch top bar as `/`, `/replays` and `/r/<id>` (nav with Text to Sail active) in place of its "← Wind Watch" return strip; its own Text to Sail lockup stays below as the page header. The replay pages' top bar drops the HRRR strapline, as `/` did on main.
 - 2026-12-09: "recorded on Apple Watch" removed from the list subtitle, the share-page provenance line and the meta description (sails will come from any GPX file next).
 - 2026-12-09: the replay pages follow the system scheme like `/` (were dark-only); the card, its Replay pill and the list thumbnails stay dark in both. `?scheme=light|dark` works there too. Screenshots `web-replay-share-desktop-light.png`, `web-replays-list-desktop-light.png`.
 

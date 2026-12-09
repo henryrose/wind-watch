@@ -29,7 +29,7 @@ a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 40px; display: flex; flex-direction: column; gap: 20px; }
 
-/* top bar: lockup · nav · strapline · app link */
+/* top bar: lockup · nav · app link (same as / and /text2sail/) */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--card); }
 .topbar-left { display: flex; align-items: center; gap: 28px; min-width: 0; }
 .lockup { display: flex; align-items: center; gap: 10px; color: var(--ink); }
@@ -41,7 +41,6 @@ a:hover { text-decoration: underline; }
 .nav a:hover { color: var(--ink); text-decoration: none; }
 .nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
 .topbar-right { display: inline-flex; align-items: center; gap: 16px; }
-.strap { font-size: 12px; color: var(--dis); white-space: nowrap; }
 .app-link { font-size: 12px; font-weight: 600; white-space: nowrap; }
 
 /* list */
@@ -101,7 +100,6 @@ h1 { margin: 0; font-size: 32px; line-height: 38px; font-weight: 700; letter-spa
 .footer-links { display: inline-flex; flex-wrap: wrap; gap: 14px; }
 
 @media (max-width: 900px) {
-  .strap { display: none; }
 }
 @media (max-width: 640px) {
   .wrap { padding: 24px 16px 32px; }

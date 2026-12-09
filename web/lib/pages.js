@@ -17,7 +17,7 @@ export function topbar(active, root) {
   return `<div class="topbar">
   <div class="topbar-left"><a class="lockup" href="${root}" aria-label="Wind Watch forecast">${icon(28, 'top')}<span class="wordmark">Wind<span> Watch</span></span></a>
     <nav class="nav" aria-label="Wind Watch">${nav('Forecast', root, 'forecast')}${nav('Sail Replays', root + 'replays/', 'replays')}${nav('Text to Sail', root + T2S.how, 't2s')}</nav></div>
-  <span class="topbar-right"><span class="strap">HRRR wind · Port Townsend Bay, WA</span><a class="app-link" href="${APP_STORE}">iPhone &amp; Watch app →</a></span>
+  <span class="topbar-right"><a class="app-link" href="${APP_STORE}">iPhone &amp; Watch app →</a></span>
 </div>`;
 }
 
