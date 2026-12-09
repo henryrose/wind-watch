@@ -15,6 +15,8 @@ rm -f "$dist/sails/manifest.json"   # build input, not served
 mkdir -p "$dist/fixtures/compare"
 cp "$repo/fixtures/payload-reference.json" "$dist/fixtures/"
 cp "$repo/fixtures/compare/"payload-*.json "$dist/fixtures/compare/"
+# One ?v=<id> on every local .js/.css URL, so new HTML never runs with a cached old script (tools/version-assets.mjs)
+node "$repo/web/tools/version-assets.mjs" "$dist"
 
 cd "$repo/server"
 pnpm exec wrangler pages deploy "$dist" --project-name wind-watch-web --branch main --commit-dirty=true "$@"

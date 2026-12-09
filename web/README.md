@@ -214,6 +214,7 @@ Per `docs/design/sail-replays/HANDOFF.md` §3. Always dark; static HTML, no buil
 | `tools/build-sails.mjs` | Tracks → data + pages. `node web/tools/build-sails.mjs --src <folder with the GPX files>` (sails listed in `sails/manifest.json`). |
 | `tools/build-shore.mjs` | Shoreline behind each card: NOAA ENC land + coastline (public domain) for the area the track band shows, clipped, simplified to ~2 px, written into `sails/<id>/sail.json` as `shore`. Run after `build-sails.mjs` (which keeps an existing `shore`): `node web/tools/build-shore.mjs [id…]`. |
 | `tools/build-site.mjs` | Stamps the shared header/footer into the hand-written pages (between `<!-- site-header -->` / `<!-- site-footer -->` markers) and rebuilds `/replays` and `/r/<id>` from the published data. Run it after changing `siteHeader`/`siteFooter`; `--check` reports drift, and `test/site.test.js` fails on it. |
+| `tools/version-assets.mjs` | Deploy step (`deploy.sh` runs it on the dist): one `?v=<hash of the site's code>` on every local `.js`/`.css` URL in the HTML and in module imports. The zone caches JS/CSS for 4 h but HTML for 0, so without it a returning visitor can run new HTML with an old script. The source in `web/` stays unversioned. |
 | `tools/render-sails.mjs` | Still PNG + 14 s MP4 per sail (Playwright + ffmpeg): `node web/tools/render-sails.mjs [id…]`. |
 
 Serve `web/` as the site root to try them (`python3 -m http.server 8080 --directory web`, then `/replays/`,
