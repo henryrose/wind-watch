@@ -19,15 +19,18 @@
   <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../site.css">
 </head>
 <body>
-  <!-- Wind Watch site bar: same nav as /, /replays and /r/<id> (web/lib/pages.js topbar) -->
+  <!-- One header on every page (docs/design/web-cleanup/HANDOFF.md §1): tools/build-site.mjs -->
   <div class="site-bar">
-  <div class="topbar">
-  <div class="topbar-left"><a class="lockup" href="../" aria-label="Wind Watch forecast"><svg width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><defs><clipPath id="wk28top"><rect width="180" height="180" rx="40"/></clipPath></defs><g clip-path="url(#wk28top)"><rect width="180" height="180" fill="#0B0E12"/></g><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20 L-37.5,50 Z" fill="#FFFFFF"/></g></svg><span class="wordmark">Wind<span> Watch</span></span></a>
-    <nav class="nav" aria-label="Wind Watch"><a href="../">Forecast</a><a href="../replays/">Sail Replays</a><a href="../text2sail/" aria-current="page">Text to Sail</a></nav></div>
-  <span class="topbar-right"><a class="app-link" href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891">iPhone &amp; Watch app →</a></span>
-</div>
+<!-- site-header -->
+<header class="site-header">
+  <div class="sh-left"><a class="sh-lockup" href="../" aria-label="Wind Watch home"><svg width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><defs><clipPath id="wk28top"><rect width="180" height="180" rx="40"/></clipPath></defs><g clip-path="url(#wk28top)"><rect width="180" height="180" fill="#0B0E12"/></g><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20 L-37.5,50 Z" fill="#FFFFFF"/></g></svg><span class="sh-wordmark">Wind<span> Watch</span></span></a>
+    <nav class="sh-nav" aria-label="Wind Watch"><a href="../">Forecast</a><a href="../replays/">Sail Replays</a><a href="../text2sail/" aria-current="page" data-event="t2s_header">Text to Sail</a></nav></div>
+  <a class="sh-app" href="https://apps.apple.com/us/app/wind-watch-sailing/id6825620891" data-event="app_link_header">iPhone &amp; Watch app →</a>
+</header>
+<!-- /site-header -->
   </div>
   <div class="wrap">
     <header>
@@ -51,19 +54,32 @@
     <h2>Stopping and help</h2>
     <p>Reply <strong>STOP</strong> at any time to unsubscribe. You'll get one message confirming you're unsubscribed and no further messages. Reply <strong>START</strong> to subscribe again. Reply <strong>HELP</strong> for help, or email <a href="mailto:henryrose@gmail.com">henryrose@gmail.com</a>. To snooze announcements without unsubscribing, reply <strong>PAUSE</strong>.</p>
 
+    <h2 id="commands">Commands</h2>
+    <table>
+      <tr><th>Text</th><th>What it does</th></tr>
+      <tr><td><code>STOP</code></td><td>Unsubscribe from all messages. You'll get one confirmation and nothing after that.</td></tr>
+      <tr><td><code>START</code></td><td>Re-subscribe after STOP.</td></tr>
+      <tr><td><code>HELP</code></td><td>List of commands and how to reach us.</td></tr>
+      <tr><td><code>PAUSE</code> / <code>PAUSE 1w</code> / <code>RESUME</code></td><td>Snooze new-sail texts (updates for sails you joined still arrive).</td></tr>
+      <tr><td><code>LIST</code></td><td>See upcoming sails and who's going.</td></tr>
+      <tr><td><code>J1</code> / <code>L1</code></td><td>Join or leave sail number 1.</td></tr>
+    </table>
+
     <h2>Carriers</h2>
     <p>Carriers are not liable for delayed or undelivered messages. Delivery isn't guaranteed; don't rely on Text to Sail for safety or emergency information.</p>
 
     <h2>Privacy</h2>
     <p>See our <a href="privacy.html">privacy policy</a>. We never sell or share your phone number or opt-in consent for marketing.</p>
 
-    <footer>
-      <a href="./">Text to Sail</a>
-      <a href="privacy.html">Privacy policy</a>
-      <a href="../">Wind Watch forecast</a>
-      <a href="../replays/">Sail Replays</a>
-      <span>&copy; 2026 Text2Sail</span>
-    </footer>
+  </div>
+  <div class="site-bar site-bar-foot">
+<!-- site-footer -->
+<footer class="site-footer">
+  <div class="sf-row"><span class="sf-attr"><span id="attribution">Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a></span><span class="sf-status" id="footer-right"></span></span></div>
+  <div class="sf-row"><span class="sf-links"><a href="../replays/">Sail Replays</a> · <a href="../text2sail/" data-event="t2s_footer">Text to Sail</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:windwatch@wilder-roses.com">Contact</a></span><span class="sf-credit">Built with love by <a href="https://wilder-roses.com" rel="noopener">Wilder Roses</a></span></div>
+  <div class="sf-row sf-extra"><span>&copy; 2026 Text2Sail</span><a href="privacy.html">Privacy policy</a><a href="terms.html">SMS terms</a></div>
+</footer>
+<!-- /site-footer -->
   </div>
 </body>
 </html>

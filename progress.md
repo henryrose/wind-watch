@@ -356,3 +356,17 @@ DESIGN §4.2b (`?model=nbm`), web/README.md.
 | L3 | Simulator check with a simulated location (iPhone + watch), screenshots | done 2026-12-08: iPhone (fix 48.117, −122.760) permission prompt → fix → header "Port Townsend" with arrow, refetched; watch (own fix 47.610, −122.342, Seattle) prompt → fix → Now "Pike Place Market", refetched. `d8-iphone-{location,main}-current.png`, `d8-watch-{settings,now}-current.png`. Polish: watch plate truncates "Current Locati…" beside the arrow; iPhone header arrow is heavy at 22 pt. Seen in passing, not from this change: watch Now hero speed rendered as "● ● ●" (truncated) beside G 29 |
 | L4 | `web/privacy.html` Current Location paragraph (deploy with `web/deploy.sh`); App Privacy answers already list coarse location | written, not deployed |
 | L5 | Build 1.2 (14): archive + upload | uploaded 2026-12-08 ("Upload succeeded"). Henry: once processed in ASC, add to internal testers; external testers need version 1.2's Beta App Review. Deploy `web/privacy.html` (L4) before external testing |
+
+## Web clean-up (2026-12-09)
+
+`docs/design/web-cleanup/HANDOFF.md`: one header and footer on every page, fewer duplicates, readable labels.
+
+| # | Step | State |
+|---|---|---|
+| W1 | Shared chrome: `siteHeader` / `siteFooter` in `lib/pages.js`, `site.css`, `tools/build-site.mjs` stamps the hand-written pages; old per-page top bars, footers and the "← Forecast" links gone; "HRRR 3 km" and "Compare models" out of every footer | done |
+| W2 | Home: `compare with RRFS and NBM →` in the chart title row; visible `wind.watch/ios` gone (QR and `/ios` stay); card's "Get it on the App Store" shown at every width (it was phone-only, and without the URL line the desktop card had no store link); strip logic unchanged (iOS non-Safari only) | done |
+| W3 | Labels: `ILCA 7 · sail 212946`, `Venue` caption, `1 gybe` in alt text, `Hourly table · 45 hours · …`, footer "Contact" | done |
+| W4 | Text to Sail: step 1 matches the CTA, Commands table moved to `terms.html#commands` with `All commands →`, HELP repeat and the unnamed Discord sentence removed, speaker labels on the sample thread for screen readers | done |
+| W5 | Privacy: three-line summary first, Children/Changes removed, sub-headings under "What the apps send" | done |
+| W6 | `/r/<id>`: autoplay-on-view removed (it had landed in a2343a8; the handoff wants the still); there was no "Replay" heading to drop | done |
+| W7 | 88 web tests (`test/site.test.js` covers the acceptance list); screenshots at 1280 and 390 of `/`, `/replays/`, `/r/7Q2K/`, `/compare.html`, `/privacy.html`, `/text2sail/` checked. Lighthouse not run. Deploy with `web/deploy.sh` (now ships `site.css`) | done; not deployed |
