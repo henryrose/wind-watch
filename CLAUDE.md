@@ -76,6 +76,9 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 # Web query params (web/README.md): fixture=1 (reference payload whatever config.js says), state=…, now=<ISO>,
 # scheme=dark|light, hover=<slot index>, table=1|0, range=48h|7d, unit=f|c, nbm=stale|old|off, sky=off.
 # Headless Chrome won't go below ~500 px wide: screenshot narrow widths through an <iframe width=375>.
+# Sail Replays: node web/tools/build-sails.mjs --src <gpx folder>  (data + /replays + /r/<id> pages; sails/manifest.json)
+#               node web/tools/render-sails.mjs [id…]               (still.png + replay.mp4 per sail; Playwright + ffmpeg)
+#               python3 -m http.server 8080 --directory web          (then /replays/ and /r/7Q2K/)
 ```
 
 ## Layout
@@ -84,7 +87,8 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 - `apple/WindCore/` — Swift package: `Payload`, `Forecast`, `Beaufort`, `Compass`, `Trust`, `Twilight`, `TimelineBuilder`, `WindClient`, `AppGroupStore`, `ForecastSession`, `SavedLocation` (location list, name rules, geocoder order, migration), `HRRRCoverage`, and `UI/` (tokens, glyphs, `ChartStyle`, `ChartGeometry`, `ChartModel`, `WindChart`, `MiniStrip`, `TrustLineView`). `Tests/…/ChartReferenceTests` checks the geometry against the reference SVGs.
 - `apple/WindWatch/` iOS app · `apple/WindWatchWatch/` watchOS app · `apple/WindWatchComplications/` widget extension · `apple/Shared/` views compiled into more than one target (`LocationSync`, `CurrentLocation` = the GPS provider for the "Current Location" row).
 - `apple/Config/Shared.xcconfig` (tracked) + `Local.xcconfig` (untracked: team id, bundle prefix).
-- `web/` — `index.html`, `app.js`, `lib/derive.js` (pure derivations), `config.js` (API base).
+- `web/` — `index.html`, `app.js`, `lib/derive.js` (pure derivations), `config.js` (API base). Sail Replays: `lib/sailcard.js` (card + replay maths), `lib/replay.js`, `lib/pages.js`, `replays/`, `r/<id>/`, `sails/` (data, stills, MP4s), `tools/`.
+- `apple/WindCore/Sources/WindCore/Sails/` + `UI/SailCard.swift` — Sail Replays card (Canvas, `time` param) and MP4 exporter.
 - `fixtures/` — captured Open-Meteo responses and `payload-reference.json` (shared by all tests and previews).
 - `docs/` — `DESIGN.md`, `design/` (UI package), implementation plan, screenshots (`d7-*` and `web-d7-*` are the round-two design set; `d6-*` the first pass), `HANDOFF-OTHER-MACHINE.md`.
 

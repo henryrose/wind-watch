@@ -16,7 +16,7 @@ let package = Package(
         .testTarget(
             name: "WindCoreTests",
             dependencies: ["WindCore"],
-            resources: [.copy("Resources/payload-reference.json"), .copy("Resources/charts")],
+            resources: [.copy("Resources/payload-reference.json"), .copy("Resources/charts"), .copy("Resources/sail-7Q2K.json")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

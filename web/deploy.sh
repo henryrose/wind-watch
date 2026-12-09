@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy the web page to the Cloudflare Pages project wind-watch-web (https://wind.watch).
-# Builds a clean dist dir (the page, /compare, _redirects, _worker.js, and the fixture payloads for ?fixture=1)
+# Builds a clean dist dir (the page, /compare, Sail Replays (/replays, /r/<id>, sails/), _redirects, _worker.js, and the fixture payloads for ?fixture=1)
 # and uploads it with the Worker's wrangler. Needs `wrangler login` (see server/README.md).
 set -euo pipefail
 
@@ -9,7 +9,9 @@ dist="$(mktemp -d)"
 trap 'rm -rf "$dist"' EXIT
 
 cd "$repo/web"
-cp -R index.html app.js compare.html compare-page.js config.js styles.css privacy.html _redirects _worker.js lib icons text2sail "$dist/"
+cp -R index.html app.js compare.html compare-page.js config.js styles.css privacy.html _redirects _worker.js lib icons text2sail \
+  replays.css replays.js replay-page.js replays r sails "$dist/"
+rm -f "$dist/sails/manifest.json"   # build input, not served
 mkdir -p "$dist/fixtures/compare"
 cp "$repo/fixtures/payload-reference.json" "$dist/fixtures/"
 cp "$repo/fixtures/compare/"payload-*.json "$dist/fixtures/compare/"

@@ -166,6 +166,14 @@ body {
 }
 .wordmark-watch { font-weight: 500; color: var(--ink-secondary); }
 .brand-right { display: inline-flex; align-items: center; gap: 16px; min-width: 0; }
+/* Site nav after the lockup (Sail Replays HANDOFF §3): 14 px Semibold, active ink with a 2 px underline. */
+.brand-row { position: relative; }
+.brand-row > .brand { flex: none; }
+.site-nav { display: inline-flex; gap: 22px; margin-left: 36px; margin-right: auto; }
+.site-nav a { font-size: 14px; font-weight: 600; color: var(--ink-secondary); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
+.site-nav a:hover { color: var(--ink-primary); }
+.site-nav a[aria-current="page"] { color: var(--ink-primary); border-bottom-color: var(--ink-primary); }
+
 
 /* --- Header + hero cluster (HANDOFF §9, §8.1) ----------------------------- */
 .header {
@@ -681,6 +689,8 @@ td.temp { color: var(--ink-body); font-weight: 600; }
   :root { --gutter: 16px; }
   .brand { gap: 9px; }
   .brand-tile { width: 24px; height: 24px; }
+  .brand-row { flex-wrap: wrap; row-gap: 8px; }
+  .site-nav { order: 3; flex: 1 0 100%; margin-left: 0; gap: 18px; }
   .wordmark { font-size: 22px; }
   .app-card { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 12px; padding: 16px; }
   .app-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

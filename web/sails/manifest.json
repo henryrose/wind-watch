@@ -1,0 +1,19 @@
+{
+  "about": "Sail Replays static data (HANDOFF §3). Build: node web/tools/build-sails.mjs --src <folder with the GPX files>. Raw tracks are not committed; the builder writes only hide-ends-trimmed tracks. window = time on the water (UTC); omitted = detected.",
+  "sails": [
+    { "id": "7Q2K", "user": "henry", "boat": "ILCA 7", "no": "212946", "tz": "America/Los_Angeles", "venue": "Port Townsend Bay",
+      "files": ["repo:docs/sails/data/track-2026-12-05.js"] },
+    { "id": "B4TN", "user": "henry", "boat": "ILCA 7", "no": "212946", "tz": "America/Los_Angeles", "venue": "Port Townsend Bay",
+      "files": ["05-Oct-2026-1832.gpx"] },
+    { "id": "6M1R", "user": "henry", "boat": "ILCA 7", "no": "212946", "tz": "America/Los_Angeles", "venue": "Shilshole Bay",
+      "files": ["27-Sep-2026-1237.gpx"] },
+    { "id": "5K8W", "user": "henry", "boat": "ILCA 7", "no": "212946", "tz": "America/Los_Angeles", "venue": "Shilshole Bay",
+      "files": ["26-Sep-2026-1533.gpx"] },
+    { "id": "9DQF", "user": "henry", "boat": "ILCA 7", "no": "212946", "tz": "America/Los_Angeles", "venue": "Port Townsend Bay",
+      "files": ["21-Sep-2026-2008.gpx"] },
+    { "id": "2WJC", "user": "henry", "boat": "ILCA 7", "no": "212946", "tz": "America/Los_Angeles", "venue": "Port Townsend Bay",
+      "files": ["14-Sep-2026-1911.gpx"] },
+    { "id": "K7PV", "user": "henry", "boat": "ILCA 7", "no": "212946", "tz": "America/Los_Angeles", "venue": "Port Townsend Bay",
+      "files": ["30-Jul-2026-1714.gpx", "30-Jul-2026-1723.gpx", "30-Jul-2026-1744.gpx", "30-Jul-2026-1756.gpx"] }
+  ]
+}
