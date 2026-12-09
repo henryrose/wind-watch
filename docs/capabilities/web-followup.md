@@ -190,3 +190,5 @@ Slice 1: `cd web && node --test` 96 green, `build-site.mjs --check` clean. Headl
 Slice 1: server 133 tests + typecheck, WindCore 197 tests, web 96 tests green. `apple/` unchanged, so no app build. The web-cleanup acceptance list is asserted by `site.test.js`.
 
 ## 9. Open the PR — status: slice 1
+
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/7
