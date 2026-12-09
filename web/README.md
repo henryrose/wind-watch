@@ -211,6 +211,7 @@ Per `docs/design/sail-replays/HANDOFF.md` §3. Always dark; static HTML, no buil
 | `r/<id>/index.html`, `replay-page.js` | One replay: still `<img>` + OG tags, replay on tap, Share. |
 | `sails/sails.json`, `sails/<id>/{sail.json,still.png,replay.mp4}` | The data, in the shapes text2sail's `GET /api/sails` and `/api/sails/<id>` will serve. |
 | `tools/build-sails.mjs` | Tracks → data + pages. `node web/tools/build-sails.mjs --src <folder with the GPX files>` (sails listed in `sails/manifest.json`). |
+| `tools/build-shore.mjs` | Shoreline behind each card: NOAA ENC land + coastline (public domain) for the area the track band shows, clipped, simplified to ~2 px, written into `sails/<id>/sail.json` as `shore`. Run after `build-sails.mjs` (which keeps an existing `shore`): `node web/tools/build-shore.mjs [id…]`. |
 | `tools/render-sails.mjs` | Still PNG + 14 s MP4 per sail (Playwright + ffmpeg): `node web/tools/render-sails.mjs [id…]`. |
 
 Serve `web/` as the site root to try them (`python3 -m http.server 8080 --directory web`, then `/replays/`,

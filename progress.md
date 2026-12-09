@@ -167,6 +167,11 @@ Built from the 8 Dec handoff, with the static tracks Henry supplied as data (unt
   dropped), speed/course derived over ±3 s, top speed held over three fixes. GPX has no maneuvers → `≈` tack counts
   (seconds-based turn counter, 15 on the 5 Dec track vs 17 recorded) and three tiles on the card. No station data for
   them → no wind line.
+- **Shoreline (9 Dec)** — `web/tools/build-shore.mjs` bakes NOAA ENC land + coastline (public domain; OSM would need a
+  credit on the image) for the area each card's track band shows into `sail.json` as `shore` (1–5 KB, harbour-scale
+  charts; all seven sails covered, PT and Shilshole). `sailcard.shoreSVG` draws it under the track (`#171C23` land,
+  `#323A45` coastline, band edges faded); the replay fades it in with the furniture. Web only: the Swift `SailCard`
+  does not draw it yet.
 - **Stills + MP4s** — `web/tools/render-sails.mjs` (Playwright + ffmpeg): the still PNG and 14 s, 30 fps H.264 MP4
   per sail, 270–350 KB each. Stand-in for text2sail rendering on upload.
 - **Pages** — `/replays/` (list: 30-day window, `Earlier sails` paging, Everyone | Port Townsend within 25 km,

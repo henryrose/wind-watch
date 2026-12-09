@@ -98,8 +98,8 @@ the link preview and recap page wait until text2sail has tracks.
 ### Open questions
 
 1. Which direction goes to export size: B (current), A or C?
-2. Show the shoreline behind the track? Biggest remaining visual gain; needs coastline data
-   for the venue (a pre-baked stylized coastline, not map tiles: OSM's tile rules forbid this use).
+2. ~~Show the shoreline behind the track?~~ Done 9 Dec: NOAA ENC land + coastline (public domain), baked per
+   sail, quiet fill under the track (HANDOFF §1 "Shoreline").
 
 ## 4. Getting shares to travel (for when there is a link)
 

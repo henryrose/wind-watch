@@ -7,10 +7,11 @@ import { dirname, join } from 'node:path';
 
 import {
   speedColor, trimEnds, compass, distM, cardSVG, frameAt, tiles, headerLine, windLine, clock, maneuvers,
-  thumbSVG, DUR, T0, T1,
+  thumbSVG, DUR, T0, T1, W, geometry, shoreSVG, shoreBounds, SHORE_BAND,
 } from '../lib/sailcard.js';
 import { selectRows, movesLine, pageTitle, kmBetween, BAY } from '../lib/pages.js';
 import { publish, estimateTurns, derive, sessionWindow } from '../tools/build-sails.mjs';
+import { clipRing, clipLine, simplify, bakeShore } from '../tools/build-shore.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -163,4 +164,38 @@ test('GPX derivation: speed over ±3 s, session window, turn estimate calibrated
   assert.equal(a, 0); assert.ok(b >= 190);
   const pts = SAIL.pts.map((p, i) => [p[0], p[1], p[2], p[3], i * SAIL.step]);
   assert.ok(Math.abs(estimateTurns(pts) - 17) <= 3);
+});
+
+test('shore: drawn under the track, fades at the band edges, absent when the sail has none', () => {
+  assert.ok(dec5.shore?.land.length && dec5.shore.coast.length, '7Q2K carries a baked shore');
+  assert.ok(JSON.stringify(dec5.shore).length < 8000, 'shore stays small');
+  const svg = cardSVG(dec5);
+  const i = svg.indexOf('id="shore"');
+  assert.ok(i > 0 && i < svg.indexOf('id="furn"') && i < svg.indexOf('id="halo"'), 'land sits under furniture and track');
+  assert.match(svg, /<mask id="shf7Q2K"/);
+  assert.match(svg, /fill="#171C23" fill-rule="nonzero"/); // chart cells overlap: even–odd would punch holes
+  assert.doesNotMatch(cardSVG({ ...dec5, shore: undefined }), /id="shore"/);
+  assert.equal(shoreSVG({ land: [], coast: [] }, geometry(dec5)), '');
+});
+
+test('shore: projection round-trips, bounds cover the band, bake clips and simplifies', () => {
+  const geo = geometry(dec5);
+  const [x, y] = geo.at(48.1066, -122.768), [la, lo] = geo.inv(x, y);
+  assert.ok(Math.abs(la - 48.1066) < 1e-9 && Math.abs(lo + 122.768) < 1e-9);
+  const [s, w, n, e] = shoreBounds(geo);
+  assert.ok(s < n && w < e);
+  for (const p of dec5.pts) assert.ok(p[0] > s && p[0] < n && p[1] > w && p[1] < e);
+  assert.deepEqual(clipRing([[-10, -10], [10, -10], [10, 10], [-10, 10]], [0, 0, 5, 5]).length, 4);
+  assert.deepEqual(clipRing([[20, 20], [30, 20], [30, 30]], [0, 0, 5, 5]), []);
+  assert.deepEqual(clipLine([[-9, 1], [-5, 1], [1, 1], [9, 1], [20, 1]], [0, 0, 5, 5]), [[[-5, 1], [1, 1], [9, 1]]]);
+  assert.equal(simplify([[0, 0], [5, 0.5], [10, 0], [5, 8], [0, 0]], 1).length, 4); // closed ring keeps its far point
+  // A square of land well outside the band is dropped; one straddling the band edge is cut to it.
+  const far = { geometry: { type: 'Polygon', coordinates: [[[-122.0, 47.0], [-121.9, 47.0], [-121.9, 47.1], [-122.0, 47.0]]] } };
+  const big = { geometry: { type: 'Polygon', coordinates: [[[w - 1, s - 1], [e + 1, s - 1], [e + 1, n + 1], [w - 1, n + 1], [w - 1, s - 1]]] } };
+  const baked = bakeShore(dec5, [far, big], []);
+  assert.equal(baked.land.length, 1);
+  for (const [lat, lon] of baked.land[0]) {
+    const [px, py] = geo.at(lat, lon);
+    assert.ok(px >= -9 && px <= W + 9 && py >= SHORE_BAND.y - 9 && py <= SHORE_BAND.y + SHORE_BAND.h + 9, `${px},${py}`);
+  }
 });
