@@ -201,6 +201,7 @@ Deviations / open:
 - "Open in app →" goes to the App Store page (no universal links yet, as for app awareness §3).
 - The list's 30-day window shows only 5 Dec today; the other six are behind `Earlier sails`.
 - Provenance says "recorded on Apple Watch with Wind Watch" for every sail; the GPX ones were recorded with Open GPX Tracker.
+- 2026-12-09: the replay pages follow the system scheme like `/` (were dark-only); the card, its Replay pill and the list thumbnails stay dark in both. `?scheme=light|dark` works there too. Screenshots `web-replay-share-desktop-light.png`, `web-replays-list-desktop-light.png`.
 
 ## Needs the other machine (from plan §7)
 

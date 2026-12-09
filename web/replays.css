@@ -1,11 +1,26 @@
-/* Sail Replays pages: /replays and /r/<id> (docs/design/sail-replays/HANDOFF.md §3). Always dark:
-   the card is an image, and the pages are drawn around it (Web-Sail-Share.png, Web-Sails-List.png). */
+/* Sail Replays pages: /replays and /r/<id> (docs/design/sail-replays/HANDOFF.md §3).
+   The pages follow the system scheme like the forecast page (same tokens as styles.css; ?scheme=light|dark
+   forces one). The card itself is always dark — it is an image, not a view (HANDOFF §1) — so the stage,
+   its Replay pill and the list thumbnails keep the card's ground in both schemes. */
 :root {
+  color-scheme: light;
+  --ground: #F4F5F7; --card: #FFFFFF; --hair: #D9DDE3;
+  --ink: #0B0E12; --body: #3A414B; --sec: #5F6975; --dis: #A0A8B2; --link: #2A5F8F;
+  --card-ground: #0B0E12; --card-hair: #2A2F36;
+  --font-text: -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-num: -apple-system, "SF Pro Rounded", ui-rounded, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme="light"]) {
+    color-scheme: dark;
+    --ground: #0B0E12; --card: #171C23; --hair: #2A2F36;
+    --ink: #FFFFFF; --body: #C7CED8; --sec: #9AA4B1; --dis: #5C6B7A; --link: #9BB7D4;
+  }
+}
+:root[data-scheme="dark"] {
   color-scheme: dark;
   --ground: #0B0E12; --card: #171C23; --hair: #2A2F36;
   --ink: #FFFFFF; --body: #C7CED8; --sec: #9AA4B1; --dis: #5C6B7A; --link: #9BB7D4;
-  --font-text: -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-num: -apple-system, "SF Pro Rounded", ui-rounded, system-ui, "Segoe UI", Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-text); }
@@ -57,12 +72,12 @@ h1 { margin: 0; font-size: 32px; line-height: 38px; font-weight: 700; letter-spa
 
 /* one replay */
 .share { display: flex; flex-direction: column; gap: 14px; width: 720px; max-width: 100%; align-self: center; }
-.stage { position: relative; width: 100%; aspect-ratio: 1; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px var(--hair); background: var(--ground); cursor: pointer; }
+.stage { position: relative; width: 100%; aspect-ratio: 1; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px var(--card-hair); background: var(--card-ground); cursor: pointer; }
 .stage > img, .stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .stage > svg { visibility: hidden; }
 .stage.svg-on > svg { visibility: visible; }
 .stage.svg-on > img { visibility: hidden; }
-.pill { position: absolute; right: 18px; bottom: 29%; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: rgba(11, 14, 18, 0.85); box-shadow: 0 0 0 1px var(--hair); font-size: 13px; font-weight: 700; color: var(--ink); pointer-events: none; transition: opacity 0.3s ease-out; }
+.pill { position: absolute; right: 18px; bottom: 29%; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: rgba(11, 14, 18, 0.85); box-shadow: 0 0 0 1px var(--card-hair); font-size: 13px; font-weight: 700; color: #FFFFFF; pointer-events: none; transition: opacity 0.3s ease-out; }
 .stage.playing .pill { opacity: 0; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .controls-left { display: flex; gap: 10px; }

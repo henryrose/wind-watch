@@ -9,7 +9,8 @@ const head = (title, root, extra = '') => `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
+  <script>(function(){var s=new URLSearchParams(location.search).get('scheme');if(s==='light'||s==='dark')document.documentElement.dataset.scheme=s;})();</script>
   <title>${title}</title>
   <link rel="icon" type="image/png" sizes="32x32" href="${root}icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="${root}icons/apple-touch-icon.png">
