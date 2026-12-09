@@ -1,6 +1,6 @@
 // /replays — the Sail Replays list (HANDOFF §3). The page arrives pre-rendered (tools/build-sails.mjs);
 // this re-reads sails.json for today's 30-day window and runs the Everyone | Port Townsend filter,
-// ?user=<name> ("More replays from henry") and "Earlier sails" paging.
+// ?user=<name> ("More replays from henry") and "Earlier replays" paging.
 import { listRow, selectRows, plural } from './lib/pages.js';
 
 const root = '../';
@@ -16,10 +16,10 @@ const all = (await res.json()).sails.filter(r => !user || r.user === user);
 function render() {
   const sel = selectRows(all, { now, local: state.local, pages: state.pages });
   $('rows').innerHTML = sel.shown.length ? sel.shown.map(r => listRow(r, root)).join('\n')
-    : '<div class="empty">No shared sails here in the last 30 days.</div>';
+    : '<div class="empty">No shared replays here in the last 30 days.</div>';
   const n = sel.shown.length;
-  $('sub').textContent = `Sails shared by ${user ? user : 'their sailors'} · ` +
-    `${state.pages > 1 ? 'newest first' : 'last 30 days, newest first'} · ${plural(n, 'sail')}`;
+  $('sub').textContent = `Replays shared by ${user ? user : 'their sailors'} · ` +
+    `${state.pages > 1 ? 'newest first' : 'last 30 days, newest first'} · ${plural(n, 'replay')}`;
   $('more').hidden = !sel.more;
   for (const b of $('filter').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.v === 'local') === state.local));
 }

@@ -45,7 +45,7 @@ public struct SailCard: View {
     var accessibilityText: String {
         let s = model.sail
         let who = [s.user, s.boat].compactMap { $0 }.joined(separator: ", ")
-        return "Sail card: \(who). \(model.header). \(fmt1(s.stats.dist)) nautical miles, top speed \(fmt1(s.stats.top)) knots, \(s.stats.mins) minutes"
+        return "Sail Replay: \(who). \(model.header). \(fmt1(s.stats.dist)) nautical miles, top speed \(fmt1(s.stats.top)) knots, \(s.stats.mins) minutes"
             + (s.stats.tacks.map { ", \($0) tacks, \(s.stats.gybes ?? 0) gybes" } ?? "")
     }
 

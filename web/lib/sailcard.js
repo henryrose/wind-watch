@@ -177,7 +177,7 @@ export function cardSVG(s, { still = true, geo = geometry(s), width = W, label =
   const ty = kt => TRACE_BOT - Math.max(0, Math.min(1, kt / MAX_KT)) * (TRACE_BOT - TRACE_TOP);
   const lockX = W - PAD - 44 - 14 - 182;
   const bar = 500 * geo.sc, nx = PAD + 10, ny = TRACK_BOT - 10;
-  const aria = `Sail card: ${[s.user, s.boat].filter(Boolean).join(', ')}, ${day(s.start, s.tz)}, ${s.venue}`;
+  const aria = `Sail Replay: ${[s.user, s.boat].filter(Boolean).join(', ')}, ${day(s.start, s.tz)}, ${s.venue}`;
   const ident = [];
   if (s.user) ident.push(esc(s.user));
   if (s.boat) ident.push(`<tspan font-family="${TXT}" font-size="30" font-weight="600" letter-spacing="0" fill="${C.sec}"${s.user ? ' dx="18"' : ''}>${esc(s.boat)}</tspan>`);

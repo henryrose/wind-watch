@@ -21,19 +21,19 @@ ${extra}</head>`;
 export function listPage(rows, now) {
   const root = '../';
   const sel = selectRows(rows, { now });
-  return `${head('Sail Replays — Wind Watch', root, `  <meta name="description" content="Sail Replays on Wind Watch: sails shared by their sailors.">
+  return `${head('Sail Replays — Wind Watch', root, `  <meta name="description" content="Sail Replays on Wind Watch: replays shared by their sailors.">
   <meta name="apple-itunes-app" content="app-id=6825620891, app-argument=${SITE}/replays">
 `)}
 <body>
 <div class="wrap">
   ${siteHeader('replays', root)}
   <header class="list-head">
-    <div><h1>Sail Replays</h1><div class="sub" id="sub">Sails shared by their sailors · last 30 days, newest first · ${plural(sel.shown.length, 'sail')}</div></div>
+    <div><h1>Sail Replays</h1><div class="sub" id="sub">Replays shared by their sailors · last 30 days, newest first · ${plural(sel.shown.length, 'replay')}</div></div>
     <div class="filter"><span class="filter-cap" id="filter-cap">Venue</span><div class="seg" role="group" aria-labelledby="filter-cap" id="filter"><button type="button" data-v="all" aria-pressed="true">Everyone</button><button type="button" data-v="local" aria-pressed="false">Port Townsend</button></div></div>
   </header>
   <div class="rows" id="rows">${sel.shown.map(r => listRow(r, root)).join('\n')}</div>
-  <button type="button" class="more" id="more"${sel.more ? '' : ' hidden'}>Earlier sails →</button>
-  <div class="note">Only sails their sailor chose to share appear here. Start and finish are hidden on every track. ≈ counts are estimated from the track where the recording has no maneuvers.</div>
+  <button type="button" class="more" id="more"${sel.more ? '' : ' hidden'}>Earlier replays →</button>
+  <div class="note">Only replays their sailor chose to share appear here. Start and finish are hidden on every track. ≈ counts are estimated from the track where the recording has no maneuvers.</div>
   ${siteFooter(root)}
 </div>
 <script type="module" src="${root}replays.js"></script>
@@ -57,7 +57,7 @@ export function sharePage(s) {
   <meta property="og:image" content="${SITE}/sails/${s.id}/still.png">
   <meta property="og:image:width" content="1080">
   <meta property="og:image:height" content="1080">
-  <meta property="og:image:alt" content="${esc(`Sail card: ${s.user}, ${s.boat}, ${day(s.start, s.tz)}, ${s.venue}`)}">
+  <meta property="og:image:alt" content="${esc(`Sail Replay: ${s.user}, ${s.boat}, ${day(s.start, s.tz)}, ${s.venue}`)}">
   <meta property="og:video" content="${SITE}/sails/${s.id}/replay.mp4">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1080">
@@ -71,7 +71,7 @@ export function sharePage(s) {
   ${siteHeader('replays', root)}
   <main class="share" id="share" data-id="${s.id}" data-root="${root}">
     <div class="stage" id="stage" role="button" tabindex="0" aria-label="Play the replay, 14 seconds">
-      <img src="${root}sails/${s.id}/still.png" width="1080" height="1080" alt="${esc(`Sail card: ${s.user}, ${s.boat}, ${day(s.start, s.tz)}, ${s.venue}. ${s.stats.dist.toFixed(1)} nm, top speed ${s.stats.top.toFixed(1)} kt, ${s.stats.mins} min${s.stats.tacks != null ? `, ${plural(s.stats.tacks, 'tack')}, ${plural(s.stats.gybes, 'gybe')}` : ''}.`)}">
+      <img src="${root}sails/${s.id}/still.png" width="1080" height="1080" alt="${esc(`Sail Replay: ${s.user}, ${s.boat}, ${day(s.start, s.tz)}, ${s.venue}. ${s.stats.dist.toFixed(1)} nm, top speed ${s.stats.top.toFixed(1)} kt, ${s.stats.mins} min${s.stats.tacks != null ? `, ${plural(s.stats.tacks, 'tack')}, ${plural(s.stats.gybes, 'gybe')}` : ''}.`)}">
       <div class="pill" aria-hidden="true">${PLAY}Replay</div>
     </div>
     <div class="controls">

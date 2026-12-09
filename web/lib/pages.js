@@ -83,16 +83,18 @@ export function kmBetween(a, b) {
   return Math.hypot(dx, dy);
 }
 
+export const PAGE = 10; // rows before "Earlier replays", and per click after
+
 /**
- * Which rows a list page shows: newest first, the last 30 days, up to 20 (then "Earlier sails" pages
- * on in 20s); `local` keeps venues within 25 km of the bay.
+ * Which rows a list page shows: newest first, the last 30 days, up to PAGE (then "Earlier replays"
+ * pages on in PAGEs); `local` keeps venues within 25 km of the bay.
  */
 export function selectRows(rows, { now = Date.now(), local = false, pages = 1 } = {}) {
   const pool = rows.filter(r => !local || kmBetween(r.at, BAY) <= LOCAL_KM)
     .sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
-  const recent = pool.filter(r => now - Date.parse(r.start) <= 30 * 86400e3).slice(0, 20);
+  const recent = pool.filter(r => now - Date.parse(r.start) <= 30 * 86400e3).slice(0, PAGE);
   const older = pool.filter(r => !recent.includes(r));
-  const extra = older.slice(0, (pages - 1) * 20);
+  const extra = older.slice(0, (pages - 1) * PAGE);
   return { shown: [...recent, ...extra], recent: recent.length, more: older.length - extra.length };
 }
 
