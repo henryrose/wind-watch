@@ -171,7 +171,7 @@ Built from the 8 Dec handoff, with the static tracks Henry supplied as data (unt
   per sail, 270–350 KB each. Stand-in for text2sail rendering on upload.
 - **Pages** — `/replays/` (list: 30-day window, `Earlier sails` paging, Everyone | Port Townsend within 25 km,
   `?user=`), `/r/<id>/` (static HTML per sail with og:image / og:video, loads as the still with the Replay pill, replay
-  swaps in on tap, no autoplay, Share copies the link + share sheet with PNG and MP4, fleet card), nav
+  swaps in and plays once when the card comes into view (not under reduced motion; was "no autoplay" in the handoff, changed at the user's request 9 Dec), tap replays, Share copies the link + share sheet with PNG and MP4, fleet card), nav
   `Forecast · Sail Replays · Text to Sail` and footer links on `/`, plus the Text to Sail card under the app card.
 - **Swift (not compiled — no Mac in that session)** — `WindCore/Sails/SailTrack.swift` (Codable `SailTrack`,
   `SailMath`, `SailCardModel.frame(at:)`), `UI/SailCard.swift` (one Canvas, `time` parameter, still = 14),
@@ -187,7 +187,7 @@ Handoff §6 acceptance:
 | Hide ends 100 m, stats on whole recording, first tack visible | pass (tests) |
 | Replay matches the MP4, < 4 MB, no audio | pass (web frames + rendered MP4s); Swift exporter unverified |
 | Identity row, number only when set, no avatar | pass (tests) |
-| `/replays` and `/r/<id>`; still + pill, no autoplay, og:image | pass |
+| `/replays` and `/r/<id>`; still + pill, og:image | pass (autoplays once in view, by request) |
 | Nav on all three pages, footer link, no strip, Text to Sail card on home | pass, with deviations below |
 | Fleet card with Text SAIL number and `/text2sail/` | pass |
 | `≈` counts on the list and no tacks/gybes tiles without maneuver data | pass |

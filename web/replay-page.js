@@ -1,6 +1,7 @@
 // /r/<id> — one Sail Replay (HANDOFF §3). Loads as the still <img>; the replay SVG is built behind
-// it and swapped in on the first tap. Nothing plays on load (reduced motion or not); a tap or
-// "Replay · 14 s" runs it once and it lands on the still. Share copies the link and, where the
+// it and swapped in when it plays. It plays once by itself the first time the card is mostly in
+// view (not under prefers-reduced-motion); after that a tap or "Replay · 14 s" runs it again, and
+// it always lands on the still. Share copies the link and, where the
 // browser can, opens the share sheet with the still PNG and the MP4.
 import { cardSVG, DUR } from './lib/sailcard.js';
 import { mount } from './lib/replay.js';
@@ -31,6 +32,16 @@ async function play() {
 stage.addEventListener('click', play);
 stage.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
 document.getElementById('replay').addEventListener('click', play);
+
+// Autoplay once, when 60% of the card is on screen, or the card fills 60% of a short window
+// (at once on load if it already is).
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const seen = e => e.isIntersecting && (e.intersectionRatio >= 0.6 || e.intersectionRect.height >= 0.6 * (e.rootBounds?.height || innerHeight));
+  const io = new IntersectionObserver(es => {
+    if (es.some(seen)) { io.disconnect(); play(); }
+  }, { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
+  io.observe(stage);
+}
 
 document.getElementById('share-btn').addEventListener('click', async () => {
   const url = `${SITE}/r/${id}`;
