@@ -164,7 +164,7 @@ public struct WindChart: View {
             rule.move(to: CGPoint(x: seamX, y: g.plotTop - 6 * u))
             rule.addLine(to: CGPoint(x: seamX, y: g.plotBottom))
             ctx.stroke(rule, with: .color(ink.opacity(0.7)), style: StrokeStyle(lineWidth: u, dash: [3 * u, 3 * u]))
-            drawText(&ctx, "HRRR", font: textFont, color: ink.opacity(0.7), x: seamX - 4 * u, baseline: g.plotTop - 8 * u, anchor: .trailing)
+            drawText(&ctx, model.modelLabel, font: textFont, color: ink.opacity(0.7), x: seamX - 4 * u, baseline: g.plotTop - 8 * u, anchor: .trailing)
             drawText(&ctx, "NBM · \(model.nbmStep)-hourly", font: textFont, color: Tokens.nbmLabel(model.scheme),
                      x: seamX + 4 * u, baseline: g.plotTop - 8 * u, anchor: .leading)
         }
@@ -253,7 +253,7 @@ public struct WindChart: View {
         guard let lo = kn.min(), let hi = kn.max() else { return "Wind chart: no forecast" }
         var text = "\(hours)-hour wind chart: sustained \(lo) to \(hi) knots, gusts to \(model.maxGust) knots, ends \(ends)"
         if model.seamSlot != nil {
-            text += ". HRRR hourly to \(TimeFormat.weekdayLong(model.date(ofSlot: model.seamSlot ?? 0), tz: model.timeZone)) \(TimeFormat.hhmm(model.date(ofSlot: model.seamSlot ?? 0), tz: model.timeZone)), then NBM 3-hourly"
+            text += ". \(model.modelLabel) hourly to \(TimeFormat.weekdayLong(model.date(ofSlot: model.seamSlot ?? 0), tz: model.timeZone)) \(TimeFormat.hhmm(model.date(ofSlot: model.seamSlot ?? 0), tz: model.timeZone)), then NBM 3-hourly"
         } else if model.nbmUnavailable {
             text += ". NBM unavailable"
         }

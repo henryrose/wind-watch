@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Google Analytics (same property as the main page) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-D3P7RP8K70"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-D3P7RP8K70');
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="HRRR, RRFS and NBM wind forecasts for Port Townsend Bay, stacked on one clock so each hour can be compared.">
+  <title>Model comparison — Wind Watch</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <main class="page page-compare" id="page">
+    <div class="brand-row">
+      <a class="brand brand-link" href="./" aria-label="Wind Watch home"><svg class="brand-tile" width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><defs><clipPath id="wk-tile"><rect width="180" height="180" rx="40"/></clipPath></defs><g clip-path="url(#wk-tile)"><rect width="180" height="180" fill="#0B0E12"/></g><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20.0 L-37.5,50 Z" fill="#FFFFFF"/></g></svg><span class="wordmark" aria-hidden="true">Wind<span class="wordmark-watch"> Watch</span></span></a>
+      <span class="brand-right">
+        <a class="app-link" href="./">← Forecast</a>
+      </span>
+    </div>
+
+    <header class="cmp-header">
+      <h1 id="location">Model comparison</h1>
+      <p class="cmp-sub" id="cmp-sub">Three forecasts for the same water, on one clock. Hover or tap any chart to compare that hour.</p>
+    </header>
+
+    <!-- Sticky: the selected hour (or now) in all three models -->
+    <section class="cmp-readout" id="readout" aria-live="polite" aria-label="Selected hour"></section>
+
+    <div class="cmp-charts" id="cmp-charts"></div>
+
+    <div class="legend cmp-legend" id="legend"></div>
+
+    <details class="table-card hidden" id="table-card">
+      <summary>
+        <span class="table-summary"><span class="table-title">Hourly comparison</span><span class="table-caption" id="table-caption"></span></span>
+        <svg class="chev" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M3,5 L7,9 L11,5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <section class="table-wrap" id="table-wrap" aria-label="Hourly comparison table"></section>
+    </details>
+
+    <section class="card cmp-about">
+      <h2>Reading the comparison</h2>
+      <p><b>HRRR</b> is NOAA's 3 km hourly-updating model, the one the main page and the app use by default. <b>RRFS</b> is its successor, run every 6 hours and reaching about 3 days. <b>NBM</b> is the National Blend of Models: a calibrated blend of many models, smoother by design, hourly to 36 hours and interpolated from 3-hourly after that.</p>
+      <p>Where they agree, trust the forecast more. Where they spread apart, the <b>spread</b> (largest minus smallest sustained wind) shows how unsure the hour is. Every chart uses the same knot scale, so bar heights compare directly.</p>
+    </section>
+
+    <footer class="footer">
+      <span id="attribution">Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> · HRRR, RRFS, NBM</span>
+      <span id="footer-right"></span>
+      <span class="footer-links"><a href="./">Forecast</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:windwatch@wilder-roses.com">Contact</a></span>
+    </footer>
+    <p class="credit">Built with love by <a href="https://wilder-roses.com" rel="noopener">Wilder Roses</a></p>
+  </main>
+  <script type="module" src="compare-page.js"></script>
+</body>
+</html>

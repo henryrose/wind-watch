@@ -149,6 +149,8 @@ public struct ChartModel: Sendable {
     /// What the edge label names: the HRRR horizon (last hour), or in 7 d the last NBM block's
     /// end (`ends Tue 9am`).
     public let horizon: Date
+    /// `HRRR` / `RRFS`: names the hourly model at the 7 d seam and in the spoken summary.
+    public let modelLabel: String
     /// Slot at which the forecast ends (`lastHour + 1`, or the last block's end), when inside the window.
     public let horizonEdgeSlot: Int?
     public let ageTier: AgeTier
@@ -231,6 +233,7 @@ public struct ChartModel: Sendable {
         // The edge: the HRRR horizon, or the last NBM block's end in 7 d.
         let edgeDate = blocks.last?.end ?? forecast.horizon.addingTimeInterval(3600)
         self.horizon = blocks.last?.end ?? forecast.horizon
+        self.modelLabel = forecast.modelLabel
         // Nothing is drawn past the edge (HANDOFF §6.2: Fri dawn is not drawn): sun days that begin
         // after it are dropped and the shading holds flat. 7 d computes the days the payload lacks.
         let allSun = window == .week ? forecast.sunDays(through: edgeDate) : forecast.sun

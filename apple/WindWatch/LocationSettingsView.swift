@@ -14,7 +14,9 @@ import WindCore
 /// search or long-press naming path. `WW_LOCATIONS=<n>` (ForecastSession) seeds the list.
 struct LocationSettingsView: View {
     @Environment(ForecastSession.self) private var model
+    @Environment(CurrentLocationProvider.self) private var locator
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.openURL) private var openURL
 
     @State private var editMode: EditMode = .inactive
     @State private var query = ""
@@ -70,6 +72,12 @@ struct LocationSettingsView: View {
                 for id in offsets.map({ prefs.locations[$0].id }) { model.deleteLocation(id) }
             }
             .onMove { model.moveLocations(fromOffsets: $0, toOffset: $1) }
+            if let issue = currentLocationIssue {
+                issueLine(issue).plainRow(top: 8, bottom: 0)
+            }
+            if !prefs.hasCurrentLocation && !isEditing {
+                currentLocationButton.plainRow(top: 12, bottom: 0)
+            }
             searchField.plainRow(top: 12, bottom: 0)
             if let searchError {
                 Text(searchError)
@@ -78,7 +86,7 @@ struct LocationSettingsView: View {
                     .plainRow(top: 8, bottom: 0)
             }
             map.plainRow(top: 12, bottom: 0).id("map")
-            Text("Tap a row to switch; tap \u{24D8} to rename it or see its details. Swipe left, or tap Edit, to delete or reorder \u{2014} any location, including Port Townsend Bay. The last remaining location can\u{2019}t be deleted.")
+            Text("Current Location follows wherever your iPhone (or watch) is. Tap a row to switch; tap \u{24D8} to rename it or see its details. Swipe left, or tap Edit, to delete or reorder \u{2014} any location, including Port Townsend Bay. The last remaining location can\u{2019}t be deleted.")
                 .font(.system(size: 12))
                 .lineSpacing(5)
                 .foregroundStyle(Tokens.inkSecondary(scheme))
@@ -180,11 +188,18 @@ struct LocationSettingsView: View {
                 HStack(spacing: 12) {
                     selectionMark(selected)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(location.name)
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Tokens.inkPrimary(scheme))
-                            .lineLimit(1)
-                        Text(location.coordinateText + (location.isServerDefault && !isEditing ? " \u{00B7} added on first launch" : ""))
+                        HStack(spacing: 5) {
+                            if location.isCurrentLocation {
+                                Image(systemName: "location.fill")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Self.blue)
+                            }
+                            Text(location.name)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(Tokens.inkPrimary(scheme))
+                                .lineLimit(1)
+                        }
+                        Text(subtitle(location))
                             .font(.system(size: 12).monospacedDigit())
                             .foregroundStyle(Tokens.inkSecondary(scheme))
                             .lineLimit(1)
@@ -198,7 +213,7 @@ struct LocationSettingsView: View {
             .accessibilityLabel(location.name)
             .accessibilityHint(selected ? "" : "Shows this location's forecast")
             .accessibilityAddTraits(selected ? .isSelected : [])
-            if !isEditing {
+            if !isEditing && !location.isCurrentLocation {
                 Button {
                     sheet = .existing(location.id)
                 } label: {
@@ -213,6 +228,73 @@ struct LocationSettingsView: View {
                 .accessibilityLabel("Details for \(location.name)")
             }
         }
+    }
+
+    /// Coordinates (and `added on first launch` for the seeded default). "Current Location" shows
+    /// its fix (`Marrowstone Island · 48.100, −122.683`) or what it is waiting for.
+    private func subtitle(_ location: SavedLocation) -> String {
+        guard location.isCurrentLocation else {
+            return location.coordinateText + (location.isServerDefault && !isEditing ? " \u{00B7} added on first launch" : "")
+        }
+        if let fix = prefs.currentFix {
+            return (fix.name.map { "\($0) \u{00B7} " } ?? "") + fix.coordinateText
+        }
+        switch locator.status {
+        case .denied: return "Location access is off"
+        case .outsideCoverage: return "Outside HRRR coverage"
+        case .failed: return "Couldn\u{2019}t find your location"
+        default: return location.id == prefs.selectedID ? "Locating\u{2026}" : "Follows this iPhone\u{2019}s location"
+        }
+    }
+
+    /// Why "Current Location" has no (or an old) forecast, when it is selected.
+    private var currentLocationIssue: String? {
+        guard prefs.selected.isCurrentLocation else { return nil }
+        switch locator.status {
+        case .denied: return "Wind Watch can\u{2019}t see your location. Turn on Location Services for Wind Watch in Settings."
+        case .outsideCoverage: return "You\u{2019}re outside HRRR coverage. " + (prefs.currentFix == nil ? "" : "Showing the last place inside it.")
+        case .failed where prefs.currentFix == nil: return "Couldn\u{2019}t find your location. Try again in a moment."
+        default: return nil
+        }
+    }
+
+    private func issueLine(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(text)
+                .font(.system(size: 13))
+                .foregroundStyle(Tokens.trustAmber(scheme))
+            Spacer(minLength: 0)
+            if locator.isDenied, let url = URL(string: UIApplication.openSettingsURLString) {
+                Button("Settings") { openURL(url) }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Self.blue)
+                    .buttonStyle(.borderless)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    /// Adds the "Current Location" row at the top and selects it (asks for permission first).
+    private var currentLocationButton: some View {
+        Button {
+            guard model.addCurrentLocation() else { return showToast(Self.fullToast) }
+            locator.refresh(force: true)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "location.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                Text("Use Current Location")
+                    .font(.system(size: 16, weight: .semibold))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(Self.blue)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Adds a location that follows where this iPhone is")
     }
 
     /// Filled blue check (dark tick) when selected; a 2.5 pt `ink.disabled` ring otherwise. 24 pt.
@@ -309,10 +391,13 @@ struct LocationSettingsView: View {
             Map(position: $camera, interactionModes: [.pan, .zoom]) {
                 ForEach(prefs.locations) { location in
                     let selected = location.id == prefs.selectedID
-                    Annotation(location.name, coordinate: CLLocationCoordinate2D(latitude: location.lat, longitude: location.lon), anchor: .bottom) {
-                        LocationPinGlyph(selected: selected)
+                    // "Current Location" is pinned at this iPhone's last fix, or not at all.
+                    if let point = pin(location) {
+                        Annotation(location.name, coordinate: point, anchor: .bottom) {
+                            LocationPinGlyph(selected: selected)
+                        }
+                        .annotationTitles(.hidden)
                     }
-                    .annotationTitles(.hidden)
                 }
             }
             .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
@@ -359,6 +444,13 @@ struct LocationSettingsView: View {
             }
         }
         .accessibilityLabel("Map of your locations. Long-press to add one.")
+    }
+
+    private func pin(_ location: SavedLocation) -> CLLocationCoordinate2D? {
+        guard location.isCurrentLocation else {
+            return CLLocationCoordinate2D(latitude: location.lat, longitude: location.lon)
+        }
+        return prefs.currentFix.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
     }
 
     private func showToast(_ text: String) {

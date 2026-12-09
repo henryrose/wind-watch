@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import forecastFixture from "../../fixtures/openmeteo-forecast-2026-10-21.json";
 import metaFixture from "../../fixtures/openmeteo-meta-2026-10-21.json";
+import rrfsFixture from "../../fixtures/openmeteo-rrfs-forecast-2026-11-11.json";
+import rrfsMetaFixture from "../../fixtures/openmeteo-rrfs-meta-2026-11-11.json";
 import { countNonNullHours, inferExtendedRun, normaliseDegrees, transform } from "../src/transform.js";
 import { serializePayload, stableStringify } from "../src/stableStringify.js";
 import type { Location, OpenMeteoForecast, OpenMeteoMeta, Payload } from "../src/types.js";
@@ -247,5 +249,19 @@ describe("stableStringify", () => {
       '{"a":1,"c":null,"d":[1,"x",true]}',
     );
     expect(() => stableStringify({ a: Number.NaN })).toThrow();
+  });
+});
+
+describe("transform: RRFS", () => {
+  const rrfs = rrfsFixture as OpenMeteoForecast;
+  const rrfsMeta = rrfsMetaFixture as OpenMeteoMeta;
+  const loc = { name: "Port Townsend Bay", lat: rrfs.latitude, lon: rrfs.longitude, tz: "America/Los_Angeles", cell: "sea" as const };
+
+  it("labels the payload ncep_rrfs_conus, keeps every non-null hour and infers no spliced run", () => {
+    const p = transform(rrfs, rrfsMeta, { loc, fetched: 1, model: "rrfs" });
+    expect(p.model).toBe("ncep_rrfs_conus");
+    expect(p.hours).toBe(76);
+    expect(p.run).toEqual({ latest: rrfsMeta.last_run_initialisation_time, extended: null });
+    expect(p.temp).toHaveLength(76);
   });
 });

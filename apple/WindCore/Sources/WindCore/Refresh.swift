@@ -16,10 +16,10 @@ public enum RefreshPolicy {
 /// cache, possibly nil on a first run that failed). Always fetches; callers gate with
 /// `RefreshPolicy.shouldFetch` when they want to respect the interval.
 public func refresh(
-    client: WindClient, store: AppGroupStore, location: CustomLocation?, now: Date = .now
+    client: WindClient, store: AppGroupStore, location: CustomLocation?, model: ForecastModel = .hrrr, now: Date = .now
 ) async -> Cached? {
     let before = store.load()
-    switch await client.fetch(ifNoneMatch: before?.meta.etag, location: location) {
+    switch await client.fetch(ifNoneMatch: before?.meta.etag, location: location, model: model) {
     case .updated(let data, let etag):
         try? store.save(payloadData: data, etag: etag, at: now)
     case .notModified:

@@ -86,10 +86,18 @@ export function yDomainMax(hours) {
   return Math.max(20, Math.ceil((maxGust + 3) / 10) * 10);
 }
 
-// "HRRR 15Z" from the run's unix init time.
-export function runLabel(latestUnix) {
+// Short display name for a payload's `model`: HRRR (also the default), RRFS, NBM.
+export function modelLabel(payloadModel) {
+  const m = String(payloadModel || '').toLowerCase();
+  if (m.includes('rrfs')) return 'RRFS';
+  if (m.includes('nbm')) return 'NBM';
+  return 'HRRR';
+}
+
+// "HRRR 15Z" from the run's unix init time ("RRFS 12Z", "NBM 16Z" for those payloads).
+export function runLabel(latestUnix, payloadModel) {
   const h = new Date(latestUnix * 1000).getUTCHours();
-  return `HRRR ${String(h).padStart(2, '0')}Z`;
+  return `${modelLabel(payloadModel)} ${String(h).padStart(2, '0')}Z`;
 }
 
 // --- Wire payload → view model (IMPLEMENTATION_PLAN §0) -------------------
@@ -138,7 +146,7 @@ export function toForecast(payload, { isDefault = true } = {}) {
   return {
     location,
     model: payload.model,
-    run: runLabel(payload.run.latest),
+    run: runLabel(payload.run.latest, payload.model),
     runAt: new Date(payload.run.latest * 1000),
     fetched: new Date(payload.fetched * 1000),
     start,
@@ -205,7 +213,7 @@ export function toExtended(ext, start) {
 // The payload's `sun` covers the HRRR days only; the 7-day chart needs a
 // marker every day, so missing days are computed here with the same NOAA
 // algorithm the Worker uses (lib/sun.js). Payload days always win.
-function fillSunDays(paySun, loc, start, end) {
+export function fillSunDays(paySun, loc, start, end) {
   if (!Number.isFinite(loc.lat) || !Number.isFinite(loc.lon) || !loc.tz) return paySun;
   let computed;
   try {
@@ -761,10 +769,16 @@ const textHalfWidth = (text, font) => text.length * font * 0.3;
 // Layout model for one chart. nowIdx is fractional hours since start (null
 // hides the now marker). Returns only numbers and labels; the page turns it
 // into SVG and the tests compare it with the reference SVGs.
-export function chartLayout(forecast, style, { nowIdx = null, range = '48h' } = {}) {
+//
+// The comparison page stacks charts on one axis: `total` fixes the plotted
+// hours (≥ the forecast's own; the plot stays empty after its edge, ticks and
+// day names carry on) and `yMax` fixes the knot scale. Both hourly, 48 h style.
+export function chartLayout(forecast, style, { nowIdx = null, range = '48h', total: fixedTotal = null, yMax: fixedYMax = null } = {}) {
   const { W, H, top, bot, font, arrowSize } = style;
   const tz = forecast.location.tz;
-  const span = rangeSpan(forecast, range);
+  const span = fixedTotal != null
+    ? { range: '48h', total: Math.max(fixedTotal, forecast.hours.length), end: hourAt(forecast, Math.max(fixedTotal, forecast.hours.length)), nbm: false }
+    : rangeSpan(forecast, range);
   const seven = span.range === '7d';
   const total = span.total;
   const mode = seven ? slotMode(W, total) : 'hourly';
@@ -774,7 +788,7 @@ export function chartLayout(forecast, style, { nowIdx = null, range = '48h' } = 
   const plotH = H - top - bot;
   const plotBottom = top + plotH;
   const slot = W / total; // width of one hour
-  const yMax = yDomainMax(slots);
+  const yMax = fixedYMax ?? yDomainMax(slots);
   const X = (t) => t * slot;
   const Y = (v) => top + plotH - (v / yMax) * plotH;
   const barW = (w) => Math.max(3, Math.round(w * slot * 0.72 * 100) / 100);
@@ -819,7 +833,7 @@ export function chartLayout(forecast, style, { nowIdx = null, range = '48h' } = 
   const days = [];
   const nowAtStart = nowIdx != null && nowIdx >= 0 && nowIdx < 1;
   if (!seven) {
-    for (let i = 0; i < hrrrN; i++) {
+    for (let i = 0; i < total; i++) {
       const t = hourAt(forecast, i);
       const hod = localHour(t, tz);
       const cx = X(i) + slot / 2;
@@ -838,7 +852,8 @@ export function chartLayout(forecast, style, { nowIdx = null, range = '48h' } = 
           labelY: top - 22,
           anchor: 'start',
           divider: i > 0 ? { x: X(i), y1: top - 18, y2: plotBottom } : null,
-          hidden: i === 0 && nowAtStart,
+          // A stacked (fixed-span) chart can reach a midnight near its right edge; drop a name that won't fit.
+          hidden: (i === 0 && nowAtStart) || (fixedTotal != null && X(i) + 5 + textHalfWidth(shortDay(t, tz), font) * 2 > W),
         });
       }
     }
@@ -874,7 +889,8 @@ export function chartLayout(forecast, style, { nowIdx = null, range = '48h' } = 
     now = { x, y1: top - 6, y2: plotBottom, labelX: x + 4, labelY: top - 8, text: 'now' };
   }
 
-  const ex = X(total);
+  // The edge is where this forecast ends: the plot's right edge unless `total` padded it.
+  const ex = seven ? X(total) : X(hrrrN);
   let edgeText = horizonLabel(forecast);
   if (seven) edgeText = span.nbm ? endLabel(forecast, '7d') : `${horizonLabel(forecast)} · NBM unavailable`;
   const edge = { x: ex, y1: top - 6, y2: plotBottom, labelX: ex - 4, labelY: top - 8, text: edgeText };

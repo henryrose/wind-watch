@@ -50,7 +50,7 @@ cd server && pnpm install && pnpm test && pnpm typecheck
 pnpm dev --test-scheduled --port 8787                        # local Worker (no `--` before the flag)
 curl -s "http://localhost:8787/__scheduled?cron=*/10+*+*+*+*" # bake into local KV (hits Open-Meteo once)
 curl -i localhost:8787/v1/wind                                # 200 + ETag; repeat with If-None-Match → 304
-pnpm deploy | pnpm tail | pnpm kv:get default:etag            # deploy Mac only (see server/README.md)
+pnpm deploy | pnpm tail | pnpm kv:get default:body            # deploy Mac only (see server/README.md)
 
 # Swift package (pure logic + shared SwiftUI; tests run on macOS)
 cd apple/WindCore && swift test
@@ -85,7 +85,7 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 
 - `server/` — Worker: `src/transform.ts` (Open-Meteo → payload), `nbm.ts` (NBM window, 3-h blocks, fallback), `sun.ts`, `summary.ts`, `index.ts` (fetch + scheduled), tests in `test/`.
 - `apple/WindCore/` — Swift package: `Payload`, `Forecast`, `Beaufort`, `Compass`, `Trust`, `Twilight`, `TimelineBuilder`, `WindClient`, `AppGroupStore`, `ForecastSession`, `SavedLocation` (location list, name rules, geocoder order, migration), `HRRRCoverage`, and `UI/` (tokens, glyphs, `ChartStyle`, `ChartGeometry`, `ChartModel`, `WindChart`, `MiniStrip`, `TrustLineView`). `Tests/…/ChartReferenceTests` checks the geometry against the reference SVGs.
-- `apple/WindWatch/` iOS app · `apple/WindWatchWatch/` watchOS app · `apple/WindWatchComplications/` widget extension · `apple/Shared/` views compiled into more than one target.
+- `apple/WindWatch/` iOS app · `apple/WindWatchWatch/` watchOS app · `apple/WindWatchComplications/` widget extension · `apple/Shared/` views compiled into more than one target (`LocationSync`, `CurrentLocation` = the GPS provider for the "Current Location" row).
 - `apple/Config/Shared.xcconfig` (tracked) + `Local.xcconfig` (untracked: team id, bundle prefix).
 - `web/` — `index.html`, `app.js`, `lib/derive.js` (pure derivations), `config.js` (API base). Sail Replays: `lib/sailcard.js` (card + replay maths), `lib/replay.js`, `lib/pages.js`, `replays/`, `r/<id>/`, `sails/` (data, stills, MP4s), `tools/`.
 - `apple/WindCore/Sources/WindCore/Sails/` + `UI/SailCard.swift` — Sail Replays card (Canvas, `time` param) and MP4 exporter.

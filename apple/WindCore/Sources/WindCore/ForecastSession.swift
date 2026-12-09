@@ -134,7 +134,8 @@ public final class ForecastSession {
 
     /// The selected location's name, verbatim from the device list (the server sends an empty
     /// name for custom points, and a rename of the default must win over the payload's).
-    public var locationName: String { preferences.selected.name }
+    /// For "Current Location" it is the place the fix was geocoded to, once there is one.
+    public var locationName: String { preferences.selectedName }
 
     public var canReachNetwork: Bool { client != nil && !isFixture }
 
@@ -154,15 +155,25 @@ public final class ForecastSession {
     @discardableResult
     public func refreshIfNeeded(force: Bool = false) async -> Bool {
         tick()
-        guard let client, !isFixture, !isUpdating else { return false }
+        guard let client, !isFixture, !isUpdating, !preferences.awaitingFix else { return false }
         guard force || RefreshPolicy.shouldFetch(cached: cached, now: now, minInterval: Self.foregroundMinInterval) else { return false }
         isUpdating = true
         let before = cached?.meta.savedAt
-        let result = await WindCore.refresh(client: client, store: store, location: preferences.activeCustom, now: .now)
+        let result = await WindCore.refresh(client: client, store: store, location: preferences.activeCustom,
+                                            model: preferences.model, now: .now)
         isUpdating = false
         setCached(result)
         tick()
         return result != nil && result?.meta.savedAt != before
+    }
+
+    // MARK: - Model
+
+    /// Switches every surface to `model`; the cache is dropped and the new model fetched.
+    public func setModel(_ model: ForecastModel) {
+        var next = preferences
+        guard next.setModel(model) else { return }
+        commit(next)
     }
 
     // MARK: - Location
@@ -178,6 +189,31 @@ public final class ForecastSession {
         var next = preferences
         guard next.select(id) else { return }
         commit(next)
+    }
+
+    /// Adds the "Current Location" row (or finds it) and selects it; false when the list is full.
+    /// The forecast follows once the app's location provider hands over a fix (`updateCurrentFix`).
+    @discardableResult
+    public func addCurrentLocation() -> Bool {
+        var next = preferences
+        guard next.addCurrentLocation() else { return false }
+        if next != preferences { commit(next) }
+        return true
+    }
+
+    /// A new GPS fix from this device. Stored only when it moved far enough to matter
+    /// (`Preferences.setCurrentFix`); when "Current Location" is selected the forecast is refetched
+    /// for the new point, keeping the previous one on screen until it arrives. Not sent to the watch.
+    @discardableResult
+    public func updateCurrentFix(_ fix: CurrentFix) -> Bool {
+        var next = preferences
+        guard next.setCurrentFix(fix) else { return false }
+        let targetChanged = next.fetchTarget != preferences.fetchTarget
+        preferences = next
+        LocationSettings.save(preferences, to: defaults)
+        setCached(cached)
+        if targetChanged, !isFixture { Task { await refreshIfNeeded(force: true) } }
+        return true
     }
 
     /// Adds and selects a location with no network check (fixture mode, debug switches).
@@ -236,7 +272,7 @@ public final class ForecastSession {
             return .saved
         }
         isUpdating = true
-        let result = await client.fetch(ifNoneMatch: nil, location: location.customLocation)
+        let result = await client.fetch(ifNoneMatch: nil, location: location.customLocation, model: preferences.model)
         isUpdating = false
         switch result {
         case .failed(let error) where error as? WindClientError == .outsideCoverage:
@@ -250,14 +286,14 @@ public final class ForecastSession {
     }
 
     /// Re-reads the list from the group defaults after an external write (the watch's `WCSession`
-    /// handler, D5). Returns true when the *fetched* location changed; only then is the cache
-    /// dropped (a different point is a different payload). Fixture mode keeps its data and just
+    /// handler, D5). Returns true when the *fetched* location or model changed; only then is the
+    /// cache dropped (a different point or model is a different payload). Fixture mode keeps its data and just
     /// rebuilds `forecast` with the new `isDefault` flag.
     @discardableResult
     public func reloadPreferences() -> Bool {
         let fresh = LocationSettings.load(from: defaults)
         guard fresh != preferences else { return false }
-        let activeChanged = fresh.activeCustom != preferences.activeCustom
+        let activeChanged = fresh.fetchTarget != preferences.fetchTarget
         preferences = fresh
         if isFixture || !activeChanged {
             setCached(cached)
@@ -268,10 +304,10 @@ public final class ForecastSession {
         return activeChanged
     }
 
-    /// Stores `next`, tells the watch, and swaps the forecast only when the fetched point changed.
+    /// Stores `next`, tells the watch, and swaps the forecast only when the fetched point or model changed.
     /// `prefetched` is the new location's payload when the caller already has it (`tryAddLocation`).
     private func commit(_ next: LocationSettings.Preferences, prefetched: (data: Data, etag: String?)? = nil) {
-        let activeChanged = next.activeCustom != preferences.activeCustom
+        let activeChanged = next.fetchTarget != preferences.fetchTarget
         preferences = next
         LocationSettings.save(preferences, to: defaults)
         if isFixture || !activeChanged {

@@ -119,7 +119,7 @@ struct MainView: View {
                 .font(Tokens.summaryFont(watch: false))
                 .foregroundStyle(Tokens.inkBody(scheme))
         case .pastHorizon:
-            Text("The last HRRR run has ended. Open the app with a connection to fetch the next one.")
+            Text("The last \(model.forecast?.modelLabel ?? model.preferences.model.label) run has ended. Open the app with a connection to fetch the next one.")
                 .font(Tokens.summaryFont(watch: false))
                 .foregroundStyle(Tokens.inkBody(scheme))
         default:

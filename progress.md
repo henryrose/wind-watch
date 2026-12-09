@@ -193,11 +193,12 @@ Handoff §6 acceptance:
 | `≈` counts on the list and no tacks/gybes tiles without maneuver data | pass |
 
 Deviations / open:
-- The handoff describes production (`Find people to sail with` link, a Text to Sail card, `compare.html`) that is not
-  in this repo. The nav was added after the lockup and the Text to Sail card was added from the handoff copy;
-  `Compare models` is left out of the footers (no page here). `/text2sail/` is linked as given.
-- Absolute share/OG URLs use `https://wind.watch` (`SITE` in `web/lib/pages.js`) per the handoff, while the forecast page
-  still says `windwatch.wilder-roses.com`; change `SITE` if the replays deploy elsewhere.
+- After merging main (production: `/text2sail/`, `/compare`, Text to Sail promotion): the nav replaces the header's
+  "Find people to sail with" pill, the home page keeps main's Text to Sail card, and the footer reads
+  Compare models · Sail Replays · Text to Sail · Privacy · Contact. `web/deploy.sh` now ships the replay pages and
+  `sails/` (not `sails/manifest.json` or `tools/`). `/compare` keeps its own "← Forecast" link (the handoff puts the nav
+  on `/`, `/replays` and `/r/<id>`).
+- Absolute share/OG URLs use `https://wind.watch` (`SITE` in `web/lib/pages.js`), the canonical host since main moved the site there.
 - "Open in app →" goes to the App Store page (no universal links yet, as for app awareness §3).
 - The list's 30-day window shows only 5 Dec today; the other six are behind `Earlier sails`.
 - Provenance says "recorded on Apple Watch with Wind Watch" for every sail; the GPX ones were recorded with Open GPX Tracker.
@@ -285,6 +286,23 @@ Deviations / open:
 |---|---|---|---|
 | 2026-10-25 | R5f | TestFlight upload of 1.0 (8) | export-upload refused: Xcode account session for team 76DTB9437K expired; needs Henry to sign in under Xcode → Settings → Accounts |
 
+## Domain move to wind.watch (2026-10-30)
+
+The web page moves from `windwatch.wilder-roses.com` to **https://wind.watch** (same Pages project
+`wind-watch-web`). `web/_worker.js` 301s `www.wind.watch` and the old host to `https://wind.watch`, path and
+query kept, so the old QR, `/ios` and the 1.0 app's privacy link keep working. Footer card text, QR
+(`https://wind.watch/ios`, regenerated with segno, same settings) and the Smart Banner fallback point at the new
+domain; the About screen's privacy link changes in the next app build. `web/deploy.sh` replaces the hand-built
+dist dir. Contact email stays `windwatch@wilder-roses.com`; the API stays on `workers.dev`.
+
+| # | Step | State |
+|---|---|---|
+| W1 | Add `wind.watch` zone to Cloudflare (Free), switch the registrar's nameservers | done 2026-11-06 |
+| W2 | Pages `wind-watch-web` → Custom domains: add `wind.watch` and `www.wind.watch`; keep `windwatch.wilder-roses.com` | done 2026-11-06 (apex + www CNAMEs to `wind-watch-web.pages.dev`, proxied, added by hand) |
+| W3 | `web/deploy.sh`; check `curl -I https://www.wind.watch/ios` and `https://windwatch.wilder-roses.com/privacy.html` → 301 to wind.watch | done 2026-11-06 |
+| W4 | App Store Connect: support URL `https://wind.watch`, privacy policy URL `https://wind.watch/privacy.html` | todo (dashboard) |
+| W5 | Build 1.0.2 (12): About screen privacy link → `https://wind.watch/privacy.html`; uploaded 2026-11-06 (1.0.1 was approved and closed, so a new marketing version) | done; attach to a 1.0.2 App Store version |
+
 ## Screenshots index
 
 - `docs/screenshots/web-<state>-<scheme>-1180.png` for fresh, stale, old, offline, horizon, firstrun × dark, light; `web-fresh-dark-375.png` (true 375 px via iframe). Captured 2026-10-21 from E1.
@@ -300,3 +318,39 @@ Deviations / open:
 - `docs/appstore/iphone-69-*.png` (1320 × 2868) and `docs/appstore/watch-46-*.png` (416 × 496): App Store screenshot sets from the simulators with fixture data, no alpha. From H3, 2026-10-23.
 - `docs/screenshots/web-replay-share-desktop.png`, `web-replays-list-desktop.png` (after Earlier sails), `web-replays-phone.png` (share + list at 390 px via iframes), `web-home-nav.png`: Sail Replays, 2026-12-09.
 - `docs/screenshots/web-live-1180.png` (live against local Worker, HRRR 17Z, 42 h) and `web-offline-cached-1180.png` (Worker killed, cached data with amber offline line). From E2.
+
+## RRFS option (2026-11-11)
+
+HRRR | RRFS switch on the iPhone (About → Forecast model) and the watch (Settings → Model); DESIGN §4.2b.
+
+| # | Step | State |
+|---|---|---|
+| R1 | Worker: `?model=rrfs`, cron bakes both models, `bad_model` 400; RRFS fixtures; 133 server tests + typecheck | done; verified against live Open-Meteo with `pnpm dev` (RRFS 76 h + 30 NBM blocks) |
+| R2 | WindCore `ForecastModel`, `Preferences.model` (synced), `FetchTarget`, model-aware labels; 177 Swift tests | done |
+| R3 | iPhone About card + watch Settings plates; watch reloads complications when its cache changes | done; simulator screenshots checked |
+| R4 | `pnpm deploy` the Worker | done 2026-11-11 (version 3c8d21e2); live: default HRRR unchanged, `?model=bogus` → 400, custom `?model=rrfs` → 76 h RRFS |
+| R5 | Build 1.1 (13): archive + upload | uploaded 2026-11-11 (after an Xcode re-sign-in); the default-location RRFS bake was confirmed live. Henry: create version 1.1 in ASC, attach build 13, submit |
+
+## Model comparison page (2026-11-12)
+
+`/compare` on the web: HRRR, RRFS and NBM hourly stacked on one clock and one knot scale, linked hover, spread.
+DESIGN §4.2b (`?model=nbm`), web/README.md.
+
+| # | Step | State |
+|---|---|---|
+| C1 | Worker: `?model=nbm` (90 h hourly, no NBM tail), cron bakes it under `nbm:*` from the shared NBM meta; NBM hourly fixture; 130 server tests + typecheck | done; `pnpm dev` bake of all three against live Open-Meteo (HRRR 44 h, RRFS 80 h, NBM 90 h, same 17Z start) saved as `fixtures/compare/` |
+| C2 | Web: `compare.html`, `compare-page.js`, `lib/compare.js`, chart SVG moved to `lib/chart-svg.js` (id prefix per chart); `chartLayout` `total`/`yMax` options; model-aware run label; footer link; deploy.sh ships the page + fixtures; 68 web tests | done; desktop, phone (375) light/dark screenshots and live mode against the local Worker checked; main page unchanged |
+| C3 | Deploy: Worker (`cd server && pnpm deploy`) first, then web (`web/deploy.sh`) | done | Worker 1c1ee91d, Pages 96a3d782 (2026-11-12) |
+
+
+## Current Location (2026-12-04)
+
+"Current Location" row on iPhone and watch; DESIGN §7.
+
+| # | Step | State |
+|---|---|---|
+| L1 | WindCore: `CurrentFix`, `Preferences.currentFix` (device-only, stripped from sync), `addCurrentLocation`, `awaitingFix`, `selectedName`; `ForecastSession.addCurrentLocation` / `updateCurrentFix`; widget skips fetch while awaiting a fix; 187 Swift tests | done |
+| L2 | `Shared/CurrentLocation.swift` (`CurrentLocationProvider`), `NSLocationWhenInUseUsageDescription` on both apps; iPhone Locations button + row status + Settings link, Welcome "Where I am", header arrow; watch Settings plate | done; iOS + watch simulator builds pass |
+| L3 | Simulator check with a simulated location (iPhone + watch), screenshots | done 2026-12-08: iPhone (fix 48.117, −122.760) permission prompt → fix → header "Port Townsend" with arrow, refetched; watch (own fix 47.610, −122.342, Seattle) prompt → fix → Now "Pike Place Market", refetched. `d8-iphone-{location,main}-current.png`, `d8-watch-{settings,now}-current.png`. Polish: watch plate truncates "Current Locati…" beside the arrow; iPhone header arrow is heavy at 22 pt. Seen in passing, not from this change: watch Now hero speed rendered as "● ● ●" (truncated) beside G 29 |
+| L4 | `web/privacy.html` Current Location paragraph (deploy with `web/deploy.sh`); App Privacy answers already list coarse location | written, not deployed |
+| L5 | Build 1.2 (14): archive + upload | uploaded 2026-12-08 ("Upload succeeded"). Henry: once processed in ASC, add to internal testers; external testers need version 1.2's Beta App Review. Deploy `web/privacy.html` (L4) before external testing |

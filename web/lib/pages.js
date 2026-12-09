@@ -6,7 +6,7 @@ import { icon, day, clock, compass } from './sailcard.js';
 
 export const APP_STORE = 'https://apps.apple.com/us/app/wind-watch-sailing/id6825620891';
 export const SITE = 'https://wind.watch';
-export const T2S = { sms: 'sms:+18773606751?&body=SAIL', label: 'Text SAIL to (877) 360-6751', how: '/text2sail/' };
+export const T2S = { sms: 'sms:+18773606751?&body=SAIL', label: 'Text SAIL to (877) 360-6751', how: 'text2sail/' }; // relative to the site root: prefix with `root`
 export const BAY = [48.11, -122.77]; // Port Townsend filter centre
 export const LOCAL_KM = 25;
 
@@ -16,22 +16,22 @@ export function topbar(active, root) {
   const nav = (label, href, key) => `<a href="${href}"${active === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<div class="topbar">
   <div class="topbar-left"><a class="lockup" href="${root}" aria-label="Wind Watch forecast">${icon(28, 'top')}<span class="wordmark">Wind<span> Watch</span></span></a>
-    <nav class="nav" aria-label="Wind Watch">${nav('Forecast', root, 'forecast')}${nav('Sail Replays', root + 'replays/', 'replays')}${nav('Text to Sail', T2S.how, 't2s')}</nav></div>
+    <nav class="nav" aria-label="Wind Watch">${nav('Forecast', root, 'forecast')}${nav('Sail Replays', root + 'replays/', 'replays')}${nav('Text to Sail', root + T2S.how, 't2s')}</nav></div>
   <span class="topbar-right"><span class="strap">HRRR wind · Port Townsend Bay, WA</span><a class="app-link" href="${APP_STORE}">iPhone &amp; Watch app →</a></span>
 </div>`;
 }
 
-export function t2sCard(local = true) {
+export function t2sCard(local = true, root = '') {
   return `<section class="t2s" aria-label="Text to Sail">
   <div class="t2s-title">${local ? 'Sail with the Port Townsend fleet' : 'Text to Sail'}</div>
   <div class="t2s-body">A text-message list for Port Townsend small-boat sailors. When someone's heading out, you get one short text with the time, place, wind and tide, and reply to join. Free.</div>
-  <div class="t2s-actions"><a class="btn primary" href="${T2S.sms}">${T2S.label}</a><a href="${T2S.how}">How it works →</a></div>
+  <div class="t2s-actions"><a class="btn primary" href="${T2S.sms}">${T2S.label}</a><a href="${root}${T2S.how}">How it works →</a></div>
 </section>`;
 }
 
 export function footer(root) {
   return `<footer class="footer"><span>Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> · HRRR 3 km</span>
-  <span class="footer-links"><a href="${root}replays/">Sail Replays</a><a href="${T2S.how}">Text to Sail</a><a href="${root}privacy.html">Privacy</a></span></footer>`;
+  <span class="footer-links"><a href="${root}compare.html">Compare models</a><a href="${root}replays/">Sail Replays</a><a href="${root}${T2S.how}">Text to Sail</a><a href="${root}privacy.html">Privacy</a></span></footer>`;
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;

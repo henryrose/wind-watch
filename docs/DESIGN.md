@@ -191,6 +191,30 @@ Rules:
   the previous bake's `extended` is kept if it still starts at the new `from`, otherwise `extended` is null.
 - Size: ~2.5 KB raw, ~1 KB gzipped.
 
+#### 4.2b RRFS as an alternative short-range model, 11 Nov 2026
+
+`?model=hrrr|rrfs|nbm` (absent = `hrrr`; anything else → 400 `bad_model`; `nbm` below) picks the model behind `kn` … `precip`.
+Works with the default location (KV) and with `?lat&lon` (Cache API, keyed with the model). The payload shape is
+unchanged; `model` is `ncep_rrfs_conus` and `run.extended` is always null (RRFS runs every 6 h, ~84 h each, so
+Open-Meteo splices nothing). Checked against the live API 2026-11-11: same sea cell as HRRR, all six series,
+76 non-null hours from 21Z on the 12Z run, which became available ~7 h after its init. `extended` (NBM) starts at the
+RRFS horizon exactly as at the HRRR one.
+
+- **Cron:** the default location is baked for both models in one invocation, NBM meta fetched once. HRRR keeps its
+  `default:body` KV key; RRFS uses `rrfs:body`, NBM hourly `nbm:body`, each with `{etag, meta, nbmMeta}` as KV
+  metadata, so one write per changed bake. The bakes are independent: one failing never touches the other's key.
+- **Clients:** the model is a device setting stored with the location list (`Preferences.model`, absent = HRRR) and
+  synced to the watch in the same application context. HRRR requests carry no `model` query, so their URLs, ETags
+  and caches are unchanged. Switching model drops the cache like switching location. Labels that named HRRR
+  (run label, horizon label, 7 d seam and subtitle) use the payload's model.
+
+**`?model=nbm` (12 Nov 2026), for the web comparison page (`/compare`).** NBM hourly over `forecast_hours=90`
+(checked against the live API: 90 non-null hours of all six series from the current hour; NBM is native hourly to
+~36 h and 3-hourly after, which Open-Meteo interpolates). Same payload shape: `model` = `ncep_nbm_conus`,
+`run.extended` null, `extended` always null (no NBM tail on NBM). The cron bakes it under `nbm:body|etag|meta` from
+the NBM meta it already fetched for the tails, so it costs no extra meta request; no NBM meta → the NBM bake is
+skipped that cron. The apps never request it.
+
 ### 4.3 What is computed where
 
 | Computed on the Worker | Computed on device |
@@ -223,11 +247,12 @@ Errors (JSON body `{"error": "<code>"}`):
 |---|---|
 | 503 `no_data` | KV empty, only possible before the first cron bake |
 | 400 `bad_location` | lat/lon missing, non-numeric, or out of range |
+| 400 `bad_model` | `model` other than `hrrr` / `rrfs` / `nbm` (§4.2b) |
 | 502 `upstream` | custom-location path and Open-Meteo failed with no cached copy |
 
 ### 4.5 Cron
 
-`*/10 * * * *`. Steps: fetch `meta.json` (not rate-limited) → if `last_run_availability_time` unchanged, exit → fetch forecast with `cell_selection=sea&timezone=GMT&timeformat=unixtime&forecast_hours=50` → transform → write `KV["default"] = {body, etag, meta_availability}`. KV writes: ≤144/day, typically ~24/day with the skip. Limit is 1,000/day.
+`*/10 * * * *`. Steps: fetch `meta.json` (not rate-limited) → if `last_run_availability_time` unchanged, exit → fetch forecast with `cell_selection=sea&timezone=GMT&timeformat=unixtime&forecast_hours=50` → transform → write `KV["default:body"]` = body with metadata `{etag, meta, nbmMeta}`, one write, skipped when the body equals the stored one apart from `fetched`. KV writes: ~40/day per model (new runs plus NBM-tail updates), ~120/day for the three. Limit is 1,000/day. (Until Nov 2026 body, etag and both metas were separate keys, ~3.5 writes per bake, and the three-model cron hit the limit daily.)
 
 ## 5. Watch refresh and the complication
 
@@ -313,6 +338,8 @@ The only blending I'd consider later is replacing `hours` beyond the HRRR horizo
 
 **On the watch:** Settings shows the same list in the same order, Crown-scrolled; a tap selects. No editing on the watch; the next context from the iPhone wins.
 
+**Current Location (Dec 2026).** A list row with a fixed id (`SavedLocation.currentLocationID`), added from the iPhone Locations screen ("Use Current Location"), the Welcome chooser ("Where I am") or the watch Settings list. It syncs like any row, but its point is each device's own one-shot, ~1 km CoreLocation fix (`Preferences.currentFix`, `apple/Shared/CurrentLocation.swift`), stored with the list in the App Group defaults and stripped from the WatchConnectivity context. Located on foreground and on selection only while the row is selected (when-in-use permission); a new fix replaces the stored one only after a 2 km move, and is refused outside HRRR. Fetched with `?lat&lon` like a custom point; the title is the fix's reverse-geocoded name. The complications fetch the last fix the watch app stored; before the first fix nothing is fetched.
+
 **Worker:** `?lat&lon` → round to 2 decimals (cache key), fetch with `cell_selection=nearest&timezone=auto`, transform with the same function, store in the Cache API for 10 minutes, same response shape with `loc.cell = "nearest"` and `loc.name` empty (the device shows its own stored name). No KV, no cron for custom locations.
 
 **Default path untouched:** no query string → KV read. The custom path is a separate `if` at the top of the handler.
@@ -360,7 +387,7 @@ Targets: iOS app, watchOS app, watchOS widget extension, plus the `WindCore` pac
 |---|---|---|---|
 | Apple Developer Program | $8.25 | $99 | Required for TestFlight and App Groups on device. Held by the deploy account. |
 | Cloudflare Workers, Free plan | $0 | $0 | 100,000 req/day, 10 ms CPU/req, 5 cron triggers. We use ~30 req/day and 1 cron. |
-| Workers KV, Free | $0 | $0 | 100k reads / 1k writes per day. We use ~30 reads, ≤144 writes. |
+| Workers KV, Free | $0 | $0 | 100k reads / 1k writes per day. One read per default request, ~120 writes/day (three models). |
 | `workers.dev` subdomain | $0 | $0 | No custom domain needed. |
 | Open-Meteo | $0 | $0 | Non-commercial, CC-BY attribution in-app. |
 | **Total excluding Apple** | **$0** | **$0** | |

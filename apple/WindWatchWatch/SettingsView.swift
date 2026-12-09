@@ -5,10 +5,12 @@ import WindCore
 /// in the iPhone's order, Crown-scrolled: one full-width button per location (44 pt min, radius 12,
 /// plates 14 % / 8 % white, padding 0 10) with a two-line label (name Semibold 14 · coordinates
 /// Regular 10 secondary), a filled blue check on the selected row and an empty ring on the others.
-/// Tapping selects; editing stays on the iPhone. Then the brand footer (HANDOFF §10a): round mark +
+/// Tapping selects; editing stays on the iPhone. Then `Model`: the same plates for HRRR and RRFS
+/// (the iPhone's choice arrives with the location list; a tap here switches locally). Then the brand footer (HANDOFF §10a): round mark +
 /// `Wind Watch 1.0` Rounded Bold 11 over `Weather data by Open-Meteo.com` Regular 10 secondary.
 struct SettingsView: View {
     @Environment(ForecastSession.self) private var session
+    @Environment(CurrentLocationProvider.self) private var locator
 
     private var shortVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -30,10 +32,37 @@ struct SettingsView: View {
             VStack(spacing: 5) {
                 ForEach(session.preferences.locations) { location in
                     let selected = location.id == session.preferences.selectedID
-                    plate(name: location.name, sub: location.coordinateText, selected: selected, enabled: true) {
+                    plate(name: location.name, sub: subtitle(location), selected: selected, enabled: true,
+                          glyph: location.isCurrentLocation) {
                         session.select(location.id)
+                        if location.isCurrentLocation { locator.refresh(force: true) }
                     }
                     .accessibilityLabel(location.name)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+                // The phone's list has no "Current Location": offer it here (the phone's next
+                // edit sends its own list, which wins).
+                if !session.preferences.hasCurrentLocation {
+                    plate(name: SavedLocation.currentLocationName, sub: "Use this watch\u{2019}s location",
+                          selected: false, enabled: !session.preferences.isFull, glyph: true) {
+                        session.addCurrentLocation()
+                        locator.refresh(force: true)
+                    }
+                    .accessibilityLabel("Use current location")
+                }
+            }
+            Text("Model")
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundStyle(Tokens.inkPrimary(.dark))
+                .padding(.horizontal, 4)
+                .padding(.top, 6)
+            VStack(spacing: 5) {
+                ForEach(ForecastModel.allCases, id: \.self) { option in
+                    let selected = option == session.preferences.model
+                    plate(name: option.label, sub: option.detail, selected: selected, enabled: true) {
+                        session.setModel(option)
+                    }
+                    .accessibilityLabel(option == .hrrr ? "H R R R" : "R R F S")
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
@@ -57,11 +86,24 @@ struct SettingsView: View {
         .padding(.bottom, 12)
     }
 
-    private func plate(name: String, sub: String, selected: Bool, enabled: Bool, action: @escaping () -> Void) -> some View {
+    /// Coordinates; for "Current Location" the watch's fix or what it is waiting for.
+    private func subtitle(_ location: SavedLocation) -> String {
+        guard location.isCurrentLocation else { return location.coordinateText }
+        switch locator.status {
+        case .denied: return "Location access off"
+        case .outsideCoverage: return "Outside HRRR"
+        default: break
+        }
+        if let fix = session.preferences.currentFix { return fix.name ?? fix.coordinateText }
+        return locator.status == .failed ? "Location not found" : "Locating\u{2026}"
+    }
+
+    private func plate(name: String, sub: String, selected: Bool, enabled: Bool, glyph: Bool = false,
+                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(name)
+                    (glyph ? Text("\(Image(systemName: "location.fill")) \(name)") : Text(name))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(enabled ? Tokens.inkPrimary(.dark) : Tokens.inkDisabled(.dark))
                     Text(sub)

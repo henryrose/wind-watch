@@ -114,7 +114,7 @@ public struct Forecast: Sendable, Equatable {
     public var location: Location
     /// Model identifier from the wire payload, e.g. `ncep_hrrr_conus`.
     public var model: String
-    /// Run label, e.g. `HRRR 15Z` (UTC hour of the latest run's init time).
+    /// Run label, e.g. `HRRR 15Z` / `RRFS 12Z` (UTC hour of the latest run's init time).
     public var run: String
     /// Init time of the latest run.
     public var runDate: Date
@@ -170,7 +170,7 @@ public struct Forecast: Sendable, Equatable {
         self.init(
             location: Location(name: payload.loc.name, lat: payload.loc.lat, lon: payload.loc.lon, isDefault: isDefault),
             model: payload.model,
-            run: Forecast.runLabel(latest: payload.run.latestDate),
+            run: Forecast.runLabel(latest: payload.run.latestDate, model: ForecastModel(payloadModel: payload.model).label),
             runDate: payload.run.latestDate,
             fetched: payload.fetchedDate,
             start: payload.startDate,
@@ -219,6 +219,17 @@ public struct Forecast: Sendable, Equatable {
     /// Timestamp of hour index `i` (`start + i × 3600`).
     public func date(ofHour index: Int) -> Date {
         start.addingTimeInterval(TimeInterval(index) * 3600)
+    }
+
+    /// The short-range model this forecast came from (from `model`).
+    public var forecastModel: ForecastModel { ForecastModel(payloadModel: model) }
+
+    /// `HRRR` or `RRFS`, for labels that name the hourly model.
+    public var modelLabel: String { forecastModel.label }
+
+    /// The run label without its model, e.g. `15Z` (complications have room for the hour only).
+    public var runHour: String {
+        run.split(separator: " ").last.map(String.init) ?? run
     }
 
     /// Largest gust over all hours (0 when empty).

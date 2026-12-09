@@ -43,7 +43,8 @@
       <ul>
         <li><strong>Forecast requests.</strong> The iPhone app, watch app, watch complications and website fetch the forecast from the Wind Watch server. Each request includes which part of Wind Watch made it (for example “watch”) and its version number.</li>
         <li><strong>Custom locations.</strong> If you pick your own spot instead of Port Townsend Bay, its coordinates (rounded to about 1 km) are sent to the server to get that forecast. The server keeps the forecast for that point in a short-lived cache (about 10 minutes) and may record the coordinates in an error log if fetching the forecast fails. Your saved spot is stored only on your devices.</li>
-        <li><strong>Place search.</strong> Searching for a place on iPhone uses Apple Maps, under <a href="https://www.apple.com/legal/privacy/" rel="noopener">Apple’s privacy policy</a>. Wind Watch does not use your device’s GPS location.</li>
+        <li><strong>Place search.</strong> Searching for a place on iPhone uses Apple Maps, under <a href="https://www.apple.com/legal/privacy/" rel="noopener">Apple’s privacy policy</a>. </li>
+        <li><strong>Current Location.</strong> Only if you choose Current Location, Wind Watch asks for your iPhone’s or Apple Watch’s location while the app is in use. It is read at about 1 km accuracy and sent to the server the same way as a custom location (rounded to about 1 km) to get the forecast where you are. The last position is stored only on that device, is never shared between your iPhone and watch, and is never sent anywhere else. Turn it off any time in Settings → Privacy &amp; Security → Location Services.</li>
       </ul>
 
       <h2>What is counted</h2>

@@ -7,6 +7,7 @@ import WindCore
 /// `WW_WELCOME=1` forces it (screenshots).
 struct WelcomeView: View {
     @Environment(ForecastSession.self) private var model
+    @Environment(CurrentLocationProvider.self) private var locator
     @Environment(\.colorScheme) private var scheme
     @State private var path: [Step] = []
 
@@ -37,6 +38,17 @@ struct WelcomeView: View {
                     }
                     .accessibilityLabel("Use the default, \(SavedLocation.portTownsendBay.name)")
                     .padding(.top, 8)
+
+                    choice(
+                        title: "Where I am",
+                        detail: "Follows your iPhone\u{2019}s location",
+                        symbol: "location.fill", tint: Color(hex: "#4FA3D8")
+                    ) {
+                        model.addCurrentLocation()
+                        locator.refresh(force: true)
+                        model.completeWelcome()
+                    }
+                    .accessibilityLabel("Use your current location")
 
                     choice(
                         title: "Somewhere else",

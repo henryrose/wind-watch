@@ -82,7 +82,7 @@ export function sharePage(s) {
       <div>${provenance(s)}</div>
       <div><a href="${root}replays/?user=${encodeURIComponent(s.user)}">More replays from ${esc(s.user)} →</a></div>
     </div>
-    ${t2sCard(true)}
+    ${t2sCard(true, root)}
   </main>
   ${footer(root)}
 </div>

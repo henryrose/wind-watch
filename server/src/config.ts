@@ -1,5 +1,6 @@
 // Compile-time constants for the default location (DESIGN §2.1) and KV layout.
 
+import type { ShortModel } from "./openmeteo.js";
 import type { Location } from "./types.js";
 
 /** Default location request coordinates; Open-Meteo snaps them to the sea cell. */
@@ -11,18 +12,34 @@ export const DEFAULT_LOCATION: Location = {
   cell: "sea",
 };
 
-/** KV keys for the default-location bake. */
-export const KV_KEYS = {
-  body: "default:body",
-  etag: "default:etag",
-  /** `last_run_availability_time` of the meta.json the bake was made from, as a decimal string. */
-  meta: "default:meta",
+/**
+ * KV layout: one value per model, so a bake costs one write (KV's free tier allows 1,000 a day).
+ * The value is the payload body; its KV metadata (`StoredMeta`) carries the ETag and the run
+ * availability times the bake was made from. HRRR keeps its original `default:body` key.
+ */
+export const KV_BODY_KEYS = {
+  hrrr: "default:body",
+  rrfs: "rrfs:body",
+  nbm: "nbm:body",
+} as const satisfies Record<ShortModel, string>;
+
+/** KV metadata stored beside a bake's body. */
+export interface StoredMeta {
+  /** `"sha256-<first 16 hex of SHA-256(body)>"` (DESIGN §4.4). */
+  etag: string;
+  /** `last_run_availability_time` of the model meta.json the bake was made from, decimal string. */
+  meta: string;
   /**
-   * NBM `last_run_availability_time` the bake's `extended` was fetched from. Deleted when
-   * an NBM fetch fails, so the next cron retries.
+   * NBM `last_run_availability_time` the bake's `extended` was fetched from, or null when NBM
+   * failed (so the next cron retries) and for the NBM bake itself (no tail).
    */
-  nbmMeta: "default:nbm_meta",
-} as const;
+  nbmMeta: string | null;
+}
+
+/** KV key of a model's default-location bake. */
+export function kvKey(model: ShortModel): string {
+  return KV_BODY_KEYS[model];
+}
 
 /** Custom-location responses are cached under this synthetic origin (DESIGN §7). */
 export const CUSTOM_CACHE_ORIGIN = "https://wind-watch.cache";

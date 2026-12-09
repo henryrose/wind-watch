@@ -33,7 +33,9 @@ struct NowView: View {
 
     private func content(summaryLines: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(session.locationName)
+            (session.preferences.selected.isCurrentLocation
+                ? Text("\(Image(systemName: "location.fill")) \(session.locationName)")
+                : Text(session.locationName))
                 .font(m.locationFont)
                 .foregroundStyle(Tokens.inkSecondary(.dark))
                 .lineLimit(1)

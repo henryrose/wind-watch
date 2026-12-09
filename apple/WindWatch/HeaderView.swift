@@ -17,7 +17,10 @@ struct HeaderView: View {
                 // Brand eyebrow (HANDOFF §10a): portrait only; landscape has its own header.
                 BrandLockup(tile: 17, type: 15, gap: 7, scheme: scheme)
                     .padding(.bottom, 4)
-                Text(model.locationName)
+                // A location arrow marks "Current Location" (the name is the fix's place).
+                (model.preferences.selected.isCurrentLocation
+                    ? Text("\(Image(systemName: "location.fill")) \(model.locationName)")
+                    : Text(model.locationName))
                     .font(.system(size: 22, weight: .bold))
                     .tracking(-0.22)
                     .foregroundStyle(Tokens.inkPrimary(scheme))

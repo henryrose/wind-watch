@@ -39,7 +39,8 @@ final class LocationSync: NSObject, WCSessionDelegate {
 
     /// Watch side: persist, reload, and refetch when the active location changed.
     private func apply(_ prefs: LocationSettings.Preferences) {
-        LocationSettings.save(prefs, to: session.defaults)
+        // The phone's list, with this watch's own GPS fix for "Current Location".
+        LocationSettings.save(prefs.keepingFix(of: session.preferences), to: session.defaults)
         guard session.reloadPreferences() else { return }
         Task {
             if await session.refreshIfNeeded(force: true) {
