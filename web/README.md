@@ -134,16 +134,14 @@ http://localhost:8080/web/?state=horizon
 ## App awareness (`docs/design/web-app-awareness/HANDOFF.md`, 28 Oct)
 
 - **Smart App Banner**: `<meta name="apple-itunes-app" content="app-id=6825620891, app-argument=<page URL>">`. Safari on iOS draws it; nothing else to build.
-- **Header link** `iPhone & Watch app →` beside the tagline; under 600 px it replaces the tagline.
-- **Footer card** between the hourly table and the footer, never dismissed. The complication drawing
-  (`lib/awareness.js` `compMiniHtml`) uses the payload's next 12 hours and desaturates with the chart in
-  Old / horizon. Desktop: icon 48, `wind.watch/ios`, drawing 172×64, QR. Phone: icon 40, full-width
-  drawing (height 76), `Get it on the App Store` pill, no QR.
+- **App card** between the Text to Sail card and the footer, never dismissed: icon, one sentence, QR and store
+  button. One row from 900 px up; QR and button wrap below between 600 and 899; phones get a shorter sentence
+  and a `Get it` button, no QR. The footer carries the page's only other App Store link.
 - **Strip** under the brand row on iOS browsers that are not Safari (Chrome, Firefox, in-app browsers) only.
   ✕ stores `localStorage.appStripDismissed` (ms timestamp) and hides it for 30 days.
 - **QR** is static inline SVG encoding `https://wind.watch/ios` (level M, 2-module quiet zone),
   generated once with `segno`. `_redirects` makes `/ios` a 302 to the App Store page on Cloudflare Pages.
-- **Events** (GA4): `app_link_header`, `app_card_footer`, `app_strip_dismiss`.
+- **Events** (GA4): `app_card`, `app_footer`, `app_strip`, `app_strip_dismiss`.
 
 ## Model comparison page (`/compare`, 12 Nov)
 

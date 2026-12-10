@@ -39,7 +39,7 @@ import {
 } from './lib/derive.js';
 import { KITE, buildChart, esc, r2 } from './lib/chart-svg.js';
 import { CACHE_KEY, parseRecord, recordAfterCheck, serializeRecord } from './lib/cache.js';
-import { APP_STORE_URL, STRIP_KEY, compMiniHtml, isPhoneUA, shouldShowStrip } from './lib/awareness.js';
+import { APP_STORE_URL, STRIP_KEY, isPhoneUA, shouldShowStrip } from './lib/awareness.js';
 
 const CHECK_MS = 10 * MINUTE_MS;
 const STATES = new Set(['fresh', 'stale', 'old', 'offline', 'horizon', 'firstrun', 'updating']);
@@ -464,23 +464,6 @@ function buildHero(forecast, now, range) {
 
 // --- App awareness (docs/design/web-app-awareness/HANDOFF.md) -------------
 
-// The footer card's complication drawing, from the same forecast and clock as
-// the chart. Desktop 172×64; phone fills the card width at 76 high.
-const comp = { forecast: null, now: null, width: 0 };
-function drawComp() {
-  const host = $('comp-host');
-  const compact = window.innerWidth <= COMPACT_MAX;
-  const W = compact ? Math.floor(host.clientWidth) : 172;
-  if (W <= 0) return;
-  comp.width = W;
-  host.innerHTML = compMiniHtml(comp.forecast, comp.now, compact ? { W, H: 76 } : { W: 172, H: 64 });
-}
-function renderComp(forecast, now) {
-  comp.forecast = forecast;
-  comp.now = now;
-  drawComp();
-}
-
 // §4: three events (+ strip dismiss). gtag is absent when blocked; never throw.
 function track(name) {
   try {
@@ -494,14 +477,6 @@ function installAwareness() {
   awarenessInstalled = true;
 
   // [data-event] clicks are reported by the site header's script (lib/pages.js), on every page.
-
-  // Redraw the phone-width drawing when the card width changes.
-  if ('ResizeObserver' in window) {
-    new ResizeObserver(() => {
-      const host = $('comp-host');
-      if (window.innerWidth <= COMPACT_MAX && Math.floor(host.clientWidth) !== comp.width) drawComp();
-    }).observe($('comp-host'));
-  }
 
   // §1.4 strip: iOS non-Safari only, 30 days after a dismissal. Decided once per load.
   let dismissedAt = null;
@@ -591,7 +566,6 @@ function render(ctx, opts) {
     $('unit-ctl').classList.add('hidden');
     $('footer-right').innerHTML = `<span class="trying"><span class="ring" aria-hidden="true"></span>trying…</span>`;
     chartState.layout = null;
-    renderComp(null, now);
     return;
   }
 
@@ -649,7 +623,6 @@ function render(ctx, opts) {
 
   $('attribution').innerHTML = `Wind Watch · weather data by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> · times in ${esc(tzAbbrev(forecast.start, tz))}`;
   $('footer-right').textContent = '';
-  renderComp(forecast, now);
 }
 
 // --- Boot ------------------------------------------------------------------
