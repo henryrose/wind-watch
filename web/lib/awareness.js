@@ -8,6 +8,10 @@ export const STRIP_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 
 // --- Platform -------------------------------------------------------------
 
+// Phones, the devices an sms: link works on. Not iPads, and not Android tablets (no "Mobile" in theirs).
+export const PHONE_UA = /iPhone|iPod|Android.*Mobile/;
+export const isPhoneUA = (ua) => PHONE_UA.test(ua);
+
 // iPhone / iPod / iPad, including iPadOS which reports itself as a Mac.
 export function isIOS(ua, maxTouchPoints = 0) {
   if (/iPhone|iPod|iPad/.test(ua)) return true;

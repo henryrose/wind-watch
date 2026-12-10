@@ -39,7 +39,7 @@ import {
 } from './lib/derive.js';
 import { KITE, buildChart, esc, r2 } from './lib/chart-svg.js';
 import { CACHE_KEY, parseRecord, recordAfterCheck, serializeRecord } from './lib/cache.js';
-import { APP_STORE_URL, STRIP_KEY, compMiniHtml, shouldShowStrip } from './lib/awareness.js';
+import { APP_STORE_URL, STRIP_KEY, compMiniHtml, isPhoneUA, shouldShowStrip } from './lib/awareness.js';
 
 const CHECK_MS = 10 * MINUTE_MS;
 const STATES = new Set(['fresh', 'stale', 'old', 'offline', 'horizon', 'firstrun', 'updating']);
@@ -529,8 +529,8 @@ function installAwareness() {
 const STRIP_HTML = `<div class="app-strip" id="app-strip" role="region" aria-label="Also on iPhone and Apple Watch">
   <div class="app-strip-inner">
     <svg class="app-strip-icon" width="28" height="28" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" fill="#0B0E12"/><g transform="translate(116.8,102.2) rotate(103)"><line x1="-16" x2="-16" y1="62" y2="86" stroke="#4FA3D8" stroke-width="18" stroke-linecap="round"/><line x1="16" x2="16" y1="62" y2="92" stroke="#8DD44A" stroke-width="18" stroke-linecap="round"/><path d="M0,-50 L37.5,50 L0,20.0 L-37.5,50 Z" fill="#FFFFFF"/></g></svg>
-    <span class="app-strip-text">Also on iPhone and Apple Watch <span class="app-strip-sub">— Get the detailed forecast on your wrist.</span></span>
-    <a class="app-strip-get" href="${APP_STORE_URL}" data-event="app_strip">Get it on the App Store</a>
+    <span class="app-strip-text">Also on iPhone and Apple Watch <span class="app-strip-sub">— the 12-hour strip as a complication.</span></span>
+    <a class="app-strip-get" href="${APP_STORE_URL}" data-event="app_strip">Get it</a>
     <button type="button" class="app-strip-close" id="app-strip-close" aria-label="Dismiss for 30 days"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3 L11 11 M11 3 L3 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   </div>
 </div>`;
@@ -774,6 +774,8 @@ async function bootLive(opts, base) {
 function main() {
   const opts = readOptions();
   loadPrefs(opts);
+  // The Text to Sail card texts straight from a phone; elsewhere sms: dead-ends, so it opens the page.
+  if (!isPhoneUA(navigator.userAgent)) $('t2s-btn').href = 'text2sail/';
   installAwareness();
   installRunHint();
   // ?fixture=1 forces fixture mode (the reference payload) whatever config.js says.
