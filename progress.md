@@ -37,7 +37,7 @@ _Workstream `W` rows are capability-loop slices (see `docs/capabilities/`). Stat
 | F1 | handoff | docs/HANDOFF-OTHER-MACHINE.md checklist | B5, D5, E2 | done | orchestrator review |  docs/HANDOFF-OTHER-MACHINE.md |
 | F2 | handoff | CLAUDE.md complete, README.md | F1 | done | orchestrator review |  CLAUDE.md commands + layout, README.md |
 | W-web-followup-1 | W capability | web-followup 1/2: header links to Text to Sail, card disclosure line, phone gate `Android.*Mobile`, strip copy, obfuscated contact on /text2sail/ | — | merged 2026-12-09 | `cd web && node --test`; screenshots home 1280/390, /text2sail/ 390; handoff acceptance 1, 6, 4 | brief: `docs/capabilities/web-followup.md` §6 slice 1; design `docs/design/web-followup/HANDOFF.md`; branch `cap/web-followup/1`; PR #7; notes under WF8 and dossier §6 |
-| W-web-followup-2 | W capability | web-followup 2/2: one-row app card (desktop + phone), remove `compMiniHtml`/`next12` and their tests | W-web-followup-1 merged | pr-open https://github.com/henryrose/wind-watch/pull/8 | `cd web && node --test`; screenshots home 1280/900/899/390; handoff acceptance 8 | brief: dossier §6 slice 2; branch `cap/web-followup/2`; notes under WF9 |
+| W-web-followup-2 | W capability | web-followup 2/2: one-row app card (desktop + phone), remove `compMiniHtml`/`next12` and their tests | W-web-followup-1 merged | merged 2026-12-09 | `cd web && node --test`; screenshots home 1280/900/899/390; handoff acceptance 8 | brief: dossier §6 slice 2; branch `cap/web-followup/2`; PR #8; notes under WF9 |
 
 ## Design package reconciliation (docs/design, 2026-10-21 evening)
 
