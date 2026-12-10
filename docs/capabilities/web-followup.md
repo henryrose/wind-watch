@@ -200,3 +200,5 @@ Slice 2: server 133 + typecheck, WindCore 197, web 94 green. `apple/` unchanged,
 ## 9. Open the PR — status: both slices opened
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/7
+
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/8
