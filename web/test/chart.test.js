@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 
 import {
   CHART_STYLES,
+  chartStyleFor,
   HOUR_MS,
   chartLayout,
   chartTitle,
@@ -287,4 +288,12 @@ test('table caption: "45 hours · Wed 9am → Fri 5am", phone "45 hours" (§6.4d
   assert.equal(tableCaption(forecast, 0.4, { compact: true }), '45 hours');
   assert.equal(tableCaption(forecast, 43.5), '2 hours · Fri 4am → Fri 5am');
   assert.equal(tableCaption(forecast, 44.2), '1 hour · Fri 5am → Fri 5am');
+});
+
+test('chart style by width: no style is stretched until its labels reach the legend', () => {
+  for (const [w, name] of [[390, 'phone'], [599, 'phone'], [600, 'tablet'], [899, 'tablet'], [900, 'desktop'], [1280, 'desktop']]) {
+    assert.equal(chartStyleFor(w), CHART_STYLES[name], `${w} px`);
+  }
+  // From 600 px the legend shows, 20 px under the drawing; hour labels hang 13 units below it (baseline + descender).
+  for (const w of [600, 899, 900, 1280]) assert.ok(13 * (w - 104) / chartStyleFor(w).W < 20, `${w} px`);
 });

@@ -181,14 +181,24 @@ Slice 2 prompt — after slice 1's PR is open:
 - Strip: the phone rule that wrapped the pill under the words existed for the long label; removed, so the strip is the one row the handoff draws.
 - Screenshots use the light scheme; the renders are dark.
 
-## 7. Engineer · verify — slice 1 done 2026-12-09; slice 2 todo
+**Slice 2 decisions (implementation, 2026-12-09).**
+- The wrap below 900 px is explicit: the sentence's flex basis is the full width less the icon. Stage 4's `1 1 320px` still fits on one row at 899.
+- Review comment on PR #8 (Henry): at 899 px the hour labels ran into the Beaufort key. The phone drawing was being stretched to 2.2×, so 600–899 px now has its own chart style (`CHART_STYLES.tablet`, `chartStyleFor`); the hover hint gets its own row under 800 px. `/compare.html` has the same stretch at those widths (hour labels spill out of the card); not changed here.
+
+## 7. Engineer · verify — done 2026-12-09
 
 Slice 1: `cd web && node --test` 96 green, `build-site.mjs --check` clean. Headless DOM check: Chrome-iOS UA gives the strip and `sms:`; Mac UA gives no strip and `/text2sail/`; header is `/text2sail/` on both. Handoff acceptance 1 (strip; the ✕ / 30-day logic is unchanged and unit-tested, not re-tapped), 4 (nav) and 6 (no replay heading) pass; 3 is superseded by gate 2.
 
-## 8. Engineer · regression — slice 1 done 2026-12-09; slice 2 todo
+Slice 2: `cd web && node --test` 95 green (the two complication-drawing tests are gone), `build-site.mjs --check` clean. Screenshots at 1280, 900, 899, 390: one row, one row, two rows, one row with `Get it`. Handoff acceptance 5 (app card one row at ≥ 900) and the two App Store links pass.
+
+## 8. Engineer · regression — done 2026-12-09
 
 Slice 1: server 133 tests + typecheck, WindCore 197 tests, web 96 tests green. `apple/` unchanged, so no app build. The web-cleanup acceptance list is asserted by `site.test.js`.
 
-## 9. Open the PR — status: slice 1
+Slice 2: server 133 + typecheck, WindCore 197, web 95 green. `apple/` unchanged, so no app build.
+
+## 9. Open the PR — status: both slices opened
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/7
+
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/8

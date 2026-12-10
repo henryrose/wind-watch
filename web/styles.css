@@ -425,7 +425,7 @@ h1 {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px 22px;
-  margin-top: 14px;
+  margin-top: 20px; /* the chart's hour labels hang below its box */
   font-size: 12px;
   color: var(--ink-secondary);
 }
@@ -575,52 +575,30 @@ td.temp { color: var(--ink-body); font-weight: 600; }
 }
 @media (prefers-reduced-motion: reduce) { .app-strip { transition: none; } }
 
-/* Persistent card above the footer (§1.3). Desktop: one wrapping row. */
+/* App card (web-followup §8): icon · one sentence · QR · button. One row at 900 px and up and on phones
+   (no QR there); in between, the QR and button wrap under the sentence. */
 .app-card {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 24px;
-  padding: 20px 24px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px;
+  padding: 14px 20px;
   border-radius: var(--radius-card);
   background: var(--card);
 }
-.app-card-head { display: contents; }
 .app-icon { flex: none; display: block; }
-.app-icon-40 { display: none; }
-.app-card-text { display: flex; flex-direction: column; gap: 6px; flex: 1 1 260px; min-width: 0; }
-.app-card-title { font-size: 17px; line-height: 22px; font-weight: 700; }
-.app-card-body { font-size: 14px; line-height: 19px; color: var(--ink-secondary); }
-.app-card-art { display: flex; align-items: center; gap: 22px; }
-.app-card-fig { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.app-card-fig figcaption { font-size: 11px; line-height: 14px; color: var(--ink-disabled); }
-.app-card .cap-narrow { display: none; }
-.qr { display: block; }
+.app-card-line { flex: 1 1 calc(100% - 60px); min-width: 0; margin: 0; font-size: 14px; line-height: 19px; color: var(--ink-secondary); }
+.app-card-line strong { color: var(--ink-primary); }
+.qr { display: block; flex: none; }
 /* The card button is one of the page's two App Store links (web-cleanup HANDOFF §2): shown at every width. */
-.app-card-store { display: flex; flex: none; justify-content: center; margin-top: 2px; }
 .store-btn {
-  display: inline-flex; align-items: center; gap: 8px;
+  display: inline-flex; flex: none; align-items: center; gap: 8px;
   padding: 10px 18px; border-radius: 999px;
   background: var(--ink-primary); color: var(--ground);
-  font-size: 15px; font-weight: 700; white-space: nowrap; text-decoration: none;
+  font-size: 14px; font-weight: 700; white-space: nowrap; text-decoration: none;
 }
-
-/* The complication drawing (§2): black plate, always the dark ramp. */
-.comp-host { min-height: 64px; }
-.comp-mini {
-  position: relative; overflow: hidden;
-  background: #000000; border-radius: 10px; color: #FFFFFF;
-  display: flex; flex-direction: column;
+.app-short, .store-short { display: none; }
+@media (min-width: 900px) {
+  .app-card { flex-wrap: nowrap; }
+  .app-card-line { flex-basis: 0; }
 }
-.cm-row {
-  height: 28px; flex: none; padding: 0 8px; box-sizing: border-box;
-  display: flex; align-items: baseline; padding-top: 6px; white-space: nowrap;
-  font-family: var(--font-text); font-variant-numeric: tabular-nums;
-}
-.cm-kn { font-family: var(--font-num); font-size: 20px; line-height: 16px; font-weight: 800; }
-.cm-kn.cm-dash { color: #9AA4B1; font-weight: 400; }
-.cm-g { font-family: var(--font-num); font-size: 10px; font-weight: 700; opacity: 0.9; margin-left: 2px; }
-.cm-arrow { margin-left: 6px; align-self: center; position: relative; top: 1px; }
-.cm-from { font-size: 9px; font-weight: 600; margin-left: 3px; }
-.cm-asof { margin-left: auto; padding-left: 8px; font-size: 10px; font-weight: 500; color: #9AA4B1; }
-.cm-bars { display: block; flex: none; }
 
 /* --- Trust-state treatments (HANDOFF §3) ---------------------------------- */
 .state-old .num,
@@ -639,22 +617,14 @@ td.temp { color: var(--ink-body); font-weight: 600; }
 .state-old .chip-peak .dot,
 .state-old .hero-dir svg,
 .state-horizon .chart,
-.state-old .comp-mini .cm-bars,
-.state-old .comp-mini .cm-row,
-.state-horizon .comp-mini .cm-bars,
 .state-horizon .chip { filter: saturate(0.35); opacity: 0.7; }
 
-/* App card, one row on desktop (follow-up §C5): icon · title — tagline · QR · button. */
-@media (min-width: 600px) {
-  .app-card { padding: 14px 24px; gap: 20px; flex-wrap: nowrap; }
-  .app-card .app-icon-48 { width: 40px; height: 40px; }
-  .app-card-body, .app-card-comp, .app-card-qr figcaption { display: none; }
-  .app-card-title { font-size: 15px; line-height: 20px; }
-  .app-card-tag { font-weight: 500; color: var(--ink-secondary); }
-  .app-card .qr { width: 56px; height: 56px; }
-}
-
 /* --- Breakpoints ---------------------------------------------------------- */
+/* Tablet: the chart's title and hint take their own row, so the hint isn't squeezed beside the controls. */
+@media (min-width: 600px) and (max-width: 799px) {
+  .chart-head { flex-wrap: wrap; row-gap: 8px; }
+  .chart-head-left { flex-basis: 100%; }
+}
 @media (max-width: 699px) {
   .header { flex-direction: column; align-items: stretch; }
   .hero { justify-content: space-between; gap: 14px; }
@@ -662,19 +632,11 @@ td.temp { color: var(--ink-body); font-weight: 600; }
 }
 @media (max-width: 599px) {
   :root { --gutter: 16px; }
-  .app-card { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 12px; padding: 16px; }
-  .app-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  .app-icon-48 { display: none; }
-  .app-icon-40 { display: block; }
-  .app-card-text { display: contents; }
-  .app-card-title { flex: 1 1 0; min-width: 0; font-size: 16px; line-height: 21px; }
-  .app-card-body { flex: 1 0 100%; font-size: 13px; line-height: 18px; }
-  .app-card-qr, .app-card .cap-wide, .app-card-tag { display: none; }
-  .app-card .cap-narrow { display: inline; }
-  .app-card-art { display: block; }
-  .app-card-comp, .comp-host { width: 100%; }
-  .comp-host { min-height: 76px; }
-  .app-card-store { display: flex; }
+  .app-card { flex-wrap: nowrap; gap: 12px; padding: 14px 16px; }
+  .app-icon { width: 36px; height: 36px; }
+  .app-card-line { flex: 1 1 0; }
+  .qr, .app-long, .store-long { display: none; }
+  .app-short, .store-short { display: inline; }
   .t2s-card { gap: 12px; padding: 16px; }
   .t2s-icon { width: 40px; height: 40px; border-radius: 9px; }
   .t2s-title { font-size: 16px; line-height: 21px; }

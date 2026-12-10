@@ -750,14 +750,20 @@ export function nbmTier(forecast, now) {
 // viewBox units; the page scales the SVG to 100 % width. Styles are the two
 // web breakpoints (HANDOFF §6.5, §6.4a): desktop ≥ 900 px, phone below.
 
+// Each style is drawn 1:1 around its W and scaled to the card, so a style must not be stretched far past W:
+// its type grows with it and the axis labels run into the legend. Hence `tablet` between phone and desktop.
 export const CHART_STYLES = {
   desktop: { W: 1120, H: 300, top: 40, bot: 22, arrowEvery: 1, tickEvery: 3, labelEvery: 3, font: 12, arrowSize: 10, dayBand: true },
+  tablet: { W: 720, H: 260, top: 40, bot: 22, arrowEvery: 1, tickEvery: 3, labelEvery: 3, font: 12, arrowSize: 10, dayBand: true },
   phone: { W: 358, H: 200, top: 22, bot: 16, arrowEvery: 3, tickEvery: 6, labelEvery: 6, font: 11, arrowSize: 9, dayBand: false },
 };
 
 // Dark: white 7 % × day; light: black 8 % × (1 − day) (HANDOFF §6.1).
 export const SHADE_DAY_ALPHA = 0.07;
 export const SHADE_NIGHT_ALPHA = 0.08;
+
+/** The chart style for a viewport width: phone up to 599, tablet to 899, desktop from 900. */
+export const chartStyleFor = (width) => (width >= 900 ? CHART_STYLES.desktop : width >= 600 ? CHART_STYLES.tablet : CHART_STYLES.phone);
 
 // Sky band: 14 high, plus a 2 gap, above everything else in the SVG.
 export const SKY_BAND_H = 14;

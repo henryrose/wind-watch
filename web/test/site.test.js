@@ -57,7 +57,14 @@ test('home: Text to Sail first, the app twice, no strip markup, compare in the c
   assert.match(js, /— the 12-hour strip as a complication\./);
   assert.match(js, /data-event="app_strip">Get it<\/a>/);
   assert.match(html, /data-event="app_card">/);
-  assert.match(html, /Wind Watch for iPhone and Apple Watch<span class="app-card-tag"> — the forecast as a watch-face complication<\/span>/);
+  // App card: icon · one sentence · QR · button, no complication drawing (web-followup §8)
+  assert.match(html, /<strong>Wind Watch for iPhone and Apple Watch\.<\/strong>/);
+  assert.match(html, /class="qr" width="96" height="96"/);
+  assert.match(html, /<span class="store-long">Get it on the App Store<\/span><span class="store-short">Get it<\/span>/);
+  assert.doesNotMatch(html, /comp-host|<figcaption|cap-wide|cap-narrow|app-icon-48/);
+  assert.doesNotMatch(read('styles.css'), /comp-mini|comp-host|\.cm-|cap-narrow|app-card-tag/);
+  assert.match(read('styles.css'), /@media \(min-width: 900px\) \{\s*\.app-card \{ flex-wrap: nowrap/);
+  for (const f of ['app.js', 'lib/awareness.js']) assert.doesNotMatch(read(f), /compMini|next12|renderComp/, f);
   assert.match(html, /<p class="nudge hidden" id="nudge"><\/p>/);
   assert.match(read('compare.html'), /<section class="card cmp-about" id="reading">/);
   assert.match(html, /role="radio" data-v="7d"[\s\S]*?<\/div>\s*<a class="chart-compare" href="compare.html">compare with RRFS and NBM →<\/a>/);
