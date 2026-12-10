@@ -1,6 +1,6 @@
 // Wind Watch — page controller. Everything that depends on "now" or on pixels.
 import {
-  CHART_STYLES,
+  chartStyleFor,
   DEFAULT_RANGE,
   DEFAULT_TEMP_UNIT,
   HOUR_MS,
@@ -595,7 +595,7 @@ function render(ctx, opts) {
   $('nudge').classList.toggle('hidden', !sail);
   $('nudge').innerHTML = sail ? `<a href="text2sail/" data-event="t2s_nudge">${esc(sail.text)} — see who's going →</a>` : '';
 
-  const layout = chartLayout(forecast, wide ? CHART_STYLES.desktop : CHART_STYLES.phone, { nowIdx, range });
+  const layout = chartLayout(forecast, chartStyleFor(window.innerWidth), { nowIdx, range });
   chartState.forecast = forecast;
   chartState.layout = layout;
   chartState.wide = wide;
