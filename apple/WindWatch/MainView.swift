@@ -62,7 +62,8 @@ struct MainView: View {
                 switch route {
                 case .locations: LocationSettingsView()
                 case .about: AboutView()
-                case .replays, .textToSail: ComingSoonView(route: route)
+                case .textToSail: TextToSailView()
+                case .replays: ComingSoonView(route: route)
                 }
             }
         }

@@ -1,8 +1,8 @@
 import SwiftUI
 import WindCore
 
-/// Placeholder for a menu row whose screen has not landed yet (Sail Replays → `replays-ios` 1, Text
-/// to Sail → `text-to-sail-subscribe` 1): the row's title, one line, and a button to the web page.
+/// Placeholder for a menu row whose screen has not landed yet (Sail Replays → `replays-ios` 1): the row's
+/// title, one line, and a button to the web page.
 struct ComingSoonView: View {
     let route: MenuRoute
 

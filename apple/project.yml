@@ -58,6 +58,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        # Text to Sail: canOpenURL(sms:) decides between the Messages button and Copy number.
+        LSApplicationQueriesSchemes: [sms]
         NSLocationWhenInUseUsageDescription: Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

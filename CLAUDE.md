@@ -64,7 +64,7 @@ cd apple && ./build.sh gen      # regenerate WindWatch.xcodeproj from project.ym
 # WW_NOW=<ISO8601>, WW_TYPE_SIZE=ax3, WW_SCREEN=location|about|replays|text2sail|menu (menu = the ⋯ sheet;
 # WW_SHEET=menu-large opens it at the large detent), WW_SCRUB=<hour index>, WW_LANDSCAPE=1,
 # WW_TABLE=1|0 (hourly table open/closed), WW_CANDIDATE="Name,lat,lon" (naming sheet for that point on the Location screen),
-# WW_SHEET=new|edit (naming sheet for a sample pin / the selected row), WW_TOAST=1 (pin the list-full toast), WW_POPOVER=run (run-label popover open),
+# WW_SHEET=new|edit (naming sheet for a sample pin / the selected row), WW_TOAST=1 (pin the list-full toast), WW_POPOVER=run (run-label popover open), WW_NO_SMS=1 (Text to Sail: Copy number instead of Messages), WW_SCROLL=bottom (Text to Sail scrolled to the end),
 # WW_SEARCH="text" / WW_PIN="lat,lon" (real search / long-press naming path, needs network),
 # WW_WELCOME=1 (first-launch chooser), WW_RANGE=48h|7d (chart range), WW_UNIT=f|c (temperature unit),
 # WW_NBM=none (fixture without NBM `extended`) on iPhone; WW_LOCATIONS=1…12 (sample location list, Marrowstone Pt selected; fixture only)
@@ -77,6 +77,7 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 # Web query params (web/README.md): fixture=1 (reference payload whatever config.js says), state=…, now=<ISO>,
 # scheme=dark|light, hover=<slot index>, table=1|0, range=48h|7d, unit=f|c, nbm=stale|old|off, sky=off.
 # Headless Chrome won't go below ~500 px wide: screenshot narrow widths through an <iframe width=375>.
+# Text to Sail copy: tools/sync-t2s-copy.sh [--check]   (web/text2sail/index.html → WindCore test resource; TextToSailCopyTests diffs Copy.TextToSail)
 # Site chrome: node web/tools/build-site.mjs   (one header + footer on every page, from lib/pages.js; rebuilds /replays + /r/<id> from sails/)
 # Sail Replays: node web/tools/build-sails.mjs --src <gpx folder>  (data + /replays + /r/<id> pages; sails/manifest.json)
 #               node web/tools/build-shore.mjs [id…]                (bake NOAA shoreline into sails/<id>/sail.json; network)
