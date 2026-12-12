@@ -97,6 +97,8 @@ Slice 1: server 133 + typecheck, web 95 green.
 
 ## 9. Open the PR
 
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/9
+
 ## Local test day
 
 - `cd apple/WindCore && swift test` — all Sails tests green; `WW_SAIL_SNAPSHOT=1 swift test --filter SailCardTests` regenerates the still.
