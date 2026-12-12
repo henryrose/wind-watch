@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { siteHeader, siteFooter } from '../lib/pages.js';
-import { listPage, sharePage } from './pages-template.mjs';
+import { listPage, sharePage } from '../lib/pages-template.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = resolve(HERE, '..');

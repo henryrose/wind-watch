@@ -5,15 +5,21 @@
 import { cardSVG, DUR } from './lib/sailcard.js';
 import { mount } from './lib/replay.js';
 import { SITE } from './lib/pages.js';
+import { loadDetail, sailsBase } from './lib/sails-source.js';
 
 const main = document.getElementById('share');
 const id = main.dataset.id, root = main.dataset.root;
+// A page rendered by _worker.js from text2sail (data-src="api") reads the proxy; a static page, its own sail.json.
+const dynamic = main.dataset.src === 'api';
+const stillURL = dynamic ? main.dataset.still : `${root}sails/${id}/still.png`;
+const videoURL = dynamic ? main.dataset.video : `${root}sails/${id}/replay.mp4`;
 const stage = document.getElementById('stage');
 const toast = document.getElementById('toast');
 const say = t => { toast.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { toast.textContent = ''; }, 2500); };
 
 let replay = null;
-const ready = fetch(`${root}sails/${id}/sail.json`).then(r => r.json()).then(s => {
+const ready = loadDetail({ apiBase: dynamic ? sailsBase(window.WW_CONFIG, location.search) : null, root, id }).then(({ detail: s }) => {
+  stage.querySelector(':scope > svg')?.remove(); // the server-drawn still, when there is no PNG yet
   stage.insertAdjacentHTML('beforeend', cardSVG(s, { still: false, label: false }));
   const svg = stage.querySelector('svg#card');
   svg.removeAttribute('width'); svg.removeAttribute('height');
@@ -38,7 +44,10 @@ document.getElementById('share-btn').addEventListener('click', async () => {
   if (!navigator.share) return;
   try {
     const get = async (p, type, name) => new File([await (await fetch(p)).blob()], name, { type });
-    const files = await Promise.all([get(`${root}sails/${id}/still.png`, 'image/png', `sail-${id}.png`), get(`${root}sails/${id}/replay.mp4`, 'video/mp4', `sail-${id}.mp4`)]);
+    const files = await Promise.all([
+      stillURL && get(stillURL, 'image/png', `sail-${id}.png`),
+      videoURL && get(videoURL, 'video/mp4', `sail-${id}.mp4`),
+    ].filter(Boolean));
     const data = { title: document.title, url, files };
     if (navigator.canShare?.(data)) await navigator.share(data);
     else await navigator.share({ title: document.title, url });
