@@ -113,6 +113,8 @@ What: `GPXImportSheet` — Files picker (multi), `GPXParser` + `SailBuilder` off
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/15
 
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/18
+
 ## Local test day
 
 - Simulator: `WW_FIXTURE=1 WW_SAILS=7` — Main row under the table; tap → list by month; tap a sail → card; tap the card → 14 s replay; Share → PNG and MP4 appear in the sheet (save to Photos, play).
