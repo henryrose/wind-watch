@@ -54,6 +54,22 @@ Common: read repo `CLAUDE.md` "Capability loop", this dossier, `web/text2sail/in
 **Slice 1 — `cap/text-to-sail-subscribe/1`** (after `W-nav-and-menu-1` merged)
 What: §4 in full, copy per §3 (verbatim from the web page; do not rephrase). `tools/sync-t2s-copy.sh` copies `web/text2sail/index.html` into the test resources; run it and commit the copy. Screenshots (iPhone 18 Pro, `WW_FIXTURE=1 WW_SCREEN=text2sail`): `docs/screenshots/text-to-sail-subscribe/ios-t2s.png`, `ios-t2s-scrolled.png`, `ios-t2s-ax3.png`, `ios-t2s-no-sms.png` (`WW_NO_SMS=1`). Verify by hand on the simulator: tapping the button opens Messages with `SAIL` in the body to `(877) 360-6751` (simulator shows the composer). PR title: `text-to-sail-subscribe 1/1: Text to Sail screen — Text SAIL to Messages, disclosure, three steps, links`.
 
+### Slice 1 notes (Claude Code, 2026-12-12)
+
+- **Lead line:** §3 quotes a lead (`Sailors in Port Townsend text when they're heading out. You reply to join.`) that is not on the web page. §6 says copy must be verbatim from the web, so the screen uses the web's `.lede` ("A text-message list for Port Townsend small-boat sailors. …"). The board's other rewordings ("Opens Messages with SAIL filled in…", the short step bodies) also lose to the web text. The drift test covers the headline, lede, fine print, step titles and bodies, receive bullets, the note, the number and `All commands →`, not only the fine print and step bodies.
+- **Drift:** `TextToSailCopyTests` reads the test resource `text2sail-index.html` as §4 asks. `pageCopyIsCurrent` also compares that copy with `web/text2sail/index.html` in the repo, so editing the web page without running `tools/sync-t2s-copy.sh` fails `swift test` (§ local test day). `tools/sync-t2s-copy.sh --check` does the same from the shell.
+- **Copy home:** `Copy.TextToSail` lives in `WindCore/TextToSail.swift` (an extension of `Copy`, which is in `Menu.swift`; there is no `Copy.swift`). Steps are `[Step]` structs instead of tuples, so they're `Equatable`. Receive bullets are `{lead, rest}` so the lead can be bold.
+- **`canOpenURL(sms:)`** needs the scheme declared: `LSApplicationQueriesSchemes: [sms]` was added to the iOS Info (project.yml). Copy number puts `(877) 360-6751` on the pasteboard, expiring after 60 s, then shows the `Number copied` toast and posts a VoiceOver announcement.
+- **Menu:** `MenuRoute.textToSail.destination` is now `.native`. `ComingSoonView` stays for Sail Replays (only its Text to Sail use is gone).
+- **Button at AX sizes:** the number is joined with a non-breaking space, and from AX1 the glyph sits above the label, so the number moves to its own line whole.
+- **Brand tile:** the web's `text2sail/icons/apple-touch-icon.png` as the asset `TextToSailTile`.
+- **Messages check:** `simctl` can't tap, so `xcrun simctl openurl … "sms:+18773606751&body=SAIL"` (the exact `smsURL()` string) was used. It opened the composer with `SAIL` in the body (`ios-t2s-messages.png`). The simulator never resolves the To: chip (no messaging account), so confirming the recipient is left for the device test.
+- The board's next-sail block and the four-card layout: the next-sail block is `text-to-sail-upcoming` 2 (its slot is marked in the view). The cards follow §3.
+
+## 9. Ship
+
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/13
+
 ## Local test day
 
 - Simulator: menu → Text to Sail → button opens Messages with the body filled; fine print visible without scrolling at default type; AX3 wraps cleanly.

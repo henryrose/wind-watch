@@ -16,7 +16,7 @@ let package = Package(
         .testTarget(
             name: "WindCoreTests",
             dependencies: ["WindCore"],
-            resources: [.copy("Resources/payload-reference.json"), .copy("Resources/charts"), .copy("Resources/sail-7Q2K.json"), .copy("Resources/sail-7Q2K-frames.json"), .copy("Resources/sail-7Q2K-raw.json")],
+            resources: [.copy("Resources/payload-reference.json"), .copy("Resources/charts"), .copy("Resources/sail-7Q2K.json"), .copy("Resources/sail-7Q2K-frames.json"), .copy("Resources/sail-7Q2K-raw.json"), .copy("Resources/text2sail-index.html")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

@@ -38,9 +38,8 @@ public enum MenuRoute: String, Hashable, CaseIterable, Sendable {
 
     public var destination: Destination {
         switch self {
-        case .locations, .about: .native
+        case .locations, .about, .textToSail: .native
         case .replays: .comingSoon(web: URL(string: "https://wind.watch/replays/")!, button: "Open wind.watch/replays")
-        case .textToSail: .comingSoon(web: URL(string: "https://wind.watch/text2sail/")!, button: "Open wind.watch/text2sail")
         }
     }
 

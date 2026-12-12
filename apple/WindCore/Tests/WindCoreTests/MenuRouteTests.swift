@@ -13,7 +13,7 @@ struct MenuRouteTests {
     @Test func everyRouteHasADestination() {
         for route in MenuRoute.allCases {
             switch route.destination {
-            case .native: #expect(route == .locations || route == .about)
+            case .native: #expect(route != .replays)
             case .comingSoon(let web, let button):
                 #expect(web.scheme == "https" && web.host == "wind.watch" && web.query == nil)
                 #expect(button.hasPrefix("Open wind.watch/"))
@@ -23,7 +23,7 @@ struct MenuRouteTests {
 
     @Test func placeholdersCarryTheirWebPage() {
         #expect(MenuRoute.replays.destination == .comingSoon(web: URL(string: "https://wind.watch/replays/")!, button: "Open wind.watch/replays"))
-        #expect(MenuRoute.textToSail.destination == .comingSoon(web: URL(string: "https://wind.watch/text2sail/")!, button: "Open wind.watch/text2sail"))
+        #expect(MenuRoute.textToSail.destination == .native)
         #expect(Copy.comingSoon == "Coming to the app soon. For now it lives on the web.")
     }
 
