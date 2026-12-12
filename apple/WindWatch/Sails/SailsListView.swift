@@ -1,0 +1,108 @@
+import SwiftUI
+import WindCore
+
+/// Sail Replays (§3, `Phone-Replays-List`): the sync row (`Import GPX…`, greyed until replays-ios 3; the watch states
+/// arrive with replays-record), then sails grouped by month with 72 pt rows, then the storage line. With no sails,
+/// `SailsEmptyView`. Rows open the detail in replays-ios 2; until then they are not tappable.
+struct SailsListView: View {
+    @Environment(SailLibrary.self) private var library
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                BackHeader(title: "Sail Replays")
+                if library.summaries.isEmpty {
+                    SailsEmptyView()
+                } else {
+                    syncRow
+                    ForEach(SailText.byMonth(library.summaries), id: \.title) { month in
+                        section(month.title, rows: month.rows)
+                    }
+                    Text(library.storageLine)
+                        .font(.footnote)
+                        .foregroundStyle(Tokens.inkSecondary(scheme))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+        }
+        .background(Tokens.ground(scheme))
+        .toolbar(.hidden, for: .navigationBar)
+        .task { await library.refresh() }
+    }
+
+    /// Stub per `Phone-Sync-Rows`: import lands in replays-ios 3, watch sync in replays-record.
+    private var syncRow: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "square.and.arrow.down")
+            Text("Import GPX…")
+            Spacer(minLength: 0)
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Tokens.inkDisabled(scheme))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(minHeight: 48)
+        .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Import GPX, coming soon")
+    }
+
+    private func section(_ title: String, rows: [SailSummary]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title.uppercased())
+                .font(.footnote.weight(.semibold))
+                .tracking(0.8)
+                .foregroundStyle(Tokens.inkSecondary(scheme))
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 6)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
+                if i > 0 { Divider().overlay(Tokens.hairline(scheme)).padding(.leading, 88) }
+                SailListRow(summary: row)
+            }
+        }
+        .padding(.bottom, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// 72 pt row: 56 pt thumbnail, `Sat 5 Dec · Port Townsend Bay`, `53 min · 5.0 nm · 8.7 kt · 16 tacks`, boat and sail number.
+struct SailListRow: View {
+    let summary: SailSummary
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // At accessibility sizes the (fixed) thumbnail goes on top so the text gets the full width.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
+        return layout {
+            SailThumb(summary: summary, side: 56)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(SailText.title(summary))
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Tokens.inkPrimary(scheme))
+                Text(SailText.statsLine(summary))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Tokens.inkBody(scheme))
+                if let boat = SailText.boatLine(summary) {
+                    Text(boat)
+                        .font(.footnote)
+                        .foregroundStyle(Tokens.inkSecondary(scheme))
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(minHeight: 72)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SailText.accessibility(summary))
+    }
+}

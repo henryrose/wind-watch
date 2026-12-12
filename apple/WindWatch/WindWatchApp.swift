@@ -7,6 +7,7 @@ struct WindWatchApp: App {
     @State private var model: ForecastSession
     @State private var sync: LocationSync
     @State private var locator: CurrentLocationProvider
+    @State private var sails: SailLibrary
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -24,6 +25,7 @@ struct WindWatchApp: App {
         _model = State(initialValue: session)
         _sync = State(initialValue: sync)
         _locator = State(initialValue: CurrentLocationProvider(session: session))
+        _sails = State(initialValue: SailLibrary.make(groupID: session.groupID))
     }
 
     var body: some Scene {
@@ -39,6 +41,8 @@ struct WindWatchApp: App {
             }
                 .environment(model)
                 .environment(locator)
+                .environment(sails)
+                .task { await sails.refresh() }
                 // Choosing "Current Location" (here or from the phone's sync) locates at once.
                 .onChange(of: model.preferences.selectedID) { _, _ in locator.refresh(force: true) }
                 .transformEnvironment(\.dynamicTypeSize) { size in

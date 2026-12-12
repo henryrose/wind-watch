@@ -7,6 +7,7 @@ import WindCore
 /// swaps to `LandscapeView` (§6.4b).
 struct MainView: View {
     @Environment(ForecastSession.self) private var model
+    @Environment(SailLibrary.self) private var sails
     @Environment(\.colorScheme) private var scheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -63,13 +64,13 @@ struct MainView: View {
                 case .locations: LocationSettingsView()
                 case .about: AboutView()
                 case .textToSail: TextToSailView()
-                case .replays: ComingSoonView(route: route)
+                case .replays: SailsListView()
                 }
             }
         }
         .tint(Tokens.inkPrimary(scheme))
         .sheet(isPresented: $isMenuPresented) {
-            MenuSheet(onSelect: open)
+            MenuSheet(sailCount: sails.summaries.count, onSelect: open)
                 .presentationDetents([.medium, .large], selection: $menuDetent)
                 // Sheets don't inherit the root's transformEnvironment; repeat the WW_TYPE_SIZE override.
                 .transformEnvironment(\.dynamicTypeSize) { size in
@@ -107,6 +108,8 @@ struct MainView: View {
                         .padding(.horizontal, 16)
                         .padding(.bottom, 14)
                     HourTableDisclosure(forecast: forecast, now: model.now, tier: model.ageTier, range: range)
+                    SailsRow { path.append(.replays) }
+                        .padding(.top, 12)
                 } else {
                     emptyBody
                         .padding(.horizontal, 16)

@@ -29,25 +29,11 @@ public enum MenuRoute: String, Hashable, CaseIterable, Sendable {
         }
     }
 
-    /// What the route opens. Sail Replays and Text to Sail are placeholders that link to the web until
-    /// `replays-ios` 1 and `text-to-sail-subscribe` 1 replace them.
-    public enum Destination: Equatable, Sendable {
-        case native
-        case comingSoon(web: URL, button: String)
-    }
-
-    public var destination: Destination {
-        switch self {
-        case .locations, .about, .textToSail: .native
-        case .replays: .comingSoon(web: URL(string: "https://wind.watch/replays/")!, button: "Open wind.watch/replays")
-        }
-    }
-
     /// The `WW_SCREEN` value that opens this route at launch (screenshots).
     public init?(screen: String?) {
         switch screen {
         case "location", "locations": self = .locations
-        case "replays": self = .replays
+        case "replays", "replays-empty": self = .replays
         case "text2sail": self = .textToSail
         case "about": self = .about
         default: return nil
@@ -78,8 +64,6 @@ public enum Copy {
     /// About's model paragraph, verbatim from the pre-menu About card. `run-label` reuses its last two sentences.
     public static let modelParagraph = "HRRR is NOAA's 3 km hourly-updating forecast for the continental US; each run looks 18 hours ahead, and every 6 hours a run looks 48, so the chart's horizon moves between about 40 and 47 hours. RRFS is NOAA's newer 3 km model that replaces HRRR; it runs every 6 hours and looks about 3 days ahead. After either one's last hour the 7-day chart continues with NBM in 3-hour blocks. The run label (\"HRRR 15Z\") is the model's start time in UTC; \"as of\" is when this device last got new data."
 
-    /// Body of the Sail Replays / Text to Sail placeholders.
-    public static let comingSoon = "Coming to the app soon. For now it lives on the web."
 
     /// About's Privacy card.
     public static let privacy = "No account. No analytics. Forecasts are fetched from wind.watch."

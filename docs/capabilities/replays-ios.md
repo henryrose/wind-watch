@@ -89,6 +89,20 @@ What: `SailDetailView` — card at screen width, tap → `SailReplayPlayer`, `Sh
 **Slice 3 — `cap/replays-ios/3`** (after slice 2 and `W-replays-swift-3`)
 What: `GPXImportSheet` — Files picker (multi), `GPXParser` + `SailBuilder` off-main with a spinner, preview (thumbnail + stats line), `Venue` prefilled from the nearest `SavedLocation` within 5 nm else empty, `Boat`/`Sail number`, `Import`; error strings §3; list `+` and the empty-state button both open it; storage footer `N sails · X MB on this iPhone`; `windwatch://replays/<id>` route in `WindWatchApp.onOpenURL` → detail (unknown id → list). Env `WW_SCREEN=import` with the bundled `sail-7Q2K.gpx` preloaded. Tests: `importDedupesSameFile`, `importRejectsShortTrack`, `deepLinkRoutesToDetail`. Screenshots: `import-preview.png`, `import-error.png`, `list-footer.png`. `docs/HANDOFF-OTHER-MACHINE.md`: how to AirDrop the seven GPX files from `docs/sails/data/` to the phone. PR title: `replays-ios 3/3: GPX import (multi-file stitch), storage footer, replays deep link`.
 
+### Slice 1 notes (Claude Code, 2026-12-12)
+
+- **Copy follows §3, not the boards.** The Main row line is `Sat 5 Dec · 53 min · 8.7 kt top` (the board has `3 sails · last Sat 5 Dec`). The empty state is `Nothing recorded yet` with the §3 sentence and a greyed `Import GPX…` (the board's watch-instructions text and "On your cards" footer arrive with replays-record / replays-share). Month headers are `December 2026`, and the list footer is the storage line. The boards' `Shared` / `On this phone` row badges wait for replays-share.
+- **Store:** an actor over `<App Group>/WindWatch/sails/` (`SailStore(groupStore:)`). Summary ids are lowercase UUIDs; the track keeps its own `id` (the card's icon seed). `clientId` = SHA-256 of ISO start + fix count (first 16 hex). Corrupt or missing track files are dropped from the index when it loads (`reload()` forces this). `update` trims boat ≤ 24 and sail no ≤ 8, with empty → nil, and rewrites the track so the card shows them. `SailTrack.id/user/boat/no/start/venue` became `var` for that and for the fixtures.
+- **Thumbnail:** `SailThumbnail`, the track alone, speed-coloured on the card ground, fitted with 12 % inset into 120 px (the web's list-thumbnail look). It doesn't scale the full card still: at 120 px the card's text would be noise. PNG metadata is stripped like the still.
+- **`WW_SAILS=n`** seeds a fresh temporary directory (not the App Group), so screenshots never touch real sails. `WW_SCREEN=replays-empty` is an alias for `replays` with 0 sails. The samples are 7Q2K moved to seven days across Jul–Dec with three venues; boat and sail no are cleared on every third.
+- **Navigation:** the Main row and the menu push `MenuRoute.replays` (now native; `ComingSoonView` and `MenuRoute.Destination` are gone, since both placeholders have landed). `SailRoute` / detail and the `windwatch://replays/<id>` route come with slice 2, which needs the detail screen; rows aren't tappable yet.
+- **AX sizes:** list rows put the (fixed 56 pt) thumbnail above the text, so titles don't wrap one word per line.
+- **Inter:** five static weights from the official v4.1 release (rsms/inter, OFL; license as `apple/Shared/Fonts/OFL.txt`), bundled and registered through `UIAppFonts`. Nothing switches to it yet. The web card's stack puts SF Pro first (Inter is its fallback), so the iPhone card already matches the web in the system font, and the app UI stays SF. This corrects replays-swift 2's PR note that "Inter arrives" for the card.
+
+## 9. Ship
+
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/15
+
 ## Local test day
 
 - Simulator: `WW_FIXTURE=1 WW_SAILS=7` — Main row under the table; tap → list by month; tap a sail → card; tap the card → 14 s replay; Share → PNG and MP4 appear in the sheet (save to Photos, play).

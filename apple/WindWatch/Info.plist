@@ -28,6 +28,14 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Inter-Regular.ttf</string>
+		<string>Inter-Medium.ttf</string>
+		<string>Inter-SemiBold.ttf</string>
+		<string>Inter-Bold.ttf</string>
+		<string>Inter-ExtraBold.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>
