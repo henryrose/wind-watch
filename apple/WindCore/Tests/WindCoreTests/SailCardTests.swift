@@ -6,9 +6,30 @@ import Testing
 /// docs/design/sail-replays/reference/sail-replay-1080.mp4 (frames at 0.7 s and 6 s).
 /// `sail-7Q2K.json` is a copy of web/sails/7Q2K/sail.json (the 5 Dec 2026 track, ends hidden).
 struct SailCardTests {
-    static func track() throws -> SailTrack {
+    static func track() throws -> SailTrack { try SailTrack.load(fixture: "sail-7Q2K") }
+
+    /// WindCore bundles a copy for previews (`SailTrack.load(fixture:)`); it must stay the test fixture.
+    @Test func fixtureCopiesMatch() throws {
         let url = try #require(Bundle.module.url(forResource: "sail-7Q2K", withExtension: "json"))
-        return try SailTrack.decode(try Data(contentsOf: url))
+        #expect(try SailTrack.decode(try Data(contentsOf: url)) == (try Self.track()))
+    }
+
+    @Test func modelIsDeterministic() throws {
+        let t = try Self.track()
+        let a = SailCardModel(t), b = SailCardModel(t)
+        #expect(a == b)
+        #expect(a.xy == b.xy && a.segmentKt == b.segmentKt)
+        #expect(a.segmentKt.count == t.pts.count - 1)
+        for s in stride(from: 0.0, through: SailCardLayout.duration, by: 0.5) { #expect(a.frame(at: s) == b.frame(at: s)) }
+    }
+
+    /// The still (the default `time`, 14 s) is the whole track with every dot and no boat, playhead or live line.
+    @Test func stillHasNoBoat() throws {
+        let m = SailCardModel(try Self.track())
+        let still = m.frame(at: SailCard(model: m).time)
+        #expect(still.boat == nil && still.playhead == nil && still.live == nil)
+        #expect(still.drawn == m.sail.pts.count - 1 && still.furniture == 1 && still.showTop)
+        #expect(still.dotsShown.allSatisfy { $0 })
     }
 
     @Test func ramp() {
@@ -117,19 +138,29 @@ struct SailCardTests {
 import AppKit
 import SwiftUI
 
-/// Opt-in: `WW_SAIL_SNAPSHOT=/some/dir swift test --filter SailCardSnapshot` writes `<id>.png` (1080², still)
-/// for comparing with web/sails/<id>/still.png.
+/// Opt-in: `WW_SAIL_SNAPSHOT=1 swift test --filter SailCardSnapshot` writes the still (1080²) to
+/// docs/screenshots/replays-swift/still-1080.png, for comparing with
+/// docs/design/sail-replays/reference/renders/Sail-Card.png. `WW_SAIL_SNAPSHOT=/some/dir` writes `<id>.png` there.
 @MainActor
 struct SailCardSnapshot {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["WW_SAIL_SNAPSHOT"] != nil))
     func writeStill() throws {
-        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["WW_SAIL_SNAPSHOT"]!)
+        let env = ProcessInfo.processInfo.environment["WW_SAIL_SNAPSHOT"]!
         let t = try SailCardTests.track()
         let r = ImageRenderer(content: SailCard(model: SailCardModel(t)).frame(width: 1080, height: 1080))
         r.scale = 1
         let cg = try #require(r.cgImage)
         let png = try #require(NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]))
-        try png.write(to: dir.appendingPathComponent("\(t.id).png"))
+        let out: URL
+        if env == "1" {
+            let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../").standardized
+            let dir = repo.appendingPathComponent("docs/screenshots/replays-swift")
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            out = dir.appendingPathComponent("still-1080.png")
+        } else {
+            out = URL(fileURLWithPath: env).appendingPathComponent("\(t.id).png")
+        }
+        try png.write(to: out)
     }
 }
 #endif
