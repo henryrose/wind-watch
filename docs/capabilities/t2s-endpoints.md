@@ -186,3 +186,5 @@ Slice 1: 165 passed (16 new), typecheck and lint clean. Live: 204 with no outing
 Slice 1 PR: https://github.com/henryrose/text2sail/pull/9
 
 Slice 2 PR: https://github.com/henryrose/wind-watch/pull/14
+
+Slice 3 PR: https://github.com/henryrose/wind-watch/pull/17
