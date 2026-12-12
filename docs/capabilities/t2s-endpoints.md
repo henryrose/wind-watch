@@ -155,6 +155,15 @@ What: fixtures `fixtures/t2s/next-sail.json`, `fixtures/t2s/replays-list.json` (
 - `ETag` is `"sha256-<16 hex>"`, the Worker's exact form, so slice 2 can pass it through.
 - `pnpm check` was run as its three steps (`tsc`, `eslint src`, `vitest run`) because corepack wanted to download pnpm 11.1.2 on this machine.
 
+### Slice 2 notes (Claude Code, 2026-12-12)
+
+- `serveProxied(request, env, target, opts)` takes a `ProxyTarget` from `proxyTarget(url)`, which does the routing, the allow-list and the S4 validation (400 `bad_limit` / `bad_since` / `bad_venue`; bad id 404). The dossier's `(request, env, ctx, upstreamPath, kvKey)` signature became this so routing is testable on its own. `opts.now` moves the clock in tests.
+- KV entries carry `expirationTtl` = 86400 s (the stale window), so dead keys clear themselves.
+- ETag: the upstream's ETag is passed through unchanged, except for a replay detail, where `still`/`video` are rewritten and the body is re-hashed (`etagFor`), so the tag matches the bytes served. 204 has no ETag. 304 only for a 200.
+- Usage: `recordUsage(..., "t2s", status)` → `blob3 = "t2s"`. `scripts/usage.mjs` adds a `t2s` column.
+- `Access-Control-Expose-Headers` widened to `ETag, X-WW-Stale` for every route, `/v1/wind` included (one header set; an existing test updated).
+- Local check (row verification): text2sail on :3300 (`PARSER=fake`, throwaway PGlite) and `wrangler dev --var T2S_ORIGIN:http://localhost:3300`. `/v1/sails/next` → 204 with `Cache-Control: public, max-age=60`; `/v1/replays?limit=500&foo=1` → `{"replays":[],"total":0}`; `/v1/replays/7Q2K` → 404; `?since=nope` → 400. text2sail doesn't log requests, so the "no upstream call within 60 s" check was done by stopping text2sail: a fresh 204 still came from KV, and after 65 s it came back with `X-WW-Stale: 77`. The 200 path was not seeded via `/sim`; the unit tests cover it.
+
 ## 7. Engineer · verify
 
 Slice 1: 165 passed (16 new), typecheck and lint clean. Live: 204 with no outings; 200 with `spotsOpen 2` after a `/sim` outing (3 spots, 1 joined); no names or phones in the body.
@@ -162,3 +171,5 @@ Slice 1: 165 passed (16 new), typecheck and lint clean. Live: 204 with no outing
 ## 9. Open the PR
 
 Slice 1 PR: https://github.com/henryrose/text2sail/pull/9
+
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/14

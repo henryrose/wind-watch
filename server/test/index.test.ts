@@ -494,7 +494,7 @@ describe("GET /v1/wind (default location)", () => {
     expect(res.headers.get("ETag")).toMatch(/^"sha256-[0-9a-f]{16}"$/);
     expect(res.headers.get("Cache-Control")).toBe("no-cache");
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
-    expect(res.headers.get("Access-Control-Expose-Headers")).toBe("ETag");
+    expect(res.headers.get("Access-Control-Expose-Headers")).toBe("ETag, X-WW-Stale");
     expect(res.headers.get("Content-Encoding")).toBeNull();
     const payload = (await res.json()) as Payload;
     expect(payload.hours).toBe(HRRR_HOURS);

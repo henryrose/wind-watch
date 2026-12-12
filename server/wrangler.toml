@@ -2,6 +2,14 @@ name = "wind-watch"
 main = "src/index.ts"
 compatibility_date = "2026-08-01"
 
+# wind.watch/v1/* is served by this Worker (the text2sail proxy at /v1/sails/*, /v1/replays*, and
+# /v1/wind too); Pages keeps the rest of the apex. workers.dev keeps answering for the apps.
+routes = [{ pattern = "wind.watch/v1/*", zone_name = "wind.watch" }]
+
+[vars]
+# text2sail's public reads (src/t2s.ts). `.dev.vars` may override it with http://localhost:3000.
+T2S_ORIGIN = "https://text2sail.fly.dev"
+
 [observability]
 enabled = true
 
