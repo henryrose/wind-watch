@@ -1,11 +1,13 @@
 import SwiftUI
 import WindCore
 
-/// Location name (Bold 22, HANDOFF §6.4), trust line 13 with `· ends Fri 5am`, and a 44 pt
-/// `card` circle with the gear → Location settings (`Phone-Main.dc.html`). In 7 d the trust line
+/// Location name (Bold 22, HANDOFF §6.4), trust line 13 with `· ends Fri 5am`, and the ⋯ button
+/// (`ellipsis.circle` 22 pt in `ink.secondary`, 44 pt hit area) that opens the menu sheet
+/// (docs/capabilities/nav-and-menu.md §3; it replaced the gear → Location settings). In 7 d the trust line
 /// names both runs and the NBM end: `as of 09:00 · HRRR 15Z + NBM 13Z · ends Tue 9am` (§12a).
 struct HeaderView: View {
     var range: ChartRange = .hours48
+    @Binding var isMenuPresented: Bool
 
     @Environment(ForecastSession.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -38,16 +40,16 @@ struct HeaderView: View {
                 )
             }
             Spacer(minLength: 0)
-            NavigationLink(value: Screen.location) {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Tokens.inkPrimary(scheme))
+            Button { isMenuPresented = true } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 22))
+                    .foregroundStyle(Tokens.inkSecondary(scheme))
                     .frame(width: 44, height: 44)
-                    .background(Tokens.card(scheme), in: Circle())
-                    .contentShape(Circle())
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .padding(.top, -6)
-            .accessibilityLabel("Location settings")
+            .accessibilityLabel("Menu")
         }
         .padding(.top, 6)
     }

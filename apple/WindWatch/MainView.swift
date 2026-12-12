@@ -1,12 +1,6 @@
 import SwiftUI
 import WindCore
 
-/// Pushed screens. `WW_SCREEN=location|about` opens one at launch (screenshots).
-enum Screen: Hashable {
-    case location
-    case about
-}
-
 /// iPhone main screen (HANDOFF §6.4, §6.4d, §8.1, `Phone-Main.dc.html`): header, the fixed-height
 /// readout plate (now, or the scrubbed hour), the edge-to-edge chart, summary, the collapsible
 /// hourly table, footer; everything scrolls together. Landscape (`verticalSizeClass == .compact`)
@@ -16,7 +10,11 @@ struct MainView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var path: [Screen]
+    /// Pushed screens are menu routes. `WW_SCREEN=location|about|replays|text2sail` opens one at launch;
+    /// `WW_SCREEN=menu` presents the menu sheet (`WW_SHEET=menu-large` at the large detent).
+    @State private var path: [MenuRoute]
+    @State private var isMenuPresented: Bool
+    @State private var menuDetent: PresentationDetent
     @State private var scrub = ScrubState()
     /// The chart range (§12a), remembered; 48 h by default.
     @AppStorage(ChartRange.storageKey) private var range: ChartRange = .hours48
@@ -25,11 +23,10 @@ struct MainView: View {
 
     init() {
         let env = ProcessInfo.processInfo.environment
-        switch env["WW_SCREEN"] {
-        case "location": _path = State(initialValue: [.location])
-        case "about": _path = State(initialValue: [.about])
-        default: _path = State(initialValue: [])
-        }
+        _path = State(initialValue: MenuRoute(screen: env["WW_SCREEN"]).map { [$0] } ?? [])
+        let large = env["WW_SHEET"] == "menu-large"
+        _isMenuPresented = State(initialValue: env["WW_SCREEN"] == "menu" || large)
+        _menuDetent = State(initialValue: large ? .large : .medium)
         #if DEBUG
         // `WW_SCRUB=<hour index>` pins the scrub state; `WW_TABLE=1|0` presets the table disclosure.
         if let s = env["WW_SCRUB"], let i = Int(s) {
@@ -61,21 +58,39 @@ struct MainView: View {
             .onChange(of: range) { scrub = ScrubState() }
             .background(Tokens.ground(scheme))
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: Screen.self) { screen in
-                switch screen {
-                case .location: LocationSettingsView()
+            .navigationDestination(for: MenuRoute.self) { route in
+                switch route {
+                case .locations: LocationSettingsView()
                 case .about: AboutView()
+                case .replays, .textToSail: ComingSoonView(route: route)
                 }
             }
         }
         .tint(Tokens.inkPrimary(scheme))
+        .sheet(isPresented: $isMenuPresented) {
+            MenuSheet(onSelect: open)
+                .presentationDetents([.medium, .large], selection: $menuDetent)
+                // Sheets don't inherit the root's transformEnvironment; repeat the WW_TYPE_SIZE override.
+                .transformEnvironment(\.dynamicTypeSize) { size in
+                    if let forced = model.typeSizeOverride { size = forced }
+                }
+        }
+    }
+
+    /// A menu row: dismiss the sheet first, then push once it is gone.
+    private func open(_ route: MenuRoute) {
+        isMenuPresented = false
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            path.append(route)
+        }
     }
 
     private var portrait: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                 let chart = chartModel
-                HeaderView(range: range)
+                HeaderView(range: range, isMenuPresented: $isMenuPresented)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 12)
                 NowBlock(scrubbed: chart?.selected(scrub.index), chart: chart)
@@ -142,7 +157,7 @@ struct MainView: View {
                     .foregroundStyle(Tokens.inkDisabled(scheme))
             }
             Spacer()
-            NavigationLink(value: Screen.about) {
+            NavigationLink(value: MenuRoute.about) {
                 Text("About")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Tokens.inkSecondary(scheme))
