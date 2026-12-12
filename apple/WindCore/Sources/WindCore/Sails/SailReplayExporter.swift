@@ -5,30 +5,36 @@ import SwiftUI
 
 /// Writes the 14 s replay as an MP4 (HANDOFF §2 "Ship it from the phone"): steps `SailCard` through
 /// `frame(at:)` at 30 fps, renders each frame with `ImageRenderer`, and appends it to an
-/// `AVAssetWriter`: H.264, 1080×1080, no audio, target < 4 MB. The still PNG is `stillPNG()`.
+/// `AVAssetWriter`: H.264 High, 1080×1080, 30 fps × 14 s = 420 frames, no audio, target < 2.5 MB. The still PNG
+/// is `stillPNG()`. Nothing that could carry a location is written: `ImageRenderer` output has no EXIF and the
+/// writer gets no `AVMetadataItem`s (security §5.3). `ImageRenderer` needs the main actor, so the export runs
+/// there and yields between frames; `progress` gets 0…1 for the share sheet.
 ///
-///     let url = try await SailReplayExporter(model: SailCardModel(track)).export(to: tmpURL)
+///     let url = try await SailReplayExporter(model: SailCardModel(track)).exportMP4(to: tmpURL) { p in … }
 @MainActor
 public struct SailReplayExporter {
     public let model: SailCardModel
     public var fps: Int32 = 30
     public var side: Int = 1080
-    /// ~1.6 Mbit/s keeps 14 s of a mostly static square well under 4 MB.
-    public var bitRate: Int = 1_600_000
+    /// ~1.2 Mbit/s keeps 14 s of a mostly static square under 2.5 MB.
+    public var bitRate: Int = 1_200_000
 
     public init(model: SailCardModel) { self.model = model }
 
     public enum ExportError: Error { case cannotAddInput, writerFailed(String), renderFailed }
 
+    /// The still of `track` as PNG data.
+    public static func stillPNG(_ track: SailTrack) -> Data? { SailReplayExporter(model: SailCardModel(track)).stillPNG() }
+
     /// The still (the replay's last frame) as PNG data.
     public func stillPNG() -> Data? {
         guard let cg = render(at: SailCardLayout.duration) else { return nil }
         #if os(iOS)
-        return UIImage(cgImage: cg).pngData()
+        let png = UIImage(cgImage: cg).pngData()
         #else
-        let rep = NSBitmapImageRep(cgImage: cg)
-        return rep.representation(using: .png, properties: [:])
+        let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])
         #endif
+        return png.map(SailPNG.strippingMetadata)
     }
 
     func render(at t: Double) -> CGImage? {
@@ -38,7 +44,10 @@ public struct SailReplayExporter {
         return r.cgImage
     }
 
-    public func export(to url: URL) async throws -> URL {
+    /// Same as `exportMP4(to:progress:)` without progress.
+    public func export(to url: URL) async throws -> URL { try await exportMP4(to: url, progress: nil) }
+
+    public func exportMP4(to url: URL, progress: ((Double) -> Void)?) async throws -> URL {
         try? FileManager.default.removeItem(at: url)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -74,8 +83,12 @@ public struct SailReplayExporter {
             ctx?.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
             CVPixelBufferUnlockBaseAddress(pb, [])
             adaptor.append(pb, withPresentationTime: CMTime(value: CMTimeValue(k), timescale: fps))
+            progress?(Double(k + 1) / Double(frames))
+            await Task.yield()
         }
         input.markAsFinished()
+        // The last frame lasts its 1/30 s, so the file is exactly 14 s.
+        writer.endSession(atSourceTime: CMTime(value: CMTimeValue(frames), timescale: fps))
         await writer.finishWriting()
         if writer.status != .completed { throw ExportError.writerFailed(writer.error?.localizedDescription ?? "finish") }
         return url

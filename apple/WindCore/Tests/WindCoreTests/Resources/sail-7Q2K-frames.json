@@ -1,0 +1,190 @@
+{
+ "id": "7Q2K",
+ "times": [
+  {
+   "t": 0,
+   "drawn": 0,
+   "furniture": 0,
+   "live": null,
+   "top": false,
+   "dots": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "values": {
+    "dist": "0.0",
+    "top": "0.0",
+    "time": "0",
+    "tacks": "0",
+    "gybes": "0"
+   },
+   "boat": null
+  },
+  {
+   "t": 3.5,
+   "drawn": 397,
+   "furniture": 1,
+   "live": "11:19 am · 6.4 kt",
+   "top": true,
+   "dots": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "values": {
+    "dist": "1.4",
+    "top": "8.7",
+    "time": "15",
+    "tacks": "6",
+    "gybes": "0"
+   },
+   "boat": {
+    "i": 397,
+    "x": 472.7,
+    "y": 566.4,
+    "heading": 210
+   }
+  },
+  {
+   "t": 7,
+   "drawn": 877,
+   "furniture": 1,
+   "live": "11:35 am · 7.1 kt",
+   "top": true,
+   "dots": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "values": {
+    "dist": "3.0",
+    "top": "8.7",
+    "time": "31",
+    "tacks": "8",
+    "gybes": "0"
+   },
+   "boat": {
+    "i": 877,
+    "x": 514.8,
+    "y": 639.3,
+    "heading": 213
+   }
+  },
+  {
+   "t": 10.5,
+   "drawn": 1357,
+   "furniture": 1,
+   "live": "11:51 am · 7.9 kt",
+   "top": true,
+   "dots": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "values": {
+    "dist": "4.6",
+    "top": "8.7",
+    "time": "47",
+    "tacks": "16",
+    "gybes": "0"
+   },
+   "boat": {
+    "i": 1357,
+    "x": 624.6,
+    "y": 573.2,
+    "heading": 357
+   }
+  },
+  {
+   "t": 14,
+   "drawn": 1508,
+   "furniture": 1,
+   "live": null,
+   "top": true,
+   "dots": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "values": {
+    "dist": "5.0",
+    "top": "8.7",
+    "time": "53",
+    "tacks": "16",
+    "gybes": "1"
+   },
+   "boat": null
+  }
+ ]
+}
