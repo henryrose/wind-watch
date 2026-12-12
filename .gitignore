@@ -31,3 +31,4 @@ apple/Config/Local.xcconfig
 # Capability loop (deploy Mac validation state, local only)
 .validate/
 docs/validate/
+_to_delete/

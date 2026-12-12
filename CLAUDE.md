@@ -112,3 +112,8 @@ commit. Before the PR: every suite (`server`, `WindCore`, `web`, `./build.sh all
 handoffs' acceptance lists. A text2sail slice that this repo consumes ships first, and the consumer hides the
 feature while the endpoint is absent. Never deploy from a dev session: the deploy Mac's scheduled task pulls
 merged PRs, validates (`docs/validate/`, `.validate/`, both git-ignored) and deploys when Henry fires it.
+Hand-off to Claude Code: stages 1–5 end by adding one row per slice to the Tasks table in `progress.md`
+(workstream `W`, ID `W-<slug>-<n>`, status `todo`, the dossier's prompt as the brief). Claude Code then runs
+`docs/LOOP_PROMPT.md` (capability mode) with `/loop`: it takes the next `todo` slice whose dependencies are
+merged, implements, verifies, opens the PR, marks the row `pr-open` with the URL, and waits for the merge before
+the next slice. Nothing here deploys.
