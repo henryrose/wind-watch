@@ -50,6 +50,12 @@ curl -i -H 'If-None-Match: "<that etag>"' https://wind-watch.<account>.workers.d
 
 Commit the `wrangler.toml` change (the KV id is not a secret).
 
+**`wind.watch/v1/*` route (t2s-endpoints 2, Dec 2026).** `wrangler.toml` now has `routes = [{ pattern = "wind.watch/v1/*", zone_name = "wind.watch" }]`
+and `[vars] T2S_ORIGIN`. Add the route on the first deploy after that merge: `pnpm deploy` (`wrangler deploy`) creates it
+from `routes`, so nothing is clicked. The zone must be proxied (orange cloud). Then check
+`curl -i https://wind.watch/v1/sails/next` (204 or 200, `Cache-Control: public, max-age=60`) and that
+`https://wind.watch/v1/wind` still answers. Pages keeps the rest of the apex.
+
 ## 3. Point the clients at it
 
 | File | Setting | Set to |

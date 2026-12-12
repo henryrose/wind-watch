@@ -215,6 +215,25 @@ RRFS horizon exactly as at the HRRR one.
 the NBM meta it already fetched for the tails, so it costs no extra meta request; no NBM meta → the NBM bake is
 skipped that cron. The apps never request it.
 
+#### 4.2c Proxied reads (text2sail), 12 Dec 2026
+
+The Worker also answers three nameless reads that belong to text2sail (`docs/capabilities/t2s-endpoints.md`,
+ADR 0001). It is routed onto `wind.watch/v1/*` so the site calls them same-origin; the apps keep `WW_API_BASE`.
+
+| wind.watch | text2sail | KV key |
+|---|---|---|
+| `GET /v1/sails/next` | `/api/v1/public/next-sail` (200 or 204) | `t2s:next` |
+| `GET /v1/replays?limit&since&venue` | `/api/v1/public/replays` (params allow-listed, re-serialised; `limit` 1–50) | `t2s:replays:<limit>:<since>:<venue>` |
+| `GET /v1/replays/<id>` (`^[A-HJ-NP-Z2-9]{4,8}$`) | `/api/v1/public/replays/<id>` (200 or 404); `still`/`video` rewritten to `https://wind.watch/v1/replays/<id>/…` | `t2s:replay:<id>` |
+
+- **Cache rule.** A KV copy (body + `{status, etag, fetchedAt, contentType}`) younger than 60 s is served without
+  asking text2sail. Older, text2sail is asked with a 4 s timeout; 200, 204 and 404 replace the copy.
+- **Stale rule.** On an upstream error, 5xx or timeout, a copy younger than 24 h is served with `X-WW-Stale: <age s>`;
+  otherwise 503 `{"error":"upstream"}`.
+- Headers: upstream `Content-Type`, `ETag` (upstream's, or re-hashed when the body was rewritten), `Cache-Control:
+  public, max-age=60`, CORS exposing `ETag, X-WW-Stale`; 304 on `If-None-Match`; HEAD honoured. Bad `limit`,
+  `since` or `venue` → 400 before any upstream call; a bad id → 404. Usage kind `t2s`.
+
 ### 4.3 What is computed where
 
 | Computed on the Worker | Computed on device |

@@ -59,7 +59,8 @@ const byDay = `
   SELECT toDate(timestamp) AS day, blob1 AS surface,
          SUM(_sample_interval) AS requests,
          SUM(IF(blob4 = '200', _sample_interval, 0)) AS new_data,
-         SUM(IF(blob3 = 'custom', _sample_interval, 0)) AS custom
+         SUM(IF(blob3 = 'custom', _sample_interval, 0)) AS custom,
+         SUM(IF(blob3 = 't2s', _sample_interval, 0)) AS t2s
   FROM ${DATASET} WHERE ${since}
   GROUP BY day, surface ORDER BY day DESC, surface`;
 const byVersion = `
@@ -72,6 +73,6 @@ const [days_, versions] = await Promise.all([sql(account, byDay), sql(account, b
 
 console.log(`Wind Watch requests, last ${days} days (new_data = 200, the rest were 304 "unchanged" or errors)\n`);
 if (!days_.length) console.log("  no requests recorded yet");
-else console.table(days_.map((r) => ({ day: r.day, surface: r.surface, requests: +r.requests, new_data: +r.new_data, custom: +r.custom })));
+else console.table(days_.map((r) => ({ day: r.day, surface: r.surface, requests: +r.requests, new_data: +r.new_data, custom: +r.custom, t2s: +r.t2s })));
 console.log("\nBy version");
 console.table(versions.map((r) => ({ surface: r.surface, version: r.version || "-", requests: +r.requests, last_seen: r.last_seen })));

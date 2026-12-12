@@ -8,19 +8,22 @@ import { MODELS, SHORT_MODELS, fetchForecast, fetchMeta, fetchNbm, fetchNbmMeta,
 import { serializePayload } from "./stableStringify.js";
 import { transform } from "./transform.js";
 import type { Extended, Location, OpenMeteoMeta, Payload } from "./types.js";
+import { proxyTarget, serveProxied } from "./t2s.js";
 import { CLIENT_HEADER, recordUsage } from "./usage.js";
 
 export interface Env {
   WIND: KVNamespace;
   /** Analytics Engine dataset for request counts; optional so tests and local dev run without it. */
   USAGE?: AnalyticsEngineDataset;
+  /** text2sail origin for the proxied public reads (`src/t2s.ts`); wrangler `[vars]`. */
+  T2S_ORIGIN?: string;
 }
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": `If-None-Match, ${CLIENT_HEADER}`,
-  "Access-Control-Expose-Headers": "ETag",
+  "Access-Control-Expose-Headers": "ETag, X-WW-Stale",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -364,6 +367,14 @@ export default {
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return jsonError(404, "not_found", request.method === "HEAD");
+    }
+    const t2s = proxyTarget(url);
+    if (t2s) {
+      const res = "error" in t2s
+        ? jsonError(t2s.error, t2s.code, request.method === "HEAD")
+        : await serveProxied(request, env, t2s, { cors: CORS_HEADERS, etagFor, etagMatches });
+      recordUsage(env.USAGE, request, "t2s", res.status);
+      return res;
     }
     if (url.pathname !== "/v1/wind") return jsonError(404, "not_found", request.method === "HEAD");
 

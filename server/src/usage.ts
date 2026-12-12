@@ -8,7 +8,7 @@
 //
 // Schema (keep in sync with scripts/usage.mjs):
 //   index1  surface
-//   blob1   surface   blob2 version   blob3 location ("default" | "custom")
+//   blob1   surface   blob2 version   blob3 kind ("default" | "custom" | "t2s", the text2sail proxy)
 //   blob4   status ("200" | "304" | "4xx/5xx code")   blob5 country
 //   double1 1 (one request)
 
@@ -30,18 +30,23 @@ export function parseClient(raw: string | null): { surface: string; version: str
   return { surface: SURFACES.has(surface) ? surface : "other", version: rest.join("/").slice(0, 32) };
 }
 
-export function usagePoint(request: Request, custom: boolean, status: number): UsagePoint {
+/** What was asked for: the default location, a custom one, or a proxied text2sail read (`/v1/sails/*`, `/v1/replays*`). */
+export type UsageKind = "default" | "custom" | "t2s";
+
+const kindOf = (k: boolean | UsageKind): UsageKind => (k === true ? "custom" : k === false ? "default" : k);
+
+export function usagePoint(request: Request, custom: boolean | UsageKind, status: number): UsagePoint {
   const { surface, version } = parseClient(request.headers.get(CLIENT_HEADER));
   const country = String((request as { cf?: { country?: unknown } }).cf?.country ?? "");
   return {
     indexes: [surface],
-    blobs: [surface, version, custom ? "custom" : "default", String(status), country],
+    blobs: [surface, version, kindOf(custom), String(status), country],
     doubles: [1],
   };
 }
 
 /** Never throws: counting must not break serving. A missing binding (tests, local dev) is a no-op. */
-export function recordUsage(dataset: AnalyticsEngineDataset | undefined, request: Request, custom: boolean, status: number): void {
+export function recordUsage(dataset: AnalyticsEngineDataset | undefined, request: Request, custom: boolean | UsageKind, status: number): void {
   if (!dataset) return;
   try {
     dataset.writeDataPoint(usagePoint(request, custom, status));

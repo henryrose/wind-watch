@@ -171,6 +171,19 @@ Failure modes (server side; the client rows are in `docs/DESIGN.md` §6.2):
 | Bad `lat`/`lon` | `400 {"error":"bad_location"}` | Error |
 | Custom path: upstream down and nothing cached | `502 {"error":"upstream"}` | Error; default location unaffected |
 
+## text2sail proxy
+
+`src/t2s.ts` serves text2sail's public reads on `wind.watch/v1/*` (DESIGN §4.2c): `GET /v1/sails/next`,
+`GET /v1/replays?limit&since&venue`, `GET /v1/replays/<id>`. A KV copy younger than 60 s is served without asking
+text2sail; on an upstream failure a copy younger than a day is served with `X-WW-Stale: <age s>`, else 503.
+
+- Upstream: `T2S_ORIGIN` (`[vars]` in `wrangler.toml`, `https://text2sail.fly.dev`). Locally, copy
+  `.dev.vars.example` to `.dev.vars` (git-ignored) or pass `--var T2S_ORIGIN:http://localhost:3000`.
+- Try it: in text2sail run `pnpm dev`; here `pnpm dev --port 8787`; then `curl -i localhost:8787/v1/sails/next`
+  (204 with no outing, 200 after you seed one in `/sim`). A second call within 60 s is served from KV. Stop
+  text2sail and wait a minute to see `X-WW-Stale`.
+- `pnpm usage` counts these requests in the `t2s` column.
+
 ## Costs and limits actually used
 
 | Item | Free-plan limit | This Worker |

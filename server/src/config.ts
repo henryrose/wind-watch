@@ -48,3 +48,17 @@ export const CUSTOM_CACHE_ORIGIN = "https://wind-watch.cache";
 export const CUSTOM_CACHE_TTL = 600;
 
 export const USER_AGENT = "wind-watch/1 (personal, non-commercial)";
+
+// ---------------------------------------------------------------------------
+// text2sail proxy (docs/capabilities/t2s-endpoints.md §4.2, DESIGN §4.2c)
+
+/** Default upstream when `env.T2S_ORIGIN` is unset (wrangler `[vars]` sets it; `.dev.vars` may point at localhost). */
+export const T2S_DEFAULT_ORIGIN = "https://text2sail.fly.dev";
+/** A KV copy younger than this is served without asking text2sail, seconds. */
+export const T2S_FRESH_S = 60;
+/** When text2sail fails, a copy younger than this is served with `X-WW-Stale`, seconds. */
+export const T2S_STALE_MAX_S = 86400;
+/** Upstream fetch timeout, ms. */
+export const T2S_UPSTREAM_TIMEOUT_MS = 4000;
+/** Public site origin; the proxy rewrites replay media paths onto it. */
+export const SITE_ORIGIN = "https://wind.watch";
