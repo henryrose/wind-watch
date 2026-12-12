@@ -10,7 +10,7 @@ let package = Package(
     targets: [
         .target(
             name: "WindCore",
-            resources: [.copy("Resources/payload-reference.json"), .copy("PrivacyInfo.xcprivacy")],
+            resources: [.copy("Resources/payload-reference.json"), .copy("Resources/sail-7Q2K.json"), .copy("PrivacyInfo.xcprivacy")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(

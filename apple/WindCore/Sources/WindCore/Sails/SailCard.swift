@@ -162,7 +162,7 @@ public struct SailCard: View {
                 ctx.stroke(line(P[i], P[i + 1]), with: .color(Self.ground), style: StrokeStyle(lineWidth: 13, lineCap: .round))
             }
             for i in 0..<n {
-                ctx.stroke(line(P[i], P[i + 1]), with: .color(Self.speed((pts[i][2] + pts[i + 1][2]) / 2)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                ctx.stroke(line(P[i], P[i + 1]), with: .color(Self.speed(model.segmentKt[i])), style: StrokeStyle(lineWidth: 7, lineCap: .round))
             }
         }
         for (d, on) in zip(model.dots, F.dotsShown) where on {
@@ -200,7 +200,7 @@ public struct SailCard: View {
         if n > 0 {
             for i in 0..<n {
                 ctx.stroke(line(CGPoint(x: model.traceX(i), y: model.traceY(pts[i][2])), CGPoint(x: model.traceX(i + 1), y: model.traceY(pts[i + 1][2]))),
-                           with: .color(Self.speed((pts[i][2] + pts[i + 1][2]) / 2)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                           with: .color(Self.speed(model.segmentKt[i])), style: StrokeStyle(lineWidth: 3, lineCap: .round))
             }
         }
         for (d, on) in zip(model.dots, F.dotsShown) where on {
@@ -223,3 +223,23 @@ public struct SailCard: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("SailCard · still · 1080") {
+    if let t = try? SailTrack.load(fixture: "sail-7Q2K") {
+        SailCard(model: SailCardModel(t)).frame(width: 1080, height: 1080)
+    }
+}
+
+#Preview("SailCard · still · 360") {
+    if let t = try? SailTrack.load(fixture: "sail-7Q2K") {
+        SailCard(model: SailCardModel(t)).frame(width: 360, height: 360)
+    }
+}
+
+#Preview("SailCard · replay · 6 s") {
+    if let t = try? SailTrack.load(fixture: "sail-7Q2K") {
+        SailCard(model: SailCardModel(t), time: 6).frame(width: 360, height: 360)
+    }
+}
+#endif
