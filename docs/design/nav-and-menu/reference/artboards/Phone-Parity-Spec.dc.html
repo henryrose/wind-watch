@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iOS ↔ web parity — gaps, screens, simplifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0;background:#262D36}</style></helmet>
+<div style="width: 1400px; height: 900px; box-sizing: border-box; padding: 40px 44px; background: #0B0E12; color: #FFFFFF; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 36px; font-size: 13px; line-height: 1.5">
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">Where iOS and web have drifted (9 Dec)</div>
+    <table style="border-collapse: collapse; font-size: 12px; color: #C7CED8; width: 100%"><thead><tr style="color: #9AA4B1; font-size: 11px; text-align: left; letter-spacing: 0.06em; text-transform: uppercase"><th style="padding: 4px 8px">Thing</th><th style="padding: 4px 8px">Web (live)</th><th style="padding: 4px 8px">iOS (1.2)</th></tr></thead><tbody>
+      <tr><td style="padding: 6px 8px; border-bottom: 1px solid #222831; color: #FFFFFF; font-weight: 600; vertical-align: top">Sail Replays</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">List, share page, nav item, cards from 7 sails</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">WindCore drawing + exporter written, no screens</td></tr>
+      <tr><td style="padding: 6px 8px; border-bottom: 1px solid #222831; color: #FFFFFF; font-weight: 600; vertical-align: top">Text to Sail</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">Nav item, home card, fleet card on replays, landing page</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">Nothing</td></tr>
+      <tr><td style="padding: 6px 8px; border-bottom: 1px solid #222831; color: #FFFFFF; font-weight: 600; vertical-align: top">Model run label</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">Tooltip planned (follow-up B)</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">Plain text in the trust line</td></tr>
+      <tr><td style="padding: 6px 8px; border-bottom: 1px solid #222831; color: #FFFFFF; font-weight: 600; vertical-align: top">Models</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">HRRR default; {m("/compare")} shows HRRR · RRFS · NBM side by side</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">HRRR | RRFS switch in About; NBM after the horizon; no compare</td></tr>
+      <tr><td style="padding: 6px 8px; border-bottom: 1px solid #222831; color: #FFFFFF; font-weight: 600; vertical-align: top">Chrome</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">One header, one footer, no duplicate pitches</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">Gear → Locations → About; settings mixed into About</td></tr>
+      <tr><td style="padding: 6px 8px; border-bottom: 1px solid #222831; color: #FFFFFF; font-weight: 600; vertical-align: top">Locations</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">None (designed, not built)</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">Up to 12, naming, Current Location, Welcome chooser</td></tr>
+      <tr><td style="padding: 6px 8px; border-bottom: 1px solid #222831; color: #FFFFFF; font-weight: 600; vertical-align: top">Sky band, °F/°C, sun markers, 48 h / 7 d</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">Yes</td><td style="padding: 6px 8px; border-bottom: 1px solid #222831; vertical-align: top">Yes</td></tr>
+    </tbody></table>
+    <div style="color: #C7CED8">Two gaps run iOS-ward (replays, Text to Sail), one runs web-ward (locations). This row closes the iOS ones and borrows the web clean-up's discipline: one way in to everything that isn't the forecast, settings in one place, nothing above the chart.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">The screens</div>
+    <div style="display: grid; grid-template-columns: 104px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Menu</b><span>The header gear becomes a ⋯ button that opens a half sheet: <b>Locations · Sail Replays · Text to Sail</b> (the web nav, plus the thing the web lacks), then <b>Temperature · Forecast model · About</b>. Each row carries its state as a subtitle, so the sheet is also a status glance. This is the whole app map; nothing else needs a tab.</span>
+      <b style="color: #FFFFFF">Main</b><span>Unchanged above the chart. Under the summary, the <b>sailable nudge</b> (web follow-up C7): a one-line row when the next 48 h has a daylight window of 7–20 kn, linking to Text to Sail; absent otherwise. Under the hourly table, the <b>Sail Replays row</b> (8 Dec). The trust line's run label is a dotted-underline term; tap → popover with the two-sentence explanation and "About the models →".</span>
+      <b style="color: #FFFFFF">Text to Sail</b><span>Lockup-free screen titled Text to Sail: the web landing page's H1 and one-paragraph pitch, a <b>Next sail</b> card when text2sail's nameless endpoint has one, the white <b>Text SAIL to (877) 360-6751</b> button (opens Messages with the body filled; the legal line under it), the three steps as rows, and a link to the full page. No sign-in, no account: it is the same SMS list, reached from the app.</span>
+      <b style="color: #FFFFFF">About</b><span>Trimmed like the web privacy page: the models in one paragraph (HRRR / RRFS / NBM and what the run label means) with "Compare the three on the web →", the Beaufort ramp as one strip, Privacy and the Open-Meteo credit as rows, version by the lockup. Temperature and Forecast model <b>move out</b> to the menu sheet.</span>
+      <b style="color: #FFFFFF">Replays</b><span>As designed 8 Dec (list, detail, empty) — unchanged, now reached from the menu as well as the row.</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">Simplifications (the web clean-up, applied to iOS)</div>
+    <div style="display: grid; grid-template-columns: 104px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">One way in</b><span>Locations, Replays, Text to Sail, settings and About all hang off one button. Today Locations is behind the gear and About behind Locations; the Welcome chooser and the Current Location row stay where they are.</span>
+      <b style="color: #FFFFFF">Settings ≠ About</b><span>Two segmented controls (°F | °C, HRRR | RRFS) leave the About page for the sheet, where they are one tap away and visibly current. About becomes reading, not configuring.</span>
+      <b style="color: #FFFFFF">Fewer words</b><span>The About model text drops from three cards of prose to one paragraph; the Beaufort legend from a ten-row table to a strip with a range under each swatch. The footer on Main stays one line.</span>
+      <b style="color: #FFFFFF">Same labels</b><span>Run label, "as of", "ends", Beaufort, sun markers: the same two sentences on iOS, web tooltip and compare page, so the three never disagree.</span>
+      <b style="color: #FFFFFF">Nothing above the chart</b><span>The nudge sits under the summary, never above the chart; the Replays row under the table. The forecast is still the glance.</span>
+      <b style="color: #FFFFFF">Watch</b><span>Untouched. Settings already has Model; it gains nothing from this round.</span>
+    </div>
+    <div style="margin-top: auto; padding: 12px 14px; border-radius: 10px; background: #171C23; color: #9AA4B1; font-size: 12px">Decide: (1) ⋯ menu button, or keep the gear glyph with the new sheet? (2) should the Text to Sail screen exist at all, or should the menu row open Messages directly with SAIL filled in (one tap fewer, no explanation)? (3) build web Locations next, or leave the web single-spot?</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

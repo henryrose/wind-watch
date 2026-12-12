@@ -4,7 +4,7 @@ Queue #5 · repo: wind-watch (`apple/WindCore`, `apple/WindWatch`, `web/`) · ma
 
 > **One-pass dossier.** Stages 1–5 written in one sitting from `SIGNOFF-2026-12-12.md` §5 (default wording accepted). Stage 6 is the hand-off for unattended Claude Code. No dependencies; small.
 
-Sources: sign-off §5, `web/app.js` (`runLabelHtml`, `runHint`, `setRunPop`, `#run-pop`), `web/compare.html#reading`, `apple/WindWatch/HeaderView.swift` (trust line), `apple/Shared/*TrustLineView*` / `WindCore/UI/TrustLineView.swift`, `WindCore/Trust.swift` (`TrustLine` strings), `AboutView.swift` model paragraph, canvas board `Phone-Main-Catchup` (run-label popover).
+Sources: sign-off §5, `web/app.js` (`runLabelHtml`, `runHint`, `setRunPop`, `#run-pop`), `web/compare.html#reading`, `apple/WindWatch/HeaderView.swift` (trust line), `apple/Shared/*TrustLineView*` / `WindCore/UI/TrustLineView.swift`, `WindCore/Trust.swift` (`TrustLine` strings), `AboutView.swift` model paragraph, canvas board `Phone-Main-Catchup` (run-label popover). Renders of the canvas boards: `docs/design/run-label/reference/renders/` (artboards beside them).
 
 ## 1. PM · coherence — done 2026-12-12
 

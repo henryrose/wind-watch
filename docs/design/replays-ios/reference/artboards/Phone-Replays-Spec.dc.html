@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sail Replays in the iOS app — placement, sync, sharing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0;background:#262D36}</style></helmet>
+<div style="width: 1400px; height: 900px; box-sizing: border-box; padding: 40px 44px; background: #0B0E12; color: #FFFFFF; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 36px; font-size: 13px; line-height: 1.5">
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">Where it lives in the app</div>
+    <div style="color: #C7CED8">Not a tab. The forecast screen is a glance — open, read the wind, close — and a tab bar would make every launch a choice between two things. Sail Replays is a <b>row under the Hourly table</b>, in the same shape as that row: a 34 px thumbnail of the newest sail, "Sail Replays", the count and the last date, a chevron. It pushes the list. The row is present only once a sail has been recorded; before that the section is reachable from About, so a sailor who has never recorded never sees a dead feature on the forecast.</div>
+    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">List</b><span>Grouped by month, newest first. Row = 64 px thumbnail · date · venue (16 Semibold) · tacks · nm · kt · min (13 body) · status: <b>Shared</b> with a blue dot, or <b>On this phone</b>. Swipe left: Delete. A sync row at the bottom of the list ("Last synced from your watch 2 min ago · tap to sync now"). Footer card: the identity shown on cards (username · boat · number) → profile.</span>
+      <b style="color: #FFFFFF">Detail</b><span>Title = date. The card at full content width (370 pt) with the Replay pill; tap plays the replay in place (same {m("seek(t)")} drawing, no video). <b>Share</b> primary, full width, white — writes the still PNG and the MP4 to the share sheet. Settings list: Hide start &amp; finish (on), Boat (per-sail override of the profile boat), Headline caption (the share-sheet text; default "Watch me sail"), Shared / link / Copy. Bottom: Unshare · Delete sail.</span>
+      <b style="color: #FFFFFF">Empty</b><span>One card: how to record on the watch. No illustration beyond a line drawing of the watch; no onboarding flow.</span>
+      <b style="color: #FFFFFF">Landscape</b><span>None for these screens; the card is square.</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">Recording, syncing, sharing (ADR 0001)</div>
+    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Watch records</b><span>A Record page to the left of Now on the watch (not drawn here): Start, a live strip of elapsed · kt · heading, Stop. HealthKit workout session for background GPS; 1 s fixes; works with the phone at home. Recording stays on the watch until it syncs.</span>
+      <b style="color: #FFFFFF">Phone curates</b><span>WatchConnectivity transfers finished recordings when the phone is reachable; the list shows the sync row's state. The phone computes the card locally (WindCore port of {m("sailcard2.py")}): trim, maneuvers, stats, wind from the nearest station via the Worker. Everything a sailor sees before sharing is computed on the phone, offline.</span>
+      <b style="color: #FFFFFF">Share = publish</b><span>Private by default. Share does two things: opens the share sheet with the still + MP4, and (when signed in) uploads the trimmed track, stats and card to text2sail so {m("wind.watch/r/&lt;id&gt;")} exists. Not signed in → the sheet still works with the images; the link row offers "Sign in to get a link" (SMS code, text2sail's existing flow).</span>
+      <b style="color: #FFFFFF">Identity</b><span>Username comes from the text2sail sign-in; boat class + sail number are the profile's boats (one default, per-sail override). Both are editable from the list's footer card and from About.</span>
+      <b style="color: #FFFFFF">Unshare</b><span>Removes the page and the list row on the web within a minute; the local sail stays. Delete removes the local sail and, if shared, unshares first.</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">Rules and fixtures</div>
+    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Forecast first</b><span>Nothing about replays appears above the Hourly table row. Complications and the watch strip are untouched. The eyebrow lockup, hero, chart and trust line are exactly as specified.</span>
+      <b style="color: #FFFFFF">No feed</b><span>The app shows only this sailor's sails. Other people's replays are a web thing ({m("/replays")}); the app may link there from About, nothing more.</span>
+      <b style="color: #FFFFFF">Type</b><span>Same tokens as the rest of the phone: card {m("#171C23")}, hairline rows, 16/13 row type, 28 Bold screen titles, {m("#4FA3D8")} for links and the shared dot. The card inside the detail is the export drawing scaled, never re-laid-out.</span>
+      <b style="color: #FFFFFF">Fixtures</b><span>Add {m("WW_SCREEN=replays|replay")} and {m("WW_SAILS=0|3")} to the fixture launch args, using the 5 Dec track from {m("docs/sails/data/")} and the two PSSC tracks as the three sample sails.</span>
+    </div>
+    <div style="margin-top: auto; padding: 12px 14px; border-radius: 10px; background: #171C23; color: #9AA4B1; font-size: 12px">Decide: (1) row under the table (drawn) vs a tab bar — revisit if recording becomes a daily habit; (2) should Share require sign-in, or stay image-only until the sailor wants a link (drawn: image-only works); (3) per-sail boat override, or profile boat only?</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
