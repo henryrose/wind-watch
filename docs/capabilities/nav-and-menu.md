@@ -73,6 +73,14 @@ What: everything in §4. Exact copy: rows `Locations`, `Sail Replays`, `Text to 
 - Canvas renders not exported: the claude.ai canvas is private and wasn't reachable from this session. `docs/design/ios-catchup/HANDOFF.md` copies §3 and points at the screenshots; exporting the three boards is left to Cowork.
 - Watch follow-through not checked live: the simulator pairs on this Mac are 18 Pro Max + Series 12, and the flip needs taps inside the sheet. The menu uses the same `session.setModel` binding that About used, so the sync path is unchanged; `ForecastSessionTests` pass.
 
+- **Update after merge (2026-12-12):** the boards were exported by hand to `docs/design/nav-and-menu/reference/` (commit "docs: export canvas renders per capability"), so the handoff moved from `docs/design/ios-catchup/` to `docs/design/nav-and-menu/HANDOFF.md`. Comparing `Phone-Menu.png` with what shipped in #10 (which follows the §3 text), the board differs:
+  - no glyphs on the rows;
+  - a `Wind Watch` lockup at the top of the sheet;
+  - the `⋯` in a filled `card` circle;
+  - no captions under Temperature and Forecast model;
+  - richer subtitles: `Port Townsend Bay · 5 of 12`, `3 sails · last Sat 5 Dec`, `Join sails by text · Port Townsend`, and About `Models, Beaufort colours, privacy · 1.2`.
+  These need a decision (board or §3). If the board wins, it's a small follow-up slice in `MenuSheet` / `MenuSubtitle`. Not changed here.
+
 ## 7. Engineer · verify
 
 Slice 1: `swift test` (+6 `MenuRouteTests`); `./build.sh all`; screenshots in `docs/screenshots/nav-and-menu/` (main-ellipsis, menu-medium, menu-large, menu-ax3, about, placeholder-replays) checked on the iPhone 18 Pro simulator.

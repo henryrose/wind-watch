@@ -146,3 +146,19 @@ What: `web/lib/sails-source.js`; `config.js` `sailsBase: ""`; `replays.js` / `re
 
 **Slice 4 — wind-watch — `cap/t2s-endpoints/4`**
 What: fixtures `fixtures/t2s/next-sail.json`, `fixtures/t2s/replays-list.json` (two rows copied from `sails.json`), `fixtures/t2s/replay-7Q2K.json`; server tests and web tests read them; `tools/local-test-day.sh` stub in `web/tools/` (runs `node --test`, starts `python3 -m http.server 8080`, prints the URLs `…/web/replays/?fixture=1` and `…/web/r/7Q2K/`); README notes. Verify: suites green. PR title above.
+
+### Slice 1 notes (Claude Code, 2026-12-12)
+
+- `publicRoutes(app, limiter?)` takes no config: the time zone is text2sail's `TZ` constant (`America/Los_Angeles`), not a config field.
+- `limit` junk (`ten`) is a 400; numeric values outside 1–50 are clamped (`500` → 50, `0` → 1), as §4.1 asks for `limit=500`.
+- The limiter keys on `Fly-Client-IP`, then the first `X-Forwarded-For` hop. Requests with neither share one bucket.
+- `ETag` is `"sha256-<16 hex>"`, the Worker's exact form, so slice 2 can pass it through.
+- `pnpm check` was run as its three steps (`tsc`, `eslint src`, `vitest run`) because corepack wanted to download pnpm 11.1.2 on this machine.
+
+## 7. Engineer · verify
+
+Slice 1: 165 passed (16 new), typecheck and lint clean. Live: 204 with no outings; 200 with `spotsOpen 2` after a `/sim` outing (3 spots, 1 joined); no names or phones in the body.
+
+## 9. Open the PR
+
+Slice 1 PR: https://github.com/henryrose/text2sail/pull/9
