@@ -1025,13 +1025,15 @@ const MODEL_WORDS = {
 };
 
 // §B: the run label in plain words. The label itself stays "HRRR 17Z" (the model's own name for
-// the run, as on /compare and in the data); this explains it in place.
-export function runHint(forecast, tz) {
+// the run, as on /compare and in the data); this explains it in place. The web says "this page";
+// the iPhone says "this device" (`subject`). fixtures/run-hints.json pins the device wording for
+// both this function and WindCore's Copy.runHint.
+export function runHint(forecast, tz, { subject = 'page' } = {}) {
   const model = modelLabel(forecast.model);
   const hh = String(forecast.runAt.getUTCHours()).padStart(2, '0');
   const local = `${hour12At(forecast.runAt, tz).replace(/(am|pm)$/, ' $1')} ${tzAbbrev(forecast.runAt, tz)}`;
   return `${model} is ${MODEL_WORDS[model]}. ${hh}Z is the model run that started at ${hh}:00 UTC (${local}). ` +
-    '"as of" is when this page last got new data.';
+    `"as of" is when this ${subject} last got new data.`;
 }
 
 // §C7: the first daylight stretch in the next 48 h with sustained wind of 7–20 kn for at least

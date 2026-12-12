@@ -1,0 +1,13 @@
+{
+  "about": "The run-label hint (docs/capabilities/run-label.md), device wording. web/test/derive.test.js checks runHint(forecast, tz, {subject: 'device'}) and WindCore's CopyTests checks Copy.runHint against these strings.",
+  "cases": [
+    { "model": "ncep_hrrr_conus", "runAt": "2026-12-12T17:00:00Z", "tz": "America/Los_Angeles", "run": "HRRR 17Z",
+      "text": "HRRR is NOAA's 3 km hourly wind model. 17Z is the model run that started at 17:00 UTC (9 am PST). \"as of\" is when this device last got new data." },
+    { "model": "ncep_hrrr_conus", "runAt": "2026-10-21T15:00:00Z", "tz": "America/Los_Angeles", "run": "HRRR 15Z",
+      "text": "HRRR is NOAA's 3 km hourly wind model. 15Z is the model run that started at 15:00 UTC (8 am PDT). \"as of\" is when this device last got new data." },
+    { "model": "ncep_rrfs_conus", "runAt": "2026-07-04T12:00:00Z", "tz": "America/Los_Angeles", "run": "RRFS 12Z",
+      "text": "RRFS is NOAA's 3 km Rapid Refresh Forecast System, HRRR's successor. 12Z is the model run that started at 12:00 UTC (5 am PDT). \"as of\" is when this device last got new data." },
+    { "model": "ncep_hrrr_conus", "runAt": "2027-01-10T00:00:00Z", "tz": "America/Los_Angeles", "run": "HRRR 00Z",
+      "text": "HRRR is NOAA's 3 km hourly wind model. 00Z is the model run that started at 00:00 UTC (4 pm PST). \"as of\" is when this device last got new data." }
+  ]
+}

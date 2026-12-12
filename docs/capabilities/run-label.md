@@ -53,6 +53,21 @@ Common: read repo `CLAUDE.md` "Capability loop", this dossier. Branch from `main
 **Slice 1 — `cap/run-label/1`** (after `W-nav-and-menu-1` merged, for `Copy.modelParagraph`)
 What: §4 in full. Fixture strings exactly: HRRR 17Z PST → `HRRR is NOAA's 3 km hourly wind model. 17Z is the model run that started at 17:00 UTC (10 am PST). "as of" is when this device last got new data.` Screenshots: `docs/screenshots/run-label/ios-popover.png` (`WW_FIXTURE=1 WW_POPOVER=run`), `ios-underline.png`, `ios-popover-ax3.png`. Web: no visual change; `node --test` count goes up by ≥ 4. PR title: `run-label 1/1: iOS run-label popover; runHint shared through fixtures/run-hints.json`.
 
+### Slice 1 notes (Claude Code, 2026-12-12)
+
+- **The example's local time is wrong.** 17:00 UTC in December is **9 am PST**, not 10 am. The fixture keeps the dossier's sentence but with the correct time (`2026-12-12T17:00Z` → `9 am PST`). The other three cases: HRRR 15Z PDT (the reference payload's run), RRFS 12Z PDT, and HRRR 00Z, where the local time is 4 pm the previous day.
+- **Fixture shape:** `{about, cases: [{model, runAt, tz, run, text}]}`. It uses the run's ISO time instead of `now`, because the hint depends only on the run (PST/PDT follows the run's date). `model` is the payload's model string. Both tests also check that `runLabel` gives `run`.
+- **Device vs page:** the web keeps "this page" (§1: "The web keeps what it has"). `runHint(forecast, tz, {subject: 'device'})` gives the iPhone wording the fixture pins, so one function produces both. A test pins the web default.
+- **NBM:** the dossier asks that an NBM-only slot still name the live run. The hint has no per-slot input; the label is `forecast.run`, so a web test checks that the 7-day reference payload (with `extended`) says HRRR and never NBM. `ForecastModel` has no NBM case in Swift, so the Swift hint can't say NBM either.
+- **Swift signature:** `Copy.runHint(model:runAt:tz:)` instead of `runUTCHour:at:`. The run's `Date` gives the UTC hour and the PST/PDT abbreviation for the run itself. About: `Copy.asOfSentence` is the last sentence of both `modelParagraph` and the hint (`modelParagraphEndsLikeTheHint`). That replaces a `runHintGeneric` constant, because the paragraph doesn't name a run hour.
+- **Trust line:** `TrustLineView(runLabel: (Text) -> AnyView)`. When it's set and the line names the run, the line is split into before / run / after. The after part keeps the NBM run's amber and the suffix. The run gets `.underline(pattern: .dot)` in the line colour at 60 %. The watch and the widgets pass nothing and keep one `Text` (`TrustRunSplitTests`).
+- **Popover:** `.popover` + `.presentationCompactAdaptation(.popover)`, solid `card` background (no material, so Reduce Transparency changes nothing). It is 280 pt at the default size, and the 15 pt text grows with Dynamic Type via `@ScaledMetric`, widening up to 360 pt. Popovers don't inherit the trust line's `lineLimit(1)` reset or the root's type-size override, so both are set explicitly. The link uses the About link colour `#9BB7D4` (Tokens has no `accent`), with the §3 wording `What's a model run? →`. The board's "About the models" and "this phone" lose to §3 and §1.
+- VoiceOver: the run is a button labelled `HRRR 15Z, what this means`. The rest of the line stays readable as one label. Not walked with VoiceOver in the simulator.
+
+## 9. Ship
+
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/12
+
 ## Local test day
 
 - Simulator: tap `HRRR 17Z` in the header → popover with the two sentences and a working link; tap outside closes; VoiceOver reads it as a button.

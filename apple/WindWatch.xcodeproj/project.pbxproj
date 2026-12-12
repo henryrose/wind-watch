@@ -53,6 +53,7 @@
 		E89AB377FED9C9186DFAA7DA /* LocationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D621A0C7FB12162CDE86EAD2 /* LocationSettingsView.swift */; };
 		EB23BF4BA21F5D58CBB6D66F /* RectangularComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB2CC3B4E05231D4E1B6EC8 /* RectangularComplicationView.swift */; };
 		EDA9225747447562009E0575 /* CurrentLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CEDC28C63CFF6F86D9AB90 /* CurrentLocation.swift */; };
+		F3CF619DF6DF5783AE02FE4D /* RunLabelPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBC134169451E5E38491DAA6 /* RunLabelPopover.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -132,6 +133,7 @@
 		A99C960818A399362EF9E02F /* LocationSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSync.swift; sourceTree = "<group>"; };
 		B968EE644A9F48069E6AD893 /* WindWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindWatchApp.swift; sourceTree = "<group>"; };
 		C87895AEBED867A32107AFC9 /* PlaceNamer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceNamer.swift; sourceTree = "<group>"; };
+		CBC134169451E5E38491DAA6 /* RunLabelPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLabelPopover.swift; sourceTree = "<group>"; };
 		CC9DC83D2DFECBB672B78EE0 /* WindWatchComplications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindWatchComplications.swift; sourceTree = "<group>"; };
 		CDEBA8472F1941D436D61CB4 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		D5CEDC28C63CFF6F86D9AB90 /* CurrentLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrentLocation.swift; sourceTree = "<group>"; };
@@ -269,6 +271,7 @@
 				96DB0A0C4166C4FDFBDAE499 /* NowBlock.swift */,
 				C87895AEBED867A32107AFC9 /* PlaceNamer.swift */,
 				E0409C6DDFD25D26AF356086 /* PrivacyInfo.xcprivacy */,
+				CBC134169451E5E38491DAA6 /* RunLabelPopover.swift */,
 				645683FBE6A718940C38C805 /* SegmentedPicker.swift */,
 				1EF9BC3E5E40045ECEE7039F /* WelcomeView.swift */,
 				F32627786F49BCD4FE518DB9 /* WindWatch.entitlements */,
@@ -499,6 +502,7 @@
 				0F696B49D48B578597A754A0 /* MenuSheet.swift in Sources */,
 				B19DFB68BD943E2B9F8CAAE0 /* NowBlock.swift in Sources */,
 				DFAF517FF6A2401BA5033D74 /* PlaceNamer.swift in Sources */,
+				F3CF619DF6DF5783AE02FE4D /* RunLabelPopover.swift in Sources */,
 				E0AD5A895901DE4C4C7FBFE8 /* SegmentedPicker.swift in Sources */,
 				539598641F46C2ADB0A1C453 /* WelcomeView.swift in Sources */,
 				3E79661177AA9456989056B9 /* WindWatchApp.swift in Sources */,
