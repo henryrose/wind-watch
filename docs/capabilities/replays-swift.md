@@ -79,6 +79,24 @@ What: `SailReplayPlayer` (§4.1, Reduce Motion path), exporter through `ImageRen
 **Slice 3 — `cap/replays-swift/3`**
 What: `SailBuilder` and `GPXParser` (§4.1), fixtures `sail-7Q2K.gpx` (generate from the raw fixes with `export-frames.mjs --gpx`), tests `builderReproducesFixtureStats`, `gpxEndToEnd`, `gpxRejectsEntityExpansion`, `builderNeverKeepsTheDock`, `twoFilesStitchIntoOneSession`. Verify: `swift test`. No screenshots. PR title: `replays-swift 3/3: SailBuilder + GPX parser (port of build-sails.mjs)`.
 
+### Slice 1 notes (Claude Code, 2026-12-12)
+
+- Stage 1's "none of it has been compiled" was out of date: on `main` the Sails code already built in the package and its nine tests passed (197 in all). The slice became the restructure and the new items.
+- `SailCardModel` already existed (inside `SailTrack.swift`, as `SailCardModel(_ track)` with `frame(at:) -> SailFrame`). It moved to `Sails/SailCardModel.swift` with `SailCardLayout`; `SailTrack.swift` keeps the track, `SailProjection` and `SailMath` (which `SailBuilder` will reuse in slice 3). The model is now `Equatable` and precomputes `segmentKt` (mean speed per segment), so `SailCard` does no maths beyond drawing a `SailFrame`.
+- Kept the existing API `SailCard(model:, time: = 14)` rather than §4.1's `SailCard(track:, t:, style:)`: the still is `time == 14` (the last frame), which already has no boat, so a `style` would just repeat that. `replays-ios` builds a model once and reuses it across frames, which `init(track:)` would hide.
+- `SailTrack.load(fixture:)` reads from WindCore's own bundle, so `sail-7Q2K.json` (66 KB) is now in `Sources/WindCore/Resources` too (same precedent as `payload-reference.json`); `fixtureCopiesMatch` keeps the two copies equal.
+- `WW_SAIL_SNAPSHOT=1` writes `docs/screenshots/replays-swift/still-1080.png`; any other value is still treated as a directory. Against `reference/renders/Sail-Card.png`: same layout, words, track colours, dots, trace and five tiles; the Swift still also draws the baked NOAA shore, which the render predates (HANDOFF §1 "Shoreline"). Glyphs are the system font until `replays-ios` 1 bundles Inter.
+
+## 7. Engineer · verify
+
+Slice 1: `swift test` 200 green (new: `modelIsDeterministic`, `stillHasNoBoat`, `fixtureCopiesMatch`); snapshot written and compared by eye. `./build.sh all` green (iOS app and watch app both link WindCore with the Sails files).
+
+## 8. Engineer · regression
+
+Slice 1: server 133 + typecheck, web 95 green.
+
+## 9. Open the PR
+
 ## Local test day
 
 - `cd apple/WindCore && swift test` — all Sails tests green; `WW_SAIL_SNAPSHOT=1 swift test --filter SailCardTests` regenerates the still.
