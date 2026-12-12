@@ -128,6 +128,8 @@ Slice 1 PR: https://github.com/henryrose/wind-watch/pull/9
 
 Slice 2 PR: https://github.com/henryrose/wind-watch/pull/11
 
+Slice 3 PR: https://github.com/henryrose/wind-watch/pull/16
+
 ## Local test day
 
 - `cd apple/WindCore && swift test` — all Sails tests green; `WW_SAIL_SNAPSHOT=1 swift test --filter SailCardTests` regenerates the still.
