@@ -4,7 +4,7 @@ Queue #7 · repo: wind-watch (`apple/WindWatch`, `apple/WindCore`) · matrix row
 
 > **One-pass dossier.** Stages 1–5 written in one sitting from `SIGNOFF-2026-12-12.md` §7 (**7a** ship as designed) and §4b (the menu row opens this screen, not Messages). Stage 6 is the hand-off for unattended Claude Code. Depends on `nav-and-menu` (the menu row and placeholder it replaces). `text-to-sail-upcoming` later adds the next-sail block at the top of this screen. No account, no network: the screen is static copy plus one `sms:` URL.
 
-Sources: sign-off §7, canvas board `Phone-Text2Sail` (row y = 19200), `web/text2sail/index.html` (the copy this screen must match: number `(877) 360-6751`, `sms:+18773606751?&body=SAIL`, the fine print, the three steps, the example thread), `web/text2sail/terms.html#commands`, `apple/WindWatch/AboutView.swift` (card styling), `docs/design/web-cleanup/HANDOFF.md` (disclosure rules).
+Sources: sign-off §7, canvas board `Phone-Text2Sail` (row y = 19200), `web/text2sail/index.html` (the copy this screen must match: number `(877) 360-6751`, `sms:+18773606751?&body=SAIL`, the fine print, the three steps, the example thread), `web/text2sail/terms.html#commands`, `apple/WindWatch/AboutView.swift` (card styling), `docs/design/web-cleanup/HANDOFF.md` (disclosure rules). Renders of the canvas boards: `docs/design/text-to-sail-subscribe/reference/renders/` (artboards beside them).
 
 ## 1. PM · coherence — done 2026-12-12
 

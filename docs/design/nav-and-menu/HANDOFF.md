@@ -1,9 +1,10 @@
 # iOS catch-up with the web: menu sheet and About
 
-Design for `nav-and-menu` (dossier: `docs/capabilities/nav-and-menu.md`). The source is the claude.ai design canvas, row
-**iOS catch-up with the web** (boards `Phone-Parity-Spec`, `Phone-Main-Catchup`, `Phone-Menu`, `Phone-About-Simplified`).
-The canvas is private and wasn't reachable from the implementing session, so `reference/renders/` hasn't been exported
-yet; until it is, the built screens are in `docs/screenshots/nav-and-menu/`. This file copies dossier §3, which is the contract.
+Design for `nav-and-menu` (dossier: `docs/capabilities/nav-and-menu.md`), from the claude.ai design canvas row
+**iOS catch-up with the web**. Renders: `reference/renders/Phone-Parity-Spec.png`, `Phone-Main-Catchup.png`, `Phone-Menu.png`,
+`Phone-About-Simplified.png`; artboards with exact values in `reference/artboards/`. The built screens are in
+`docs/screenshots/nav-and-menu/`. This file copies dossier §3, which is the contract and wins over the renders where they differ (see the dossier's §6
+notes for the differences found after the boards were exported).
 
 - **Header button**: `⋯` (SF `ellipsis.circle`, 22 pt, `ink.secondary`), same hit area as the gear had; accessibility label `Menu`.
 - **Menu sheet** (`Phone-Menu`): grabber; section 1 rows 52 pt with SF glyph 20 pt in `ink.secondary`, title 17 Regular, chevron:

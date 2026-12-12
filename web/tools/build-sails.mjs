@@ -96,7 +96,7 @@ export function estimateTurns(pts, leg = 10, lo = 60, hi = 150, minKt = 1.5, coo
 const r = (v, k) => Math.round(v * 10 ** k) / 10 ** k;
 
 /** Full-recording sail from a window.SAIL file. pts: [lat, lon, kt, hdg, t, nm]. */
-function fromSailJS(src) {
+export function fromSailJS(src) {
   const S = JSON.parse(src.slice(src.indexOf('{'), src.lastIndexOf('}') + 1));
   let nm = 0;
   const pts = S.pts.map((p, i) => {

@@ -26,7 +26,7 @@ Sources: sign-off §4, canvas row **iOS catch-up with the web** (y = 19200: `Pho
 
 ## 3. Design
 
-Canvas row **iOS catch-up with the web**; renders `docs/design/ios-catchup/reference/renders/Phone-Menu.png`, `Phone-Main-Catchup.png`, `Phone-About-Simplified.png` (slice 1 exports and commits them with a `HANDOFF.md` copying this section).
+Canvas row **iOS catch-up with the web**; renders `docs/design/nav-and-menu/reference/renders/Phone-Menu.png`, `Phone-Main-Catchup.png`, `Phone-About-Simplified.png` (already exported; slice 1 adds a `HANDOFF.md` copying this section).
 
 - **Header button**: `⋯` (SF `ellipsis.circle`, 22 pt, `ink.secondary`), same hit area as the gear had; accessibility label `Menu`.
 - **Menu sheet** (`Phone-Menu`): grabber; section 1 rows 52 pt with SF glyph 20 pt in `ink.secondary`, title 17 Regular, chevron: `Locations` (`mappin.and.ellipse`, subtitle = selected location name), `Sail Replays` (`point.topleft.down.to.point.bottomright.curvepath`, subtitle `7 sails` or `Nothing recorded yet`), `Text to Sail` (`message`, subtitle `Next sail Thu 3 pm` when known, else `Hear about sails by text`). Hairline. Section 2: `Temperature` with the `°F | °C` control inline right, `Forecast model` with `HRRR | RRFS` inline right (same `SegmentedPicker`, 30 pt), `About` (`info.circle`, chevron). Footer caption `Wind Watch 1.4 (87) · wind.watch` 12 pt secondary.
@@ -59,7 +59,7 @@ Canvas row **iOS catch-up with the web**; renders `docs/design/ios-catchup/refer
 Common: read repo `CLAUDE.md` "Capability loop", this dossier, canvas renders. Branch from `main`, one commit, `swift test` and `./build.sh all` green, PR body with acceptance items, tests, screenshots, dossier link; progress row → `pr-open <url>`.
 
 **Slice 1 — `cap/nav-and-menu/1`**
-What: everything in §4. Exact copy: rows `Locations`, `Sail Replays`, `Text to Sail`, `Temperature`, `Forecast model`, `About`; placeholder screen title = row title, body `Coming to the app soon. For now it lives on the web.` + button `Open wind.watch/replays` / `Open wind.watch/text2sail`; About link `What's a model run? →`; Privacy card text in §3. Export the three canvas boards to `docs/design/ios-catchup/reference/renders/` and write `docs/design/ios-catchup/HANDOFF.md` (§3 of this dossier). Screenshots (iPhone 18 Pro, `WW_FIXTURE=1`): `docs/screenshots/nav-and-menu/main-ellipsis.png`, `menu-medium.png` (`WW_SCREEN=menu`), `menu-large.png` (`WW_SHEET=menu-large`), `menu-ax3.png` (`WW_TYPE_SIZE=ax3`), `about.png` (`WW_SCREEN=about`), `placeholder-replays.png`. Verify: `swift test`; `./build.sh all`; on the watch simulator flip the model in the phone menu and confirm the watch Settings page follows (existing sync). PR title: `nav-and-menu 1/1: ⋯ menu sheet (Locations · Sail Replays · Text to Sail · Temperature · Forecast model · About), About reading-only`.
+What: everything in §4. Exact copy: rows `Locations`, `Sail Replays`, `Text to Sail`, `Temperature`, `Forecast model`, `About`; placeholder screen title = row title, body `Coming to the app soon. For now it lives on the web.` + button `Open wind.watch/replays` / `Open wind.watch/text2sail`; About link `What's a model run? →`; Privacy card text in §3. The canvas boards are already exported in `docs/design/nav-and-menu/reference/renders/` (artboards beside them) and write `docs/design/nav-and-menu/HANDOFF.md` (§3 of this dossier). Screenshots (iPhone 18 Pro, `WW_FIXTURE=1`): `docs/screenshots/nav-and-menu/main-ellipsis.png`, `menu-medium.png` (`WW_SCREEN=menu`), `menu-large.png` (`WW_SHEET=menu-large`), `menu-ax3.png` (`WW_TYPE_SIZE=ax3`), `about.png` (`WW_SCREEN=about`), `placeholder-replays.png`. Verify: `swift test`; `./build.sh all`; on the watch simulator flip the model in the phone menu and confirm the watch Settings page follows (existing sync). PR title: `nav-and-menu 1/1: ⋯ menu sheet (Locations · Sail Replays · Text to Sail · Temperature · Forecast model · About), About reading-only`.
 
 ### Slice 1 notes (Claude Code, 2026-12-12)
 
@@ -72,6 +72,14 @@ What: everything in §4. Exact copy: rows `Locations`, `Sail Replays`, `Text to 
 - The footer `About` link on the main screen stays; it now pushes `MenuRoute.about`.
 - Canvas renders not exported: the claude.ai canvas is private and wasn't reachable from this session. `docs/design/ios-catchup/HANDOFF.md` copies §3 and points at the screenshots; exporting the three boards is left to Cowork.
 - Watch follow-through not checked live: the simulator pairs on this Mac are 18 Pro Max + Series 12, and the flip needs taps inside the sheet. The menu uses the same `session.setModel` binding that About used, so the sync path is unchanged; `ForecastSessionTests` pass.
+
+- **Update after merge (2026-12-12):** the boards were exported by hand to `docs/design/nav-and-menu/reference/` (commit "docs: export canvas renders per capability"), so the handoff moved from `docs/design/ios-catchup/` to `docs/design/nav-and-menu/HANDOFF.md`. Comparing `Phone-Menu.png` with what shipped in #10 (which follows the §3 text), the board differs:
+  - no glyphs on the rows;
+  - a `Wind Watch` lockup at the top of the sheet;
+  - the `⋯` in a filled `card` circle;
+  - no captions under Temperature and Forecast model;
+  - richer subtitles: `Port Townsend Bay · 5 of 12`, `3 sails · last Sat 5 Dec`, `Join sails by text · Port Townsend`, and About `Models, Beaufort colours, privacy · 1.2`.
+  These need a decision (board or §3). If the board wins, it's a small follow-up slice in `MenuSheet` / `MenuSubtitle`. Not changed here.
 
 ## 7. Engineer · verify
 

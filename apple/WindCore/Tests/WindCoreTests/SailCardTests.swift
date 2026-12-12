@@ -150,7 +150,7 @@ struct SailCardSnapshot {
         let r = ImageRenderer(content: SailCard(model: SailCardModel(t)).frame(width: 1080, height: 1080))
         r.scale = 1
         let cg = try #require(r.cgImage)
-        let png = try #require(NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]))
+        let png = SailPNG.strippingMetadata(try #require(NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])))
         let out: URL
         if env == "1" {
             let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../").standardized

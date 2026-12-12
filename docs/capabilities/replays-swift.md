@@ -87,17 +87,31 @@ What: `SailBuilder` and `GPXParser` (§4.1), fixtures `sail-7Q2K.gpx` (generate 
 - `SailTrack.load(fixture:)` reads from WindCore's own bundle, so `sail-7Q2K.json` (66 KB) is now in `Sources/WindCore/Resources` too (same precedent as `payload-reference.json`); `fixtureCopiesMatch` keeps the two copies equal.
 - `WW_SAIL_SNAPSHOT=1` writes `docs/screenshots/replays-swift/still-1080.png`; any other value is still treated as a directory. Against `reference/renders/Sail-Card.png`: same layout, words, track colours, dots, trace and five tiles; the Swift still also draws the baked NOAA shore, which the render predates (HANDOFF §1 "Shoreline"). Glyphs are the system font until `replays-ios` 1 bundles Inter.
 
+### Slice 2 notes (Claude Code, 2026-12-12)
+
+- Parity follows the web's real `frameAt`, which is linear (no easing) with no trail. §2 of the design and §4.1 here mention ease-in-out and a 0.45-opacity trail, but neither the web nor the reference MP4 has them, and the 6 s frame of `replay-1080.mp4` matches `reference/sail-replay-1080.mp4` (same track drawn, boat, live line, playhead, counters, dots). Adding them would break parity; not done.
+- `export-frames.mjs` writes `sail-7Q2K-frames.json` (boat index **and** its 1080-px position, heading, live line, top, dots, counters, furniture) and `sail-7Q2K-raw.json`. The raw file is the parsed `docs/sails/data/track-2026-12-05.js` (already in the repo), i.e. what `build-sails.mjs` trims, as `{start, dur, pts[lat, lon, kt, hdg, t, nm], man, max, dist, wind}`. `fromSailJS` is now exported from `build-sails.mjs`. A web test fails when either fixture is stale.
+- PNG metadata: Apple's encoders (`NSBitmapImageRep`, and `UIImage.pngData()`) add an `eXIf` chunk (colour space and pixel size only). `SailPNG.strippingMetadata` drops `eXIf`/`tEXt`/`iTXt`/`zTXt`/`tIME` from every PNG the exporter returns, and from the snapshot too. `pngHasNoExif` caught it.
+- The exporter stays on the main actor (`ImageRenderer` requires it) and yields after each frame; `exportMP4(to:progress:)` reports 0…1 and `export(to:)` remains as the no-progress form. The bitrate dropped from 1.6 to 1.2 Mbit/s for the < 2.5 MB target (7Q2K: 1.2 MB). `endSession` at 420/30 makes the file exactly 14.0 s. The writer gets no metadata items; the test checks `asset.metadata` is empty and there's no audio track.
+- `SailReplayPlayer(model:autoplay:onPlayingChange:)`: tap plays 14 s on a `TimelineView(.animation)`, then back to the still; tap again replays. Reduce Motion: a Play / Next button steps 0, 2 … 14 s, then back to the still.
+
 ## 7. Engineer · verify
 
 Slice 1: `swift test` 200 green (new: `modelIsDeterministic`, `stillHasNoBoat`, `fixtureCopiesMatch`); snapshot written and compared by eye. `./build.sh all` green (iOS app and watch app both link WindCore with the Sails files).
+
+Slice 2: `swift test` (new: `frameMatchesWebAtFiveTimes`, `pngHasNoExif`, `pngStripKeepsImageChunks`, `playerStepsAndTiming`, `exporterProducesFourteenSeconds` — 420 frames in ~5 s); `./build.sh all`; `replay-1080.mp4` 14.0 s, 1080², 1.2 MB; 6 s frame compared with the reference MP4.
 
 ## 8. Engineer · regression
 
 Slice 1: server 133 + typecheck, web 95 green.
 
+Slice 2: server 133 + typecheck, web 97 green (+2 `export-frames.test.js`), `build-site.mjs --check` clean.
+
 ## 9. Open the PR
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/9
+
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/11
 
 ## Local test day
 

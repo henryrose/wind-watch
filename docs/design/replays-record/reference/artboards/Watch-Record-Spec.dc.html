@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Watch recorder — page, session, sync, fixtures</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0;background:#262D36}</style></helmet>
+<div style="width: 1400px; height: 700px; box-sizing: border-box; padding: 40px 44px; background: #0B0E12; color: #FFFFFF; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 36px; font-size: 13px; line-height: 1.5">
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">The Record page</div>
+    <div style="color: #C7CED8">A fourth page on the watch, <b>left of the strip</b> (order: Record · Strip · Now · Settings; the strip stays the launch page). Idle is one green Start and the last sail's line. Recording shows what a sailor glances at: speed huge, heading and elapsed, then distance, top and tacks so far. Stop is hold-to-confirm so a sleeve can't end a race. No chart, no forecast on this page.</div>
+    <div style="display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Type</b><span>Speed Rounded Heavy 92 px, kn 30; heading/elapsed 28 Semibold; secondaries 24. Status line 22 at the top (● Recording in {m("bft.3")} green; Paused? amber).</span>
+      <b style="color: #FFFFFF">Start</b><span>176 px green disc, 40 px Heavy. Asks HealthKit + location permission the first time; a denial explains and stays idle.</span>
+      <b style="color: #FFFFFF">Stop</b><span>300×64 pill, hold 1.5 s, red fill sweeps left→right; releasing early cancels. Digital Crown does nothing here.</span>
+      <b style="color: #FFFFFF">Auto-pause</b><span>After 10 min under 0.5 kn: the Paused? sheet. Keep recording / Stop and save. Never auto-stops (sign-off 12b).</span>
+      <b style="color: #FFFFFF">Saved</b><span>Time · distance · top tiles, tacks · gybes, sync state, Done → back to idle. Haptic .success on save.</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">Recording and sync</div>
+    <div style="display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Session</b><span>{m("HKWorkoutSession")} activity {m(".sailing")}, location {m(".outdoor")}, so GPS keeps running with the wrist down. Saves a Sailing workout to Health (sign-off 12a). {m("CLLocationManager")} best accuracy, 1 s fixes; drop fixes with horizontalAccuracy > 30 m.</span>
+      <b style="color: #FFFFFF">File</b><span>One file per sail in the App Group: {m("{start ISO, step:1, pts:[[lat,lon,kt,heading],…]}")}, kt and heading from CoreLocation speed/course; ≈ 60 KB per hour gzipped. Raw fixes never leave the watch/phone (12c).</span>
+      <b style="color: #FFFFFF">Sync</b><span>{m("WCSession.transferFile")} when the phone is reachable, retried on {m("activationDidComplete")} and app foreground; the phone acks with the sail id. Until then: "Saved on watch". Phone side: the same import path as GPX (stitch, trim, stats), then the Replays list.</span>
+      <b style="color: #FFFFFF">Battery</b><span>Series 9/10: ~10 %/h with GPS. The Saved screen shows nothing about battery; the system does.</span>
+      <b style="color: #FFFFFF">Review note</b><span>HealthKit entitlement, {m("NSHealthShareUsageDescription")} / {m("NSHealthUpdateUsageDescription")}, {m("WKBackgroundModes: workout-processing")}; the note explains the workout is the sail itself.</span>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9AA4B1; font-weight: 600">States and fixtures</div>
+    <div style="display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; border: 1px solid #2A2F36; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #C7CED8">
+      <b style="color: #FFFFFF">Fixtures</b><span>{m("WW_PAGE=record WW_STATE=idle|recording|paused|stopped|synced")} on the watch; {m("WW_SAILS=3 WW_SYNC=syncing|synced|waiting")} on the phone list.</span>
+      <b style="color: #FFFFFF">Crash</b><span>A session interrupted by a crash or reboot is recovered from the partial file on next launch and offered on the Saved screen.</span>
+      <b style="color: #FFFFFF">No phone</b><span>Everything records and saves without the phone; the strip and Now keep working on cached data.</span>
+      <b style="color: #FFFFFF">Complications</b><span>Unchanged; recording never shows on the face (no live activity) in this round.</span>
+      <b style="color: #FFFFFF">Not now</b><span>Start timer, race detection, voice notes, a recording complication, sharing from the watch.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -28,7 +28,7 @@ Sources: sign-off §8, canvas row **Sail Replays in the iOS app** (y = 17900: `P
 
 ## 3. Design
 
-Canvas row **Sail Replays in the iOS app** is the contract; renders in `docs/design/sail-replays/reference/renders/Phone-*.png`. Specifics:
+Canvas row **Sail Replays in the iOS app** is the contract; renders in `docs/design/replays-ios/reference/renders/Phone-*.png` (artboards beside them). Specifics:
 
 - **Main row** (`Phone-Main-Replays`): directly under the Hourly table, above the footer. 56 pt row, 44 pt thumbnail (card still cropped to the track square), title `Sail Replays`, line `Sat 5 Dec · 53 min · 8.7 kt top`, chevron. Empty: `Sail Replays` / `Record on your watch or import a GPX` with the same chevron. Never above the chart.
 - **List** (`Phone-Replays-List`): grouped by month (`December 2026`), rows 72 pt: 56 pt thumbnail, `Sat 5 Dec · Port Townsend Bay`, `53 min · 5.0 nm · 8.7 kt · 16 tacks`, boat/sail no in the secondary line when set. Top sync row per `Phone-Sync-Rows` (stub `Import GPX…` here; the watch states come with #12). Toolbar: `+` → Import GPX. Identity footer (display name) arrives with #9; until then the footer is the storage line `7 sails · 1.1 MB on this iPhone`.
@@ -78,7 +78,7 @@ Canvas row **Sail Replays in the iOS app** is the contract; renders in `docs/des
 
 ## 6. Hand-off — status: ready
 
-Common: read repo `CLAUDE.md` "Capability loop", this dossier, canvas renders in `docs/design/sail-replays/reference/renders/`, `replays-swift.md` §4.1 for the engine API. Branch from `main`, one commit, `swift test` and `./build.sh all` green, PR body with acceptance items, tests, screenshots, dossier link; progress row → `pr-open <url>`.
+Common: read repo `CLAUDE.md` "Capability loop", this dossier, canvas renders in `docs/design/replays-ios/reference/renders/` (and `replays-record/reference/renders/Phone-Sync-Rows.png`), `replays-swift.md` §4.1 for the engine API. Branch from `main`, one commit, `swift test` and `./build.sh all` green, PR body with acceptance items, tests, screenshots, dossier link; progress row → `pr-open <url>`.
 
 **Slice 1 — `cap/replays-ios/1`** (after `W-replays-swift-1` and `W-nav-and-menu-1` merged)
 What: `SailStore`, `SailLibrary`, `SailFixtures` (§4.1); `SailsRow` under the Hourly table in `MainView`; `SailsListView` grouped by month with the stub sync row (`Import GPX…`, disabled until slice 3 — show it, grey) and `SailsEmptyView`; menu entry "Sail Replays" wired to `.list`; env `WW_SAILS`, `WW_SCREEN=replays|replays-empty`; bundle Inter (`Inter-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf` + OFL in `apple/Shared/Fonts/`, `UIAppFonts` in `project.yml`, `./build.sh gen`). Tests §4.3 store + fixtures. Screenshots (iPhone 18 Pro, `WW_FIXTURE=1`): `docs/screenshots/replays-ios/main-row.png` (`WW_SAILS=3`), `main-row-empty.png` (`WW_SAILS=0`), `list.png` (`WW_SAILS=7 WW_SCREEN=replays`), `list-ax3.png` (`+ WW_TYPE_SIZE=ax3`), `empty.png` (`WW_SAILS=0 WW_SCREEN=replays`). PR title: `replays-ios 1/3: SailStore, Main row, Sail Replays list and empty state`.
