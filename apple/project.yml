@@ -63,6 +63,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Text to Sail: canOpenURL(sms:) decides between the Messages button and Copy number.
         LSApplicationQueriesSchemes: [sms]
+        NSPhotoLibraryAddUsageDescription: Wind Watch saves a Sail Replay's picture or video to Photos only when you choose Save in the share sheet.
         UIAppFonts: [Inter-Regular.ttf, Inter-Medium.ttf, Inter-SemiBold.ttf, Inter-Bold.ttf, Inter-ExtraBold.ttf]
         NSLocationWhenInUseUsageDescription: Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.
         UILaunchScreen: {}

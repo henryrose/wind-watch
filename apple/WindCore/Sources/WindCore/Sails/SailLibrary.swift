@@ -24,21 +24,45 @@ public final class SailLibrary {
     }
 
     private var pendingSeed: Int?
+    /// Fixture seeding in progress: every refresh waits for it (several screens refresh at launch).
+    private var seeding: Task<Void, Never>?
 
     /// Reads the index (seeding fixtures first when asked).
     public func refresh() async {
         if let n = pendingSeed {
             pendingSeed = nil
-            for t in SailFixtures.sample(n) { _ = try? await store.insert(t, source: .gpx) }
+            let store = store
+            seeding = Task { for t in SailFixtures.sample(n) { _ = try? await store.insert(t, source: .gpx) } }
         }
+        await seeding?.value
         summaries = await store.all()
         bytesUsed = await store.bytesUsed()
+    }
+
+    public func summary(_ id: String) -> SailSummary? { summaries.first { $0.id == id } }
+
+    /// Boat and sail number for one sail (the store trims and caps them), then re-reads the index.
+    public func update(_ id: String, boat: String?, sailNo: String?) async throws {
+        try await store.update(id, boat: boat, sailNo: sailNo)
+        await refresh()
+    }
+
+    /// Removes a sail from this phone, then re-reads the index.
+    public func delete(_ id: String) async throws {
+        try await store.delete(id)
+        await refresh()
     }
 
     public func thumbnail(_ s: SailSummary) -> Data? { try? Data(contentsOf: store.thumbURL(s)) }
 
     /// `7 sails · 1.1 MB on this iPhone`.
     public var storageLine: String { SailText.storage(count: summaries.count, bytes: bytesUsed) }
+}
+
+/// Pushed Sail Replays screens below the list (`MenuRoute.replays`). `windwatch://replays/<id>` maps to `.detail`
+/// in replays-ios 3.
+public enum SailRoute: Hashable, Sendable {
+    case detail(String)
 }
 
 /// Row text for the Main row and the list, in the sail's own time zone (pure; tested).

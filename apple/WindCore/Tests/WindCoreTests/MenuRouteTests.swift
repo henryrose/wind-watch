@@ -15,6 +15,7 @@ struct MenuRouteTests {
         #expect(MenuRoute(screen: "about") == .about)
         #expect(MenuRoute(screen: "replays") == .replays)
         #expect(MenuRoute(screen: "replays-empty") == .replays)
+        #expect(MenuRoute(screen: "replay") == .replays) // the list, then the detail on top (MainView)
         #expect(MenuRoute(screen: "text2sail") == .textToSail)
         #expect(MenuRoute(screen: "menu") == nil)
         #expect(MenuRoute(screen: nil) == nil)

@@ -99,6 +99,16 @@ What: `GPXImportSheet` — Files picker (multi), `GPXParser` + `SailBuilder` off
 - **AX sizes:** list rows put the (fixed 56 pt) thumbnail above the text, so titles don't wrap one word per line.
 - **Inter:** five static weights from the official v4.1 release (rsms/inter, OFL; license as `apple/Shared/Fonts/OFL.txt`), bundled and registered through `UIAppFonts`. Nothing switches to it yet. The web card's stack puts SF Pro first (Inter is its fallback), so the iPhone card already matches the web in the system font, and the app UI stays SF. This corrects replays-swift 2's PR note that "Inter arrives" for the card.
 
+### Slice 2 notes (Claude Code, 2026-12-12)
+
+- **The detail follows §3 / the hand-off, not every row of `Phone-Replay-Detail`.** That render already shows replays-share's state (Hide start & finish, Headline caption, Shared · Copy, Unshare beside Delete). This slice has the card, `Share`, the `Boat & sail number` row, and `Delete sail…` in the ⋯ menu as §3 says. An empty slot under Share is marked for the link row.
+- **Share flow:** tap → the still PNG is written, then the MP4 is made behind a ring over the card (`Making the replay…`, %, `Cancel`), then the system sheet with both files. `SailShare.items` passes only PNG and MP4. Cancel stops the export: `SailReplayExporter` now checks `Task.isCancelled` each frame, cancels the writer and deletes the partial file. Files are `tmp/sail-<id>.{png,mp4}`, removed when the sheet closes; `SailShare.cleanTemp()` sweeps ours older than 1 h at launch. On the simulator: 420 frames in about 15 s, MP4 1.5 MB.
+- **`NSPhotoLibraryAddUsageDescription` added**, otherwise iOS hides Save Image / Save Video in the sheet. With it the sheet offers "Save 2 Items". The string says it saves only when you choose Save. Each file is given to the sheet as a `UIActivityItemSource` declaring its UTType. The sheet's header still reads "1 Image and 1 Document"; that's the system's wording for a file URL.
+- **Navigation:** `MainView`'s path is a `NavigationPath`. `SailRoute.detail(id)` (WindCore) is pushed from list rows, which now carry a chevron. `WW_SCREEN=replay` opens the list, then the detail for `WW_SAIL` (index, newest first) once the sails load. The deep link maps to the same route in slice 3. Delete pops back to the list.
+- **Fixed a launch race:** several screens call `SailLibrary.refresh()` at launch, and with `WW_SAILS` only the first waited for the seeding. Every refresh now awaits it (`concurrentRefreshesAllSeeTheSeed`).
+- **Edit sheet:** a `Form` with labelled fields, Boat ≤ 24, Sail number ≤ 8 (typing past the cap is truncated), Cancel / Save. The store trims, caps and rewrites the track, and the detail reloads the card.
+- Fixtures: `WW_REPLAY=playing` (card frozen at t = 7), `WW_SHEET=edit|delete`, `WW_SHARE=making` (ring at 42 %), `WW_SHARE=start` (taps Share once loaded: the real export and sheet).
+
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/15

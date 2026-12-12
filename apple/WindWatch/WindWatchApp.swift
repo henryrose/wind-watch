@@ -43,6 +43,8 @@ struct WindWatchApp: App {
                 .environment(locator)
                 .environment(sails)
                 .task { await sails.refresh() }
+                // Share files older than an hour (a crash or a kill mid-share) are swept at launch (replays-ios §5 #4).
+                .task(priority: .background) { SailShare.cleanTemp() }
                 // Choosing "Current Location" (here or from the phone's sync) locates at once.
                 .onChange(of: model.preferences.selectedID) { _, _ in locator.refresh(force: true) }
                 .transformEnvironment(\.dynamicTypeSize) { size in

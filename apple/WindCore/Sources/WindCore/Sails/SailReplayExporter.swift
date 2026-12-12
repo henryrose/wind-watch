@@ -71,6 +71,12 @@ public struct SailReplayExporter {
 
         let frames = Int((SailCardLayout.duration * Double(fps)).rounded())
         for k in 0..<frames {
+            // Cancelling the task (the share sheet's Cancel) stops the export; the partial file is removed.
+            if Task.isCancelled {
+                writer.cancelWriting()
+                try? FileManager.default.removeItem(at: url)
+                throw CancellationError()
+            }
             while !input.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 2_000_000) }
             guard let cg = render(at: Double(k) / Double(fps)), let pool = adaptor.pixelBufferPool else { throw ExportError.renderFailed }
             var buffer: CVPixelBuffer?
