@@ -111,6 +111,8 @@ Slice 2: server 133 + typecheck, web 97 green (+2 `export-frames.test.js`), `bui
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/9
 
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/11
+
 ## Local test day
 
 - `cd apple/WindCore && swift test` — all Sails tests green; `WW_SAIL_SNAPSHOT=1 swift test --filter SailCardTests` regenerates the still.
