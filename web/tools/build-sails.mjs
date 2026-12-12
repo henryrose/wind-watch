@@ -111,7 +111,7 @@ export function fromSailJS(src) {
 }
 
 /** Full-recording sail from GPX fixes, cut to the time on the water, thinned to ≥ 2 s. */
-function fromGPX(raw, win) {
+export function fromGPX(raw, win) {
   raw.sort((a, b) => a[2] - b[2]);
   const [from, to] = win ? [Date.parse(win[0]) / 1000, Date.parse(win[1]) / 1000] : sessionWindow(raw);
   raw = raw.filter(p => p[2] >= from && p[2] <= to);
