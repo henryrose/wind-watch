@@ -89,6 +89,30 @@ public enum Copy {
     public static let modelRunURL = URL(string: "https://wind.watch/compare.html#reading")!
     public static let privacyURL = URL(string: "https://wind.watch/privacy.html")!
 
+    /// The last sentence of both the model paragraph and the run-label hint.
+    public static let asOfSentence = "\"as of\" is when this device last got new data."
+
+    /// What the run label means, for the trust line's popover (docs/capabilities/run-label.md). The same
+    /// words as the web's `runHint` (device wording; fixtures/run-hints.json pins both):
+    /// `HRRR is NOAA's 3 km hourly wind model. 17Z is the model run that started at 17:00 UTC (9 am PST). "as of" …`
+    /// The local time and zone abbreviation are those of the run itself, so PST/PDT follows the run's date.
+    public static func runHint(model: ForecastModel, runAt: Date, tz: TimeZone) -> String {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let hh = String(format: "%02d", utc.component(.hour, from: runAt))
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = tz
+        f.dateFormat = "h a"
+        f.amSymbol = "am"; f.pmSymbol = "pm"
+        let zone = tz.abbreviation(for: runAt) ?? tz.identifier
+        let words = switch model {
+        case .hrrr: "NOAA's 3 km hourly wind model"
+        case .rrfs: "NOAA's 3 km Rapid Refresh Forecast System, HRRR's successor"
+        }
+        return "\(model.label) is \(words). \(hh)Z is the model run that started at \(hh):00 UTC (\(f.string(from: runAt)) \(zone)). \(asOfSentence)"
+    }
+
     /// `Wind Watch 1.4 (87) · wind.watch`, the menu sheet's footer.
     public static func versionLine(short: String, build: String) -> String { "Wind Watch \(short) (\(build)) · wind.watch" }
 }

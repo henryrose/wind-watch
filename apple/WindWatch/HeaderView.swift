@@ -8,10 +8,21 @@ import WindCore
 struct HeaderView: View {
     var range: ChartRange = .hours48
     @Binding var isMenuPresented: Bool
+    /// The run-label popover; `WW_POPOVER=run` opens it at launch (screenshots).
+    @State private var isRunPopoverShown = ProcessInfo.processInfo.environment["WW_POPOVER"] == "run"
 
     @Environment(ForecastSession.self) private var model
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The run in the trust line becomes a button with the popover (run-label); nil without a forecast.
+    private var runLabel: ((Text) -> AnyView)? {
+        guard let f = model.forecast else { return nil }
+        let hint = Copy.runHint(model: f.forecastModel, runAt: f.runDate, tz: f.timeZone)
+        return { [run = f.run] label in
+            AnyView(RunLabelButton(label: label, run: run, hint: hint, isShown: $isRunPopoverShown))
+        }
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -36,7 +47,8 @@ struct HeaderView: View {
                     suffix: typeSize.isAccessibilitySize ? nil : model.forecast.map {
                         range == .days7 ? Derivations.weekEndLabel(forecast: $0) : Derivations.horizonWeekdayLabel(forecast: $0)
                     },
-                    showsNBM: range == .days7
+                    showsNBM: range == .days7,
+                    runLabel: runLabel
                 )
             }
             Spacer(minLength: 0)

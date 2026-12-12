@@ -255,3 +255,39 @@ test('styles.css carries the exact Beaufort ramp hexes from HANDOFF §4.1', () =
   assert.ok(css.includes('#B86E00'), 'light amber');
   assert.ok(css.includes('#FFB340'), 'dark amber');
 });
+
+// ---- run-label (docs/capabilities/run-label.md): one wording for the web and the iPhone ------------
+const runHints = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'fixtures', 'run-hints.json'), 'utf8'));
+
+test('runHint: device wording matches fixtures/run-hints.json (shared with WindCore Copy.runHint)', async () => {
+  const { runHint, runLabel } = await import('../lib/derive.js');
+  assert.equal(runHints.cases.length, 4);
+  for (const c of runHints.cases) {
+    const runAt = new Date(c.runAt);
+    assert.equal(runHint({ model: c.model, runAt }, c.tz, { subject: 'device' }), c.text, c.run);
+    assert.equal(runLabel(runAt.getTime() / 1000, c.model), c.run);
+  }
+});
+
+test('runHint: the web keeps "this page" by default', async () => {
+  const { runHint } = await import('../lib/derive.js');
+  const c = runHints.cases[0];
+  assert.equal(runHint({ model: c.model, runAt: new Date(c.runAt) }, c.tz), c.text.replace('this device', 'this page'));
+});
+
+test('runHint: RRFS gets its own words; standard and daylight time by the run date', async () => {
+  const { runHint } = await import('../lib/derive.js');
+  const at = (iso, model = 'ncep_hrrr_conus') => runHint({ model, runAt: new Date(iso) }, 'America/Los_Angeles');
+  assert.match(at('2026-07-04T12:00:00Z', 'ncep_rrfs_conus'), /^RRFS is NOAA's 3 km Rapid Refresh Forecast System/);
+  assert.match(at('2026-07-04T17:00:00Z'), /\(10 am PDT\)/);
+  assert.match(at('2026-12-12T17:00:00Z'), /\(9 am PST\)/);
+});
+
+test('runHint: a 7-day forecast with NBM still names the live run, never NBM', async () => {
+  const { toForecast, runHint } = await import('../lib/derive.js');
+  const f = toForecast(JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'fixtures', 'payload-reference.json'), 'utf8')));
+  assert.ok(f.extended, 'reference payload carries NBM');
+  const hint = runHint(f, f.location.tz);
+  assert.match(hint, /^HRRR is /);
+  assert.doesNotMatch(hint, /NBM|National Blend/);
+});
