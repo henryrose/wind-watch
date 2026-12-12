@@ -1,0 +1,119 @@
+import Foundation
+import Observation
+
+/// The sail index for SwiftUI (docs/capabilities/replays-ios.md §4.1): mirrors `SailStore` on the main actor.
+@MainActor @Observable
+public final class SailLibrary {
+    public let store: SailStore
+    public private(set) var summaries: [SailSummary] = []
+    public private(set) var bytesUsed = 0
+
+    public init(store: SailStore) { self.store = store }
+
+    /// The App Group store, or, with `WW_SAILS=<n>` (fixtures), a fresh temporary store seeded with `n` sample sails.
+    public static func make(groupID: String, environment: [String: String] = ProcessInfo.processInfo.environment) -> SailLibrary {
+        let screen = environment["WW_SCREEN"]
+        let seed = screen == "replays-empty" ? 0 : environment["WW_SAILS"].flatMap(Int.init)
+        guard let n = seed else {
+            return SailLibrary(store: SailStore(groupStore: AppGroupStore(groupID: groupID)))
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("WindWatchSails-\(UUID().uuidString)", isDirectory: true)
+        let lib = SailLibrary(store: SailStore(directory: dir))
+        lib.pendingSeed = n
+        return lib
+    }
+
+    private var pendingSeed: Int?
+
+    /// Reads the index (seeding fixtures first when asked).
+    public func refresh() async {
+        if let n = pendingSeed {
+            pendingSeed = nil
+            for t in SailFixtures.sample(n) { _ = try? await store.insert(t, source: .gpx) }
+        }
+        summaries = await store.all()
+        bytesUsed = await store.bytesUsed()
+    }
+
+    public func thumbnail(_ s: SailSummary) -> Data? { try? Data(contentsOf: store.thumbURL(s)) }
+
+    /// `7 sails · 1.1 MB on this iPhone`.
+    public var storageLine: String { SailText.storage(count: summaries.count, bytes: bytesUsed) }
+}
+
+/// Row text for the Main row and the list, in the sail's own time zone (pure; tested).
+public enum SailText {
+    static func formatter(_ format: String, tz: TimeZone) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = tz
+        f.dateFormat = format
+        return f
+    }
+
+    /// `Sat 5 Dec`
+    public static func day(_ s: SailSummary) -> String { formatter("EEE d MMM", tz: s.timeZone).string(from: s.start) }
+
+    /// Main row: `Sat 5 Dec · 53 min · 8.7 kt top`.
+    public static func mainLine(_ s: SailSummary) -> String { "\(day(s)) · \(s.mins) min · \(fmt1(s.top)) kt top" }
+
+    /// List title: `Sat 5 Dec · Port Townsend Bay`.
+    public static func title(_ s: SailSummary) -> String { "\(day(s)) · \(s.venue)" }
+
+    /// List line: `53 min · 5.0 nm · 8.7 kt · 16 tacks` (`≈14 tacks` when estimated, nothing when unknown).
+    public static func statsLine(_ s: SailSummary) -> String {
+        var parts = ["\(s.mins) min", "\(fmt1(s.nm)) nm", "\(fmt1(s.top)) kt"]
+        if let t = s.tacks { parts.append("\(t) tack\(t == 1 ? "" : "s")") } else if let e = s.estTacks { parts.append("≈\(e) tacks") }
+        return parts.joined(separator: " · ")
+    }
+
+    /// `ILCA 7 · 212946`, or nil when neither is set.
+    public static func boatLine(_ s: SailSummary) -> String? {
+        let parts = [s.boat, s.sailNo].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// VoiceOver: `Sail, Saturday 5 December, 53 minutes, top 8.7 knots`.
+    public static func accessibility(_ s: SailSummary) -> String {
+        "Sail, \(formatter("EEEE d MMMM", tz: s.timeZone).string(from: s.start)), \(s.mins) minutes, top \(fmt1(s.top)) knots"
+    }
+
+    /// `December 2026`
+    public static func month(_ s: SailSummary) -> String { formatter("MMMM yyyy", tz: s.timeZone).string(from: s.start) }
+
+    /// Newest month first, rows newest first within it.
+    public static func byMonth(_ rows: [SailSummary]) -> [(title: String, rows: [SailSummary])] {
+        var out: [(title: String, rows: [SailSummary])] = []
+        for r in rows.sorted(by: { $0.start > $1.start }) {
+            let m = month(r)
+            if out.last?.title == m { out[out.count - 1].rows.append(r) } else { out.append((m, [r])) }
+        }
+        return out
+    }
+
+    /// `7 sails · 1.1 MB on this iPhone`
+    public static func storage(count: Int, bytes: Int) -> String {
+        let mb = Double(bytes) / 1_000_000
+        let size = mb < 0.1 && bytes > 0 ? "\(max(1, bytes / 1000)) KB" : "\(fmt1(mb)) MB"
+        return "\(count) sail\(count == 1 ? "" : "s") · \(size) on this iPhone"
+    }
+
+    static func fmt1(_ v: Double) -> String { String(format: "%.1f", v) }
+}
+
+/// Sample sails for previews, screenshots (`WW_SAILS`) and tests: 7Q2K moved to other days and venues.
+public enum SailFixtures {
+    static let daysBack: [Double] = [0, 6, 69, 70, 98, 132, 161]
+    static let venues = ["Port Townsend Bay", "Port Townsend Bay", "Shilshole Bay", "Shilshole Bay", "Marrowstone Pt", "Port Townsend Bay", "Port Townsend Bay"]
+
+    public static func sample(_ n: Int) -> [SailTrack] {
+        guard n > 0, let base = try? SailTrack.load(fixture: "sail-7Q2K") else { return [] }
+        return (0..<min(n, daysBack.count)).map { i in
+            var t = base
+            t.start = base.start.addingTimeInterval(-daysBack[i] * 86400 - Double(i) * 1800)
+            t.venue = venues[i]
+            if i > 0 { t.id = "S\(i)\(base.id)"; t.boat = i % 3 == 0 ? nil : base.boat; t.no = i % 3 == 0 ? nil : base.no }
+            return t
+        }
+    }
+}

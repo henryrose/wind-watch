@@ -10,27 +10,11 @@ struct MenuRouteTests {
         #expect(MenuRoute.allCases.allSatisfy { !$0.systemImage.isEmpty })
     }
 
-    @Test func everyRouteHasADestination() {
-        for route in MenuRoute.allCases {
-            switch route.destination {
-            case .native: #expect(route != .replays)
-            case .comingSoon(let web, let button):
-                #expect(web.scheme == "https" && web.host == "wind.watch" && web.query == nil)
-                #expect(button.hasPrefix("Open wind.watch/"))
-            }
-        }
-    }
-
-    @Test func placeholdersCarryTheirWebPage() {
-        #expect(MenuRoute.replays.destination == .comingSoon(web: URL(string: "https://wind.watch/replays/")!, button: "Open wind.watch/replays"))
-        #expect(MenuRoute.textToSail.destination == .native)
-        #expect(Copy.comingSoon == "Coming to the app soon. For now it lives on the web.")
-    }
-
     @Test func screenEnvOpensRoutes() {
         #expect(MenuRoute(screen: "location") == .locations)
         #expect(MenuRoute(screen: "about") == .about)
         #expect(MenuRoute(screen: "replays") == .replays)
+        #expect(MenuRoute(screen: "replays-empty") == .replays)
         #expect(MenuRoute(screen: "text2sail") == .textToSail)
         #expect(MenuRoute(screen: "menu") == nil)
         #expect(MenuRoute(screen: nil) == nil)

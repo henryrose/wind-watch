@@ -40,14 +40,14 @@ public struct SailTrack: Codable, Equatable, Sendable {
         public var isEmpty: Bool { (land ?? []).isEmpty && (coast ?? []).isEmpty }
     }
 
-    public let id: String
-    public let user: String?
-    public let boat: String?
-    public let no: String?
-    public let start: Date
+    public var id: String
+    public var user: String?
+    public var boat: String?
+    public var no: String?
+    public var start: Date
     public let dur: Double
     public let tz: String
-    public let venue: String
+    public var venue: String
     public let lat0: Double
     public let stats: Stats
     public let est: Estimate?

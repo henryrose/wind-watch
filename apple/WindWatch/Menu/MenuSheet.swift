@@ -7,8 +7,8 @@ import WindCore
 /// pushes the route (pushing from inside a dismissing sheet is unreliable). Shown at the medium and
 /// large detents with a grabber.
 ///
-/// `sailCount` and `nextSail` stay nil until `replays-ios` and `text-to-sail-upcoming` provide them;
-/// the subtitles then read `Nothing recorded yet` and `Hear about sails by text`.
+/// `sailCount` comes from the sail library (replays-ios); `nextSail` stays nil until `text-to-sail-upcoming`
+/// provides it, so that subtitle reads `Hear about sails by text`.
 struct MenuSheet: View {
     var sailCount: Int?
     var nextSail: String?
