@@ -83,6 +83,8 @@ Slice 1: server and web suites green; watch target builds.
 
 ## 9. Open the PR
 
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/10
+
 ## Local test day
 
 - `WW_FIXTURE=1`: tap ⋯ → sheet at medium; drag to large; every row lands somewhere; pickers change °F/°C and HRRR/RRFS and the chart follows; About has no controls and the compare link opens Safari.
