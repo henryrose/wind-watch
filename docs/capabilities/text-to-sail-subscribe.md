@@ -68,6 +68,8 @@ What: §4 in full, copy per §3 (verbatim from the web page; do not rephrase). `
 
 ## 9. Ship
 
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/13
+
 ## Local test day
 
 - Simulator: menu → Text to Sail → button opens Messages with the body filled; fine print visible without scrolling at default type; AX3 wraps cleanly.
