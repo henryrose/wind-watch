@@ -64,6 +64,10 @@ What: §4 in full. Fixture strings exactly: HRRR 17Z PST → `HRRR is NOAA's 3 k
 - **Popover:** `.popover` + `.presentationCompactAdaptation(.popover)`, solid `card` background (no material, so Reduce Transparency changes nothing). It is 280 pt at the default size, and the 15 pt text grows with Dynamic Type via `@ScaledMetric`, widening up to 360 pt. Popovers don't inherit the trust line's `lineLimit(1)` reset or the root's type-size override, so both are set explicitly. The link uses the About link colour `#9BB7D4` (Tokens has no `accent`), with the §3 wording `What's a model run? →`. The board's "About the models" and "this phone" lose to §3 and §1.
 - VoiceOver: the run is a button labelled `HRRR 15Z, what this means`. The rest of the line stays readable as one label. Not walked with VoiceOver in the simulator.
 
+## 9. Ship
+
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/12
+
 ## Local test day
 
 - Simulator: tap `HRRR 17Z` in the header → popover with the two sentences and a working link; tap outside closes; VoiceOver reads it as a button.
