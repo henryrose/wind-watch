@@ -61,6 +61,28 @@ Common: read repo `CLAUDE.md` "Capability loop", this dossier, canvas renders. B
 **Slice 1 — `cap/nav-and-menu/1`**
 What: everything in §4. Exact copy: rows `Locations`, `Sail Replays`, `Text to Sail`, `Temperature`, `Forecast model`, `About`; placeholder screen title = row title, body `Coming to the app soon. For now it lives on the web.` + button `Open wind.watch/replays` / `Open wind.watch/text2sail`; About link `What's a model run? →`; Privacy card text in §3. Export the three canvas boards to `docs/design/ios-catchup/reference/renders/` and write `docs/design/ios-catchup/HANDOFF.md` (§3 of this dossier). Screenshots (iPhone 18 Pro, `WW_FIXTURE=1`): `docs/screenshots/nav-and-menu/main-ellipsis.png`, `menu-medium.png` (`WW_SCREEN=menu`), `menu-large.png` (`WW_SHEET=menu-large`), `menu-ax3.png` (`WW_TYPE_SIZE=ax3`), `about.png` (`WW_SCREEN=about`), `placeholder-replays.png`. Verify: `swift test`; `./build.sh all`; on the watch simulator flip the model in the phone menu and confirm the watch Settings page follows (existing sync). PR title: `nav-and-menu 1/1: ⋯ menu sheet (Locations · Sail Replays · Text to Sail · Temperature · Forecast model · About), About reading-only`.
 
+### Slice 1 notes (Claude Code, 2026-12-12)
+
+- `MenuRoute`, `MenuSubtitle` and `Copy` live in WindCore (`Menu.swift`), not the app, because only the package has tests. `MenuRouteTests` covers order, destinations, placeholder URLs, `WW_SCREEN` parsing, subtitles, and the unchanged model paragraph.
+- `Screen` is gone; `MainView`'s stack is `[MenuRoute]`. `WW_SCREEN=location` still works (as do `locations`, `replays`, `text2sail`, `about`); `WW_SCREEN=menu` presents the sheet and `WW_SHEET=menu-large` opens it at the large detent.
+- Sheet inputs are plain optionals (`sailCount: Int?`, `nextSail: String?`) rather than a `SailLibrary` / `NextSailProvider` protocol: the later slices pass a value in, and nothing has to be stubbed now. There is no inner `NavigationStack`, since every row dismisses and the parent pushes (after 250 ms, as §4 says).
+- The sheet uses text styles of the specified sizes (`body` 17, `footnote` 13, `title3` 20, `caption` 12) so that rows grow at AX sizes; the pickers wrap under their titles at AX sizes. Sheets don't inherit the root's `transformEnvironment`, so `MainView` repeats the `WW_TYPE_SIZE` override on the sheet.
+- The settings rows keep their old captions (`Wind is always knots.`, the model's `detail`) so nothing that was on About is lost.
+- About: title `About` (it was the brand lockup), model card + link, legend, Data (Open-Meteo line, `Forecast models: NOAA HRRR, RRFS and NBM.`, the on-device sunrise caption), Privacy, then `Wind Watch 1.2 (14) · <contact address>`. The contact address stays because it was the only support contact in the app.
+- The footer `About` link on the main screen stays; it now pushes `MenuRoute.about`.
+- Canvas renders not exported: the claude.ai canvas is private and wasn't reachable from this session. `docs/design/ios-catchup/HANDOFF.md` copies §3 and points at the screenshots; exporting the three boards is left to Cowork.
+- Watch follow-through not checked live: the simulator pairs on this Mac are 18 Pro Max + Series 12, and the flip needs taps inside the sheet. The menu uses the same `session.setModel` binding that About used, so the sync path is unchanged; `ForecastSessionTests` pass.
+
+## 7. Engineer · verify
+
+Slice 1: `swift test` (+6 `MenuRouteTests`); `./build.sh all`; screenshots in `docs/screenshots/nav-and-menu/` (main-ellipsis, menu-medium, menu-large, menu-ax3, about, placeholder-replays) checked on the iPhone 18 Pro simulator.
+
+## 8. Engineer · regression
+
+Slice 1: server and web suites green; watch target builds.
+
+## 9. Open the PR
+
 ## Local test day
 
 - `WW_FIXTURE=1`: tap ⋯ → sheet at medium; drag to large; every row lands somewhere; pickers change °F/°C and HRRR/RRFS and the chart follows; About has no controls and the compare link opens Safari.

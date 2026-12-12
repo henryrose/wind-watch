@@ -1,79 +1,39 @@
 import SwiftUI
 import WindCore
 
-/// HANDOFF §8.4 / `Phone-About.dc.html`: the Temperature card (`°F | °C`, §12b) and the Forecast
-/// model card (`HRRR | RRFS`, same control), then three cards — the model, the Beaufort legend
-/// (step · swatch bar · knots), attribution with the version line.
+/// About, reading only (docs/capabilities/nav-and-menu.md §3, `Phone-About-Simplified`): title, the
+/// model paragraph with `What's a model run? →` (Safari, /compare.html#reading), the Beaufort legend
+/// (step · swatch bar · knots), Data, Privacy, and the version line. Temperature and Forecast model
+/// moved to the menu sheet.
 struct AboutView: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(ForecastSession.self) private var session
-    /// Shared with the watch through the App Group defaults (it shows no temperature today).
-    @AppStorage(TemperatureUnit.storageKey, store: .windShared) private var unit: TemperatureUnit = .fahrenheit
 
     static let contactEmail = "windwatch@wilder-roses.com"
-    static let privacyURL = URL(string: "https://wind.watch/privacy.html")!
 
-    private var shortVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+    private var versionLine: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0", build = info?["CFBundleVersion"] as? String ?? "1"
+        return "Wind Watch \(short) (\(build))"
     }
 
     /// Body copy on cards is a touch brighter than `ink.body` in the design (`#E6E9ED`).
     private var cardBody: Color { scheme == .dark ? Color(hex: "#E6E9ED") : Tokens.inkPrimary(scheme) }
+    private let linkColor = Color(hex: "#9BB7D4")
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                BackHeader {
-                    // Phone-About.dc.html: centred row, version nudged 4 pt down.
-                    HStack(alignment: .center, spacing: 10) {
-                        BrandLockup(tile: 30, type: 26, gap: 10, scheme: scheme)
-                        Text(shortVersion)
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(Tokens.inkSecondary(scheme))
-                            .padding(.top, 4)
-                            .accessibilityLabel("version \(shortVersion)")
-                    }
-                }
-                // Temperature: 17 Semibold title over the 13 caption, the 30 pt control right.
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Temperature")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(Tokens.inkPrimary(scheme))
-                        Text("Wind is always knots.")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Tokens.inkSecondary(scheme))
-                    }
-                    Spacer(minLength: 8)
-                    SegmentedPicker(unit: $unit)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                // Forecast model: same layout as Temperature; the choice syncs to the watch.
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Forecast model")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(Tokens.inkPrimary(scheme))
-                        Text(session.preferences.model.detail)
-                            .font(.system(size: 13))
-                            .foregroundStyle(Tokens.inkSecondary(scheme))
-                    }
-                    Spacer(minLength: 8)
-                    SegmentedPicker(model: Binding(get: { session.preferences.model }, set: { session.setModel($0) }))
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                BackHeader(title: "About")
                 card(spacing: 8) {
                     sectionLabel("The models")
-                    Text("HRRR is NOAA's 3 km hourly-updating forecast for the continental US; each run looks 18 hours ahead, and every 6 hours a run looks 48, so the chart's horizon moves between about 40 and 47 hours. RRFS is NOAA's newer 3 km model that replaces HRRR; it runs every 6 hours and looks about 3 days ahead. After either one's last hour the 7-day chart continues with NBM in 3-hour blocks. The run label (\"HRRR 15Z\") is the model's start time in UTC; \"as of\" is when this device last got new data.")
+                    Text(Copy.modelParagraph)
                         .font(.system(size: 17))
                         .lineSpacing(3)
                         .foregroundStyle(cardBody)
+                    Link("What's a model run? →", destination: Copy.modelRunURL)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(linkColor)
+                        .padding(.top, 4)
                 }
                 card(spacing: 10) {
                     sectionLabel("Beaufort colours · sustained wind, knots")
@@ -99,27 +59,39 @@ struct AboutView: View {
                         .foregroundStyle(Tokens.inkSecondary(scheme))
                 }
                 card(spacing: 6) {
+                    sectionLabel("Data")
                     HStack(spacing: 0) {
                         Text("Weather data by ")
                             .foregroundStyle(cardBody)
                         Link("Open-Meteo.com", destination: URL(string: "https://open-meteo.com")!)
-                            .foregroundStyle(Color(hex: "#9BB7D4"))
+                            .foregroundStyle(linkColor)
                         Text(" · CC BY 4.0")
                             .foregroundStyle(cardBody)
                     }
                     .font(.system(size: 15))
-                    Text("Sunrise and twilight computed on device. Built for Port Townsend Bay; works anywhere HRRR covers.")
-                        .font(.system(size: 13).monospacedDigit())
+                    Text("Forecast models: NOAA HRRR, RRFS and NBM.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(cardBody)
+                    Text("Sunrise and twilight computed on device.")
+                        .font(.system(size: 13))
                         .foregroundStyle(Tokens.inkSecondary(scheme))
-                    HStack(spacing: 0) {
-                        Link("Privacy", destination: Self.privacyURL)
-                        Text(" · ").foregroundStyle(Tokens.inkSecondary(scheme))
-                        Link(Self.contactEmail, destination: URL(string: "mailto:\(Self.contactEmail)")!)
-                    }
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color(hex: "#9BB7D4"))
-                    .padding(.top, 4)
                 }
+                card(spacing: 6) {
+                    sectionLabel("Privacy")
+                    Text(Copy.privacy)
+                        .font(.system(size: 15))
+                        .foregroundStyle(cardBody)
+                    Link("Privacy policy", destination: Copy.privacyURL)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(linkColor)
+                }
+                HStack(spacing: 0) {
+                    Text("\(versionLine) · ").foregroundStyle(Tokens.inkSecondary(scheme))
+                    Link(Self.contactEmail, destination: URL(string: "mailto:\(Self.contactEmail)")!)
+                        .foregroundStyle(linkColor)
+                }
+                .font(.system(size: 13))
+                .accessibilityElement(children: .combine)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)

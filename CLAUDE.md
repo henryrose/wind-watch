@@ -61,7 +61,8 @@ cd apple && ./build.sh gen      # regenerate WindWatch.xcodeproj from project.ym
 ./build.sh watch                # WindWatchWatch scheme → Apple Watch Series 12 (46mm) simulator
 ./build.sh all                  # gen + swift test + ios + watch
 # Run with fixture data: launch with env WW_FIXTURE=1 (+ WW_STATE=stale|old|offline|horizon|firstrun|updating,
-# WW_NOW=<ISO8601>, WW_TYPE_SIZE=ax3, WW_SCREEN=location|about, WW_SCRUB=<hour index>, WW_LANDSCAPE=1,
+# WW_NOW=<ISO8601>, WW_TYPE_SIZE=ax3, WW_SCREEN=location|about|replays|text2sail|menu (menu = the ⋯ sheet;
+# WW_SHEET=menu-large opens it at the large detent), WW_SCRUB=<hour index>, WW_LANDSCAPE=1,
 # WW_TABLE=1|0 (hourly table open/closed), WW_CANDIDATE="Name,lat,lon" (naming sheet for that point on the Location screen),
 # WW_SHEET=new|edit (naming sheet for a sample pin / the selected row), WW_TOAST=1 (pin the list-full toast),
 # WW_SEARCH="text" / WW_PIN="lat,lon" (real search / long-press naming path, needs network),
