@@ -6,6 +6,11 @@ import { cardSVG, DUR } from './lib/sailcard.js';
 import { mount } from './lib/replay.js';
 import { SITE } from './lib/pages.js';
 import { loadDetail, sailsBase } from './lib/sails-source.js';
+import { isIOS } from './lib/awareness.js';
+
+// "Open in app →" is the universal link; it means nothing off Apple devices (app-awareness §4.1, S5).
+const openApp = document.querySelector('.open-app');
+if (openApp && !isIOS(navigator.userAgent, navigator.maxTouchPoints)) openApp.hidden = true;
 
 const main = document.getElementById('share');
 const id = main.dataset.id, root = main.dataset.root;

@@ -1,2 +1,4 @@
 # Cloudflare Pages redirects. /ios is the typeable URL on the footer card and the QR target.
 /ios https://apps.apple.com/us/app/wind-watch-sailing/id6825620891 302
+# Location links open the app (app-awareness); on the web they show the forecast until web-locations gives them a page.
+/l/* / 302

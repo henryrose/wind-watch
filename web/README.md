@@ -133,7 +133,7 @@ http://localhost:8080/web/?state=horizon
 
 ## App awareness (`docs/design/web-app-awareness/HANDOFF.md`, 28 Oct)
 
-- **Smart App Banner**: `<meta name="apple-itunes-app" content="app-id=6825620891, app-argument=<page URL>">`. Safari on iOS draws it; nothing else to build.
+- **Smart App Banner**: `<meta name="apple-itunes-app" content="app-id=6825620891, app-argument=…">`. Safari on iOS draws it. The argument is never the raw page URL (see Universal links below).
 - **App card** between the Text to Sail card and the footer, never dismissed: icon, one sentence, QR and store
   button. One row from 900 px up; QR and button wrap below between 600 and 899; phones get a shorter sentence
   and a `Get it` button, no QR. The footer carries the page's only other App Store link.
@@ -142,6 +142,24 @@ http://localhost:8080/web/?state=horizon
 - **QR** is static inline SVG encoding `https://wind.watch/ios` (level M, 2-module quiet zone),
   generated once with `segno`. `_redirects` makes `/ios` a 302 to the App Store page on Cloudflare Pages.
 - **Events** (GA4): `app_card`, `app_footer`, `app_strip`, `app_strip_dismiss`.
+
+## Universal links (`docs/capabilities/app-awareness.md`, Dec 2026)
+
+- **AASA.** `.well-known/apple-app-site-association.template` holds `{{APP_ID}}`. The real file names the team id and
+  bundle prefix, so it is never committed: `deploy.sh` runs `tools/build-aasa.mjs`, which writes
+  `<dist>/.well-known/apple-app-site-association`. It reads `WW_TEAM_ID` / `WW_BUNDLE_PREFIX` from the environment, or else
+  `--from-xcconfig ../apple/Config/Local.xcconfig`. It refuses an empty team id or `com.example`, and that failure stops the
+  deploy. Paths: `/`, `/l/*`, `/r/*`. Try it locally: `node tools/build-aasa.mjs ABCDE12345 com.acme /tmp/d`.
+- **`_headers`** serves it as `application/json`, cached for an hour.
+- **Check after a deploy:** `curl -sI https://wind.watch/.well-known/apple-app-site-association` → 200 with
+  `content-type: application/json`, no redirect. Apple's CDN copy, `https://app-site-association.cdn-apple.com/a/v1/wind.watch`,
+  can lag up to a day.
+- **Banner argument.** `lib/awareness.js` `appArgument(location)` is the site plus an allow-listed path (`/`,
+  `/l/<lat>,<lon>`, `/r/<id>`) and never a query or fragment; anything else → `https://wind.watch/`. `app.js` sets it on
+  `/`; `/replays/` carries `https://wind.watch/`; `/r/<id>/` carries its canonical URL.
+- **`Open in app →`** on `/r/<id>/` is the universal link `https://wind.watch/r/<id>`, hidden off Apple devices.
+  Tapped in Safari on the same domain, iOS shows its own Open bar instead of jumping; from Messages, Mail or Chrome it opens the app.
+- **`/l/*`** 302s to `/` on the web (`_redirects`) until `web-locations` gives it a page.
 
 ## Model comparison page (`/compare`, 12 Nov)
 

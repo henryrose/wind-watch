@@ -179,6 +179,31 @@ What: `WindCore/Sails/SailsClient.swift`, `SailUpload`, `SailsError`, `KeychainT
 - Throttles, the burst counter and the hourly alert are in memory on `App.auth` (one machine). The alert is one admin SMS an hour: `Text to Sail: N app sign-in codes requested in the last hour. Check /admin for abuse.`
 - `/sim` has an "App sign-in" panel (the last code texted to a fake phone, plus a field to request one), shown in text2sail `docs/screenshots/replays-share-1-sim.png`.
 
+### Slice 2 notes (Claude Code, 2026-12-13)
+
+- **The upload is the full recording, and hide-ends happens on the server, once.** §4.2 says "re-apply `trimEnds` (idempotent)", but `trimEnds` isn't idempotent: it measures from the first point it's given, so a client-trimmed track loses another ~100 m at each end. `publishReplay` (text2sail `src/core/replays.ts`) is a port of `build-sails.mjs` `publish()`:
+  - hide ends;
+  - `topBefore` from the hidden start;
+  - `lat0` over all fixes;
+  - dist recomputed from the points;
+  - top = the client's `max.kt` capped at the points' maximum;
+  - ≈ tacks via `estimateTurns` when there are no maneuvers.
+
+  Uploading the untrimmed 5 Dec recording (`sail-7Q2K-raw.json`) publishes exactly the static 7Q2K: the same 1509 points, `topBefore` 4.5, same stats except dist 5.03 against the watch's 5.04.
+- **The test fixture is therefore the raw recording**, not `sail.json` stripped as §6 says. `test/fixtures/replay-7Q2K-upload.json` is the raw recording; `sail-7Q2K-published.json` is the expected detail. A trimmed upload is still accepted and still private, just shorter (tested).
+- **For slice 5 (iOS):** `SailUpload` should send the untrimmed recording when the phone has it. Today `SailStore` keeps only the published `SailTrack`, so either keep the raw fixes beside it (replays-record) or accept the double trim for imported sails.
+- **Maneuver types are kept as sent** (any short lowercase word). The watch records `stop` too; the static sails keep it; the card counts only tack/gybe; Swift maps unknown kinds to `.other`.
+- **Errors beyond §4.3:**
+  - the 300-per-person cap is 429 `too_many_replays` (no `Retry-After`);
+  - a track that never got 100 m from its start is 400 `invalid` on `pts`, as the Swift builder refuses it.
+- **The display name is filled in at read time** (rename → every replay follows). `sail.json` on disk holds no person, no `still`/`video`.
+- **`stats`/`wind` in list rows** are rebuilt in the static sails' key order (jsonb sorts keys).
+- **Media routes are live but 404** until slice 3 writes the files. Immutable for a year when `?v` is the render time, otherwise 60 s; single byte ranges.
+- **The `clientId` after an unshare is free again:** a re-upload is a new replay with a new link.
+- `sailcard.js` is vendored with a source-commit header (`pnpm sync:sailcard [--check]`), with `allowJs` so the build ships it. `estimateTurns` is ported to TypeScript (`estimate.ts`), not copied as JS.
+
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/text2sail/pull/10
+
+Slice 2 PR: https://github.com/henryrose/text2sail/pull/11
