@@ -7,6 +7,7 @@ struct WindWatchWatchApp: App {
     @State private var session: ForecastSession
     @State private var sync: LocationSync
     @State private var locator: CurrentLocationProvider
+    @State private var recorder: RecordModel
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -14,6 +15,8 @@ struct WindWatchWatchApp: App {
         _session = State(initialValue: session)
         _sync = State(initialValue: LocationSync(session: session))
         _locator = State(initialValue: CurrentLocationProvider(session: session))
+        // Sail recording (replays-record): offers a crashed recording on launch.
+        _recorder = State(initialValue: RecordFixture.model(environment: ProcessInfo.processInfo.environment))
     }
 
     var body: some Scene {
@@ -21,6 +24,7 @@ struct WindWatchWatchApp: App {
             RootView()
                 .environment(session)
                 .environment(locator)
+                .environment(recorder)
                 // Choosing "Current Location" (here or from the phone's sync) locates at once.
                 .onChange(of: session.preferences.selectedID) { _, _ in locator.refresh(force: true) }
                 .task {

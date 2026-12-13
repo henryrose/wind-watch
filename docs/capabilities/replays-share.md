@@ -202,8 +202,20 @@ What: `WindCore/Sails/SailsClient.swift`, `SailUpload`, `SailsError`, `KeychainT
 - **The `clientId` after an unshare is free again:** a re-upload is a new replay with a new link.
 - `sailcard.js` is vendored with a source-commit header (`pnpm sync:sailcard [--check]`), with `allowJs` so the build ships it. `estimateTurns` is ported to TypeScript (`estimate.ts`), not copied as JS.
 
+### Slice 3 notes (Claude Code, 2026-12-13)
+
+- **The still is rendered in the upload request; the shore and the MP4 follow as jobs.** So the 201 already carries `still`, while `renderStatus` stays `pending` until the MP4. Order: `shore_replay` → `render_replay`, and the render redraws the still with the shore in it. With `REPLAY_SHORE=off` (the test default) the render is queued directly. If the shore job is still failing after its retries, the render runs without a shore.
+- **`renderStatus` values:** `pending` → `done` | `still` (over the 1 MiB budget even at crf 28: no MP4, sail stays shared) | `failed` (the partial MP4 is removed, the still is kept). Slice 5's link row should treat `still` and `failed` like `done`, minus the video.
+- **The scheduler gained `registerJob`** (per-tick cap, retries a minute apart via `data.attempt`, give-up hook), so the render and shore jobs share the `jobs` table with `join_digest`. Retention runs as a scheduler step and records each Pacific day it ran as a `done` job keyed by the date.
+- **Retention unshares by `shared_at`** (365 d), not by sail date. Unshared rows go after 30 d. The shore cache is pruned at 30 d.
+- **resvg collapses a `<tspan>`'s leading space** (`Wind Watch`, `8.7 kt top`). `forResvg` turns it into a no-break space before rasterising, and the vendored `sailcard.js` is untouched.
+- The still shows the display name at render time. A rename shows on the page at once, on the image only after a re-render (there is no re-render on rename yet).
+- New config: `REPLAY_FPS` (30; S5's lever) and `REPLAY_SHORE`. The image sets `REPLAYS_DIR=/data/replays`.
+
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/text2sail/pull/10
 
 Slice 2 PR: https://github.com/henryrose/text2sail/pull/11
+
+Slice 3 PR: https://github.com/henryrose/text2sail/pull/13

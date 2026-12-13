@@ -133,6 +133,36 @@ What: rename `LocationSync` → `PhoneWatchSession` (one `WCSessionDelegate`, ro
   phone uploads the trimmed track, and the server trims it again: about 100 m shorter at each end, never less private.
   Following 12c unless told otherwise.
 
+### Slice 2 notes (Claude Code, 2026-12-13)
+
+- **The state machine is in WindCore** (`Sails/RecordModel.swift`, `@Observable`, clock-injected), so the two named tests
+  and recovery run under `swift test`. The watch draws `phase` and supplies the engine. Behind `RecordEngine`:
+  - `SailRecorder` (watch target): the HealthKit workout and CoreLocation;
+  - `FixtureRecordEngine` (WindCore): plays the 7Q2K fixes at 60×.
+  The model, not the engine, writes the NDJSON, so both engines produce the same file.
+- **Saved marker:** on save the model writes `<id>.saved` (the summary) and `last.json` (the idle page's Last sail line).
+  Recovery offers an `.ndjson` that has neither `.saved` nor slice 3's `.done` beside it. Recovery is therefore
+  exact: a saved-but-unsynced sail is never offered again.
+- **No distance in Health.** §4.2 says to finish the workout "with total distance as `HKQuantity(.meter)`". HealthKit has no
+  sailing distance type, and adding one (paddle sports, rowing) would widen the share set beyond `workoutType` (§5 #1).
+  The deprecated `HKWorkout(…totalDistance:)` initialiser would duplicate the builder's workout. So the workout carries
+  time only. `RecordEngine.stop(distanceMeters:end:)` keeps the distance in the signature in case HealthKit adds a type.
+  `docs/DESIGN.md` §14 says so. **Effect on the device test:** Health shows the duration, not the distance.
+- **Fixes over 30 m horizontal accuracy are dropped in the engine**, as Watch-Record-Spec "Session" says. `RecordingStats` keeps its own filter.
+- **The wind for tack/gybe** is the forecast's `hero.dirFrom` at Start, so Saved reads `16 tacks · 1 gybe` with a
+  forecast and `≈ 20 tacks` without one. The fixture uses 110°.
+- **Prompt rule:** it fires the first time `isStill()` holds while recording, then not again until the boat moves
+  (`stillSince` cleared) or Keep recording resets the period. Recording continues under the prompt, and Stop and save works from it.
+- **Fixture states** beyond §4.1's list:
+  - `recovered` (the crash offer);
+  - `empty` (No sails yet);
+  - `playing` (60× playback from the start, for poking at the flow);
+  - `WW_HOLD=0.4` draws the stop pill 40 % filled, as in the render.
+  The recording screenshot is frozen at 11:20 elapsed (fix t ≤ 681 s).
+- **Sizes** are artboard px ÷ 2, as on the other watch pages. Paused lead 14 / body 12, Saved turns and sync line 12.
+  The single-line body fits on 46 mm where the render wraps it.
+- Not done here (slice 3): the transfer, `.done`, and `markSynced` being called.
+
 ## Local test day
 
 - Simulator pair (iPhone 18 Pro + Series 12 paired): watch `WW_FIXTURE=1 WW_PAGE=record WW_STATE=recording` shows the readout; `WW_STATE=paused` the prompt; phone `WW_SAILS=3 WW_SYNC=syncing` the sync row.
@@ -143,3 +173,5 @@ What: rename `LocationSync` → `PhoneWatchSession` (one `WCSessionDelegate`, ro
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/21
+
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/24
