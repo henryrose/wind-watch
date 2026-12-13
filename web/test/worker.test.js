@@ -106,6 +106,18 @@ test('SAILS_API overrides the proxy origin', async () => {
   assert.equal(deps.calls[0], 'http://localhost:8787/v1/replays/T3ST');
 });
 
+test('/replays/ over fixtures/t2s/replays-list.json: rendered, the same sails as the static page, once each', async () => {
+  // The fixture's rows are copies of static ones, so the merged list is the static set and selectRows shows the same.
+  const list = JSON.parse(readFileSync(join(WEB, '../fixtures/t2s/replays-list.json'), 'utf8'));
+  const res = await handle(req('/replays/'), env, api({ '/v1/replays?limit=50': list }));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=60');
+  const links = html => [...html.matchAll(/href="\.\.\/r\/([A-Z0-9]+)\/"/g)].map(m => m[1]);
+  const ids = links(await res.text());
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(ids, links(readFileSync(join(WEB, 'replays/index.html'), 'utf8')));
+});
+
 test('/replays/: static while the API is empty; API rows then the static ones when it has any', async () => {
   const empty = await handle(req('/replays/'), env, api({ '/v1/replays?limit=50': { replays: [], total: 0 } }));
   assert.equal(await empty.text(), readFileSync(join(WEB, 'replays/index.html'), 'utf8'));

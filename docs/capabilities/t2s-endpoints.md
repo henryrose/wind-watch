@@ -177,6 +177,21 @@ What: fixtures `fixtures/t2s/next-sail.json`, `fixtures/t2s/replays-list.json` (
   - Static pages are unchanged apart from `<script src="config.js">` in the head, which `sails-source` reads `sailsBase` from (default `""` = same origin).
 - `?sails=static` and `?fixture=1` skip the API.
 
+### Slice 4 notes (Claude Code, 2026-12-12)
+
+- **The fixtures are generated, not hand-copied.** `web/tools/t2s-fixtures.mjs` builds `fixtures/t2s/` from the static sails:
+  - `replays-list.json` = the two newest `sails.json` rows (7Q2K, B4TN), `total` 2;
+  - `replay-7Q2K.json` = `sails/7Q2K/sail.json` with `still`/`video` as text2sail paths, `?v=1765000000`, written compact like `sail.json` (66 KB);
+  - `next-sail.json` = the §4.1 example with its wind line.
+
+  `--check` runs in `web/test/t2s-fixtures.test.js`, so a change to the published shape or the 7Q2K data fails the suite until the fixtures are rewritten.
+- **Who reads them:**
+  - `server/test/t2s.test.ts`: the next-sail body for every proxy test; the 7Q2K detail for the media rewrite (everything but the two URLs passes through unchanged); a new test that the list passes through byte for byte with text2sail's ETag.
+  - `web/test/t2s-fixtures.test.js`: the contract keys (next-sail has no person fields), rows and detail equal to their static counterparts, `loadRows` / `loadDetail` over the proxied fixture.
+  - `web/test/worker.test.js`: `/replays/` over the list fixture renders the same sails as the static page, once each.
+- **The local-test-day stub is `web/tools/local-test-day.sh`**, as this slice asks: web tests, the fixture and site-chrome checks, then `python3 -m http.server` on the repo root (`PORT`, `--no-serve`), printing the forecast fixture, `/web/replays/?fixture=1`, `/web/r/7Q2K/` and Text to Sail URLs (all four checked 200). local-test-day 1/2 builds the full `tools/local-test-day.sh` (all suites, simulators, checklists) and can call or absorb this.
+- **HANDOFF:** slice 2 already wrote the `wind.watch/v1/*` route note. This slice adds the slice-3 deploy check: the Pages worker → proxy subrequest, with `SAILS_API` = the workers.dev origin as the fallback if same-zone subrequests skip the route.
+
 ## 7. Engineer · verify
 
 Slice 1: 165 passed (16 new), typecheck and lint clean. Live: 204 with no outings; 200 with `spotsOpen 2` after a `/sim` outing (3 spots, 1 joined); no names or phones in the body.

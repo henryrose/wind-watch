@@ -29,3 +29,9 @@
   sky from `design/handoff-2026-10-26/reference/sky_reference.py`, NBM blocks from `mixed_reference.py`
   (33 blocks, hour 45 → 144, "ends Tue 9am"), temperatures a made-up diurnal curve. The original keys are
   byte-identical to the 21 Oct file. `apple/WindCore/Sources/WindCore/Resources/` holds an identical copy.
+- `t2s/` — text2sail's three public reads as the Worker proxy receives them (docs/capabilities/t2s-endpoints.md §4.1):
+  `next-sail.json` (`GET /api/v1/public/next-sail`, a sample outing), `replays-list.json` (`GET /api/v1/public/replays`:
+  the two newest rows of `web/sails/sails.json`, `total` 2) and `replay-7Q2K.json` (`GET /api/v1/public/replays/7Q2K`:
+  `web/sails/7Q2K/sail.json` with `still`/`video` as text2sail paths, `?v=1765000000`). Written by
+  `node web/tools/t2s-fixtures.mjs` from the static sails (`--check` in `web/test/t2s-fixtures.test.js`). Read by
+  `server/test/t2s.test.ts` and the web tests.

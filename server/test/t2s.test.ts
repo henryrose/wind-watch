@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SELF, env } from "cloudflare:test";
 import { etagFor, etagMatches } from "../src/index.js";
 import { proxyTarget, rewriteMedia, serveProxied, type ProxyMeta, type ProxyTarget } from "../src/t2s.js";
+// text2sail's three public bodies (fixtures/t2s/, written by web/tools/t2s-fixtures.mjs from the static sails).
+import NEXT from "../../fixtures/t2s/next-sail.json";
+import REPLAYS from "../../fixtures/t2s/replays-list.json";
+import DETAIL from "../../fixtures/t2s/replay-7Q2K.json";
 
 // text2sail proxy (docs/capabilities/t2s-endpoints.md §4.2). Upstream is a stubbed global fetch; the clock is
 // passed to serveProxied directly, and routing is exercised through SELF.
 
 const ORIGIN = "https://text2sail.test";
 const CORS = { "Access-Control-Allow-Origin": "*" };
-const NEXT = { when: "2026-12-13T22:30:00.000Z", tz: "America/Los_Angeles", place: "Boat Haven", spotsOpen: 2, windSummary: null, code: 7 };
 const T0 = Date.parse("2026-12-12T18:00:00Z");
 
 interface Upstream { calls: string[] }
@@ -120,13 +123,25 @@ describe("serveProxied", () => {
   });
 
   it("rewrites replay media onto wind.watch and re-hashes the body", async () => {
-    const detail = { id: "7Q2K", user: "henry", still: "/api/v1/public/replays/7Q2K/still.png?v=1765000000", video: "/api/v1/public/replays/7Q2K/replay.mp4?v=1765000000" };
-    upstream(() => json(200, detail, { ETag: '"sha256-upstreamupstream"' }));
+    upstream(() => json(200, DETAIL, { ETag: '"sha256-upstreamupstream"' }));
     const res = await serve("https://wind.watch/v1/replays/7Q2K", T0);
-    const body = await res.json<typeof detail>();
+    const body = await res.json<typeof DETAIL>();
     expect(body.still).toBe("https://wind.watch/v1/replays/7Q2K/still.png?v=1765000000");
     expect(body.video).toBe("https://wind.watch/v1/replays/7Q2K/replay.mp4?v=1765000000");
     expect(res.headers.get("ETag")).toBe(await etagFor(JSON.stringify(body)));
+    // Everything but the two media URLs passes through untouched (track, stats, shore).
+    expect({ ...body, still: DETAIL.still, video: DETAIL.video }).toEqual(DETAIL);
+  });
+
+  it("passes the replays list through byte for byte with text2sail's ETag", async () => {
+    const text = JSON.stringify(REPLAYS);
+    const u = upstream(() => new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", ETag: '"sha256-listlistlistlist"' } }));
+    const res = await serve("https://wind.watch/v1/replays?limit=20", T0);
+    expect(u.calls).toEqual([`${ORIGIN}/api/v1/public/replays?limit=20`]);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe(text);
+    expect(res.headers.get("ETag")).toBe('"sha256-listlistlistlist"');
+    expect(REPLAYS.total).toBe(REPLAYS.replays.length);
   });
 });
 
