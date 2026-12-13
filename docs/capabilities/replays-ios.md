@@ -109,6 +109,48 @@ What: `GPXImportSheet` — Files picker (multi), `GPXParser` + `SailBuilder` off
 - **Edit sheet:** a `Form` with labelled fields, Boat ≤ 24, Sail number ≤ 8 (typing past the cap is truncated), Cancel / Save. The store trims, caps and rewrites the track, and the detail reloads the card.
 - Fixtures: `WW_REPLAY=playing` (card frozen at t = 7), `WW_SHEET=edit|delete`, `WW_SHARE=making` (ring at 42 %), `WW_SHARE=start` (taps Share once loaded: the real export and sheet).
 
+### Slice 3 notes (Claude Code, 2026-12-13)
+
+- **`SailImport` (WindCore) does the work and has no UI.** `prepare(files, locations)` parses each file (`GPXParser`),
+  stitches them (`SailBuilder.build(gpx:)`, hide-ends included) and picks the venue: the nearest saved location within
+  5 nm of the fixes' mean, never the Current Location row. That location's zone names the day; with none nearby it's
+  the phone's zone. `finish` applies the sheet's fields with the edit sheet's caps. The card id is a new 4-character
+  web-style id; rows stay keyed by UUID.
+- **Errors map to the §3 strings:**
+  - no `<trkpt>`, unreadable or truncated XML, or a DTD → `No positions in this file` (`No positions in <name>` when
+    several files were picked);
+  - too few fixes, no 2-minute moving stretch, or never 100 m from the start → `Too short to be a sail (under 2
+    minutes moving)`. Never leaving the dock is a third builder error; it reads as "too short" too.
+  - New, because §3 has no string for it: over the parser's 20 MB / 200 000-point caps → `This file is too large to
+    import`.
+
+  A truncated file is tested and never crashes.
+- **Dedupe is the store's** (start + fix count). Importing the same sail again shows `Already on this iPhone` with
+  that sail's title instead of a second row (`SailLibrary.importSail` returns `isNew`).
+- **Sheet:** after the Files picker, a spinner (`Reading 3 files…`) while the build runs off the main actor. Then a
+  `Form`: thumbnail + `Import 3 files as one sail?` (one file: `Import this sail?`) + `Sat 5 Dec · 53 min · 5.0 nm ·
+  8.8 kt`, then Venue / Boat / Sail number and `Import`, which is disabled while Venue is empty. The footer says the
+  ends near the dock are left off. The GPX preview's top reads 8.8 kt, where the watch-built 7Q2K reads 8.7: the
+  same build the web's `sail-7Q2K-gpx.json` pins.
+- **Entry points:** `+` in the list header (BackHeader's title builder), the sync row (now live, with a chevron) and
+  the empty state's `Import GPX…`. The picker accepts `com.topografix.gpx` or the `.gpx` extension.
+- **Storage footer:** slice 1 already drew `N sails · X MB on this iPhone` under the list; unchanged, screenshot
+  `list-footer.png`.
+- **Deep link:** `SailLink.resolve` maps `windwatch://replays[/<id>]` to the list or the detail (unknown id → list,
+  any case). `MainView.onOpenURL` refreshes, closes the menu sheet and sets the path. It sits in `MainView` because
+  that view owns the `NavigationPath`; `WindWatchApp` has none.
+- **`CFBundleURLTypes` (`windwatch`, name `$(WW_BUNDLE_PREFIX).windwatch`) is registered now,** or `onOpenURL` never
+  fires. app-awareness 2 planned to add the same entry; it will find it there. Its parser returns nil for `replays`,
+  so its router must leave `windwatch://replays/…` to this route, or map it to the same place. `simctl openurl`
+  brings up iOS's "Open in Wind Watch?" prompt, so the scheme is live. The tap-through is left to the local test day;
+  the routing is unit-tested.
+- **The seven GPX files are not in `docs/sails/data/`** (it holds `track-*.js` / `viz-*.js`). The handoff note
+  (`HANDOFF-OTHER-MACHINE.md` §6 row 12) points at the `build-sails --src` folder. `sail-7Q2K.gpx` is now also a
+  WindCore resource (`SailFixtures.gpx7Q2K`) for `WW_SCREEN=import`.
+- Fixtures: `WW_SCREEN=import` (list + importer holding `sail-7Q2K.gpx`), `WW_IMPORT=error` (a 90 s track). Tests
+  `SailImportTests` (8), including `importDedupesSameFile`, `importRejectsShortTrack`, `deepLinkRoutesToDetail`.
+  Screenshots `docs/screenshots/replays-ios/import-preview.png`, `import-error.png`, `list-footer.png`.
+
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/15

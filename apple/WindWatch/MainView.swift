@@ -80,6 +80,8 @@ struct MainView: View {
                 }
             }
         }
+        // `windwatch://replays/<id>` (replays-ios 3): the list, then the sail when this phone has it.
+        .onOpenURL { url in Task { await openSailLink(url) } }
         .task {
             guard let i = fixtureSail else { return }
             await sails.refresh()
@@ -94,6 +96,16 @@ struct MainView: View {
                     if let forced = model.typeSizeOverride { size = forced }
                 }
         }
+    }
+
+    private func openSailLink(_ url: URL) async {
+        await sails.refresh()
+        guard let link = SailLink.resolve(url, known: sails.summaries.map(\.id)) else { return }
+        isMenuPresented = false
+        var p = NavigationPath()
+        p.append(MenuRoute.replays)
+        if case .detail(let id) = link { p.append(SailRoute.detail(id)) }
+        path = p
     }
 
     /// A menu row: dismiss the sheet first, then push once it is gone.

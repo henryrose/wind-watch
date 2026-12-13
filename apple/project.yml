@@ -72,6 +72,10 @@ targets:
         NSLocationAlwaysAndWhenInUseUsageDescription: Recording a sail needs your position while the workout runs.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # windwatch://replays/<id> (replays-ios 3); app-awareness 2 adds its paths to the same scheme.
+        CFBundleURLTypes:
+          - CFBundleURLName: $(WW_BUNDLE_PREFIX).windwatch
+            CFBundleURLSchemes: [windwatch]
         WWAPIBase: $(WW_API_BASE)
         WWBundlePrefix: $(WW_BUNDLE_PREFIX)
 

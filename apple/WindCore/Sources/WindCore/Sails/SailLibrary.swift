@@ -47,6 +47,17 @@ public final class SailLibrary {
         await refresh()
     }
 
+    /// A GPX import (`SailImport.finish`'s track) as `source: .gpx`, then re-reads the index. `isNew` is false when the
+    /// same sail was already here (`SailStore` dedupes by start + fix count): the existing row comes back.
+    @discardableResult
+    public func importSail(_ track: SailTrack,
+                           thumbnail: @MainActor @Sendable (SailTrack) -> Data? = { SailThumbnail.png($0) }) async throws -> (summary: SailSummary, isNew: Bool) {
+        let before = Set(await store.all().map(\.id))
+        let row = try await store.insert(track, source: .gpx, thumbnail: thumbnail)
+        await refresh()
+        return (row, !before.contains(row.id))
+    }
+
     /// Removes a sail from this phone, then re-reads the index.
     public func delete(_ id: String) async throws {
         try await store.delete(id)
@@ -60,7 +71,7 @@ public final class SailLibrary {
 }
 
 /// Pushed Sail Replays screens below the list (`MenuRoute.replays`). `windwatch://replays/<id>` maps to `.detail`
-/// in replays-ios 3.
+/// through `SailLink.resolve`.
 public enum SailRoute: Hashable, Sendable {
     case detail(String)
 }
@@ -143,6 +154,11 @@ public enum SailFixtures {
         return .init(header: .init(id: "7q2k-raw", start: raw.start, tz: "America/Los_Angeles"), fixes: fixes, skipped: 0)
     }
     public static var rawFixes7Q2K: [SailRecording.Fix] { rawRecording7Q2K?.fixes ?? [] }
+
+    /// The 5 Dec sail's GPX export (`sail-7Q2K.gpx`, the file the web built `7Q2K` from): `WW_SCREEN=import` preloads it.
+    public static var gpx7Q2K: Data? {
+        Bundle.module.url(forResource: "sail-7Q2K", withExtension: "gpx").flatMap { try? Data(contentsOf: $0) }
+    }
 
     public static func sample(_ n: Int) -> [SailTrack] {
         guard n > 0, let base = try? SailTrack.load(fixture: "sail-7Q2K") else { return [] }
