@@ -203,3 +203,5 @@ Slice 1 PR: https://github.com/henryrose/text2sail/pull/9
 Slice 2 PR: https://github.com/henryrose/wind-watch/pull/14
 
 Slice 3 PR: https://github.com/henryrose/wind-watch/pull/17
+
+Slice 4 PR: https://github.com/henryrose/wind-watch/pull/19
