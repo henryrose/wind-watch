@@ -205,3 +205,5 @@ What: rename `LocationSync` → `PhoneWatchSession` (one `WCSessionDelegate`, ro
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/21
 
 Slice 2 PR: https://github.com/henryrose/wind-watch/pull/24
+Slice 3 PR: https://github.com/henryrose/wind-watch/pull/27
+
