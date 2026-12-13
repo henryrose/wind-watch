@@ -71,6 +71,20 @@ must list it. If it doesn't, set the Pages env var `SAILS_API` to the Worker's w
 (t2s-endpoints 4) runs the web checks and serves the site locally. The bodies text2sail returns are in
 `fixtures/t2s/`.
 
+**Replay media + purge (replays-share 4, Dec 2026).** The Worker now serves `/v1/replays/<id>/still.png` and `/replay.mp4`
+from text2sail behind the Cache API, and takes `POST /v1/internal/purge` from text2sail on unshare. One shared secret,
+set on both sides (any long random string, e.g. `openssl rand -hex 32`; never committed):
+
+```sh
+cd server && pnpm exec wrangler secret put PURGE_SECRET        # paste the secret
+fly secrets set -a text2sail WORKER_PURGE_URL=https://wind.watch/v1/internal/purge WORKER_PURGE_SECRET=<same secret>
+```
+
+Check after the deploy: `curl -s -o /dev/null -w '%{http_code}' -X POST https://wind.watch/v1/internal/purge` → `401`;
+once a replay is shared, `curl -sI https://wind.watch/v1/replays/<id>/still.png` → `200 image/png`, and after unsharing it
+in the app the page and listing are gone within a minute. Without the secret the purge answers 401 and caches simply
+expire (60 s for lists, media until their `?v` is no longer linked).
+
 ## 3. Point the clients at it
 
 | File | Setting | Set to |

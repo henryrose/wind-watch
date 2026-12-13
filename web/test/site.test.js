@@ -152,3 +152,15 @@ test('the Pages worker is the directory form and renders with the same templates
   assert.equal(tool.sharePage, tpl.sharePage); // the tool re-exports
   assert.match(read('deploy.sh'), /worker-dist\.mjs/);
 });
+
+test('the provenance line names how a replay was recorded (replays-share §4.5)', async () => {
+  const { provenance } = await import('../lib/pages.js');
+  const wind = { station: 'KWAPORTT71' };
+  assert.equal(provenance({ wind }), 'Sail Replay · recorded on Apple Watch with Wind Watch · wind from station KWAPORTT71 · start and finish hidden');
+  assert.equal(provenance({ wind, source: 'watch' }), 'Sail Replay · recorded on Apple Watch with Wind Watch · wind from station KWAPORTT71 · start and finish hidden');
+  assert.equal(provenance({ wind, source: 'gpx' }), 'Sail Replay · recorded with Wind Watch · wind from station KWAPORTT71 · start and finish hidden');
+  assert.equal(provenance({ source: 'other' }), 'Sail Replay · recorded with Wind Watch · start and finish hidden');
+  const detail = JSON.parse(read('../fixtures/t2s/replay-7Q2K.json'));
+  assert.equal(detail.source, 'watch');
+  assert.match(read('r/7Q2K/index.html'), /Sail Replay · recorded on Apple Watch with Wind Watch · wind from station/);
+});

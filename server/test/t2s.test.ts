@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SELF, env } from "cloudflare:test";
 import { etagFor, etagMatches } from "../src/index.js";
-import { proxyTarget, rewriteMedia, serveProxied, type ProxyMeta, type ProxyTarget } from "../src/t2s.js";
+import { mediaMaxAge, mediaTarget, proxyTarget, purge, resetPurgeRate, rewriteMedia, safeEqual, serveMedia, serveProxied, type ProxyMeta, type ProxyTarget } from "../src/t2s.js";
 // text2sail's three public bodies (fixtures/t2s/, written by web/tools/t2s-fixtures.mjs from the static sails).
 import NEXT from "../../fixtures/t2s/next-sail.json";
 import REPLAYS from "../../fixtures/t2s/replays-list.json";
@@ -183,5 +183,148 @@ describe("fetch routing", () => {
   it("404s a bad replay id without an upstream call", async () => {
     const res = await SELF.fetch("https://wind.watch/v1/replays/..%2Fetc");
     expect(res.status).toBe(404);
+  });
+});
+
+describe("replay media proxy (replays-share §4.4)", () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
+  const media = async (url: string, init?: RequestInit) => {
+    const cache = await caches.open("t2s-media-test");
+    const t = mediaTarget(new URL(url));
+    if (!t || t === "bad") throw new Error("not a media url");
+    return serveMedia(new Request(url, init), testEnv(), t, CORS, cache);
+  };
+  beforeEach(async () => {
+    const cache = await caches.open("t2s-media-test");
+    for (const f of ["still.png?v=1", "still.png?v=2", "replay.mp4", "still.png"]) await cache.delete(`https://wind.watch/v1/replays/7Q2K/${f}`);
+    await cache.delete("https://wind.watch/v1/replays/ZZZZ/still.png");
+  });
+
+  it("routes only valid ids and the two file names", () => {
+    expect(mediaTarget(new URL("https://wind.watch/v1/replays/7Q2K/still.png"))).toEqual({ id: "7Q2K", file: "still.png" });
+    expect(mediaTarget(new URL("https://wind.watch/v1/replays/7Q2K/replay.mp4"))).toEqual({ id: "7Q2K", file: "replay.mp4" });
+    expect(mediaTarget(new URL("https://wind.watch/v1/replays/7q2k/still.png"))).toBe("bad");
+    expect(mediaTarget(new URL("https://wind.watch/v1/replays/7Q2K/other.png"))).toBeNull();
+    expect(mediaTarget(new URL("https://wind.watch/v1/replays/7Q2K"))).toBeNull();
+  });
+
+  it("clamps the upstream max-age to 60 s … 1 y", () => {
+    expect(mediaMaxAge(null)).toBe(60);
+    expect(mediaMaxAge("public, max-age=5")).toBe(60);
+    expect(mediaMaxAge("public, max-age=31536000, immutable")).toBe(31_536_000);
+    expect(mediaMaxAge("max-age=999999999")).toBe(31_536_000);
+  });
+
+  it("caches a 200 by full URL: the second call does not reach text2sail, a new ?v does", async () => {
+    const u = upstream((url) => {
+      expect(url.pathname).toBe("/api/v1/public/replays/7Q2K/still.png");
+      return new Response(PNG, { status: 200, headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=31536000, immutable" } });
+    });
+    const a = await media("https://wind.watch/v1/replays/7Q2K/still.png?v=1");
+    expect(a.status).toBe(200);
+    expect(a.headers.get("Content-Type")).toBe("image/png");
+    expect(a.headers.get("Cache-Control")).toBe("public, max-age=31536000");
+    expect(a.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(new Uint8Array(await a.arrayBuffer())).toEqual(PNG);
+    const b = await media("https://wind.watch/v1/replays/7Q2K/still.png?v=1");
+    expect(b.status).toBe(200);
+    expect(new Uint8Array(await b.arrayBuffer())).toEqual(PNG);
+    expect(u.calls).toHaveLength(1);
+    expect(u.calls[0]).toBe(`${ORIGIN}/api/v1/public/replays/7Q2K/still.png?v=1`);
+    await (await media("https://wind.watch/v1/replays/7Q2K/still.png?v=2")).arrayBuffer();
+    expect(u.calls).toHaveLength(2);
+  });
+
+  it("passes Range through and never caches the 206", async () => {
+    const u = upstream(() =>
+      new Response(PNG.subarray(0, 4), { status: 206, headers: { "Content-Type": "video/mp4", "Content-Range": "bytes 0-3/8", "Accept-Ranges": "bytes" } }),
+    );
+    for (let i = 0; i < 2; i++) {
+      const r = await media("https://wind.watch/v1/replays/7Q2K/replay.mp4", { headers: { Range: "bytes=0-3" } });
+      expect(r.status).toBe(206);
+      expect(r.headers.get("Content-Range")).toBe("bytes 0-3/8");
+      await r.arrayBuffer();
+    }
+    expect(u.calls).toHaveLength(2);
+    // And no full copy was stored by the range requests.
+    upstream(() => new Response(PNG, { status: 200, headers: { "Content-Type": "video/mp4" } }));
+    const full = await media("https://wind.watch/v1/replays/7Q2K/replay.mp4");
+    expect(full.status).toBe(200);
+  });
+
+  it("caches a 404 for 60 s and does not cache a 5xx", async () => {
+    const u = upstream(() => new Response("nope", { status: 404 }));
+    expect((await media("https://wind.watch/v1/replays/ZZZZ/still.png")).status).toBe(404);
+    const again = await media("https://wind.watch/v1/replays/ZZZZ/still.png");
+    expect(again.status).toBe(404);
+    expect(again.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect(u.calls).toHaveLength(1);
+    const v = upstream(() => new Response("down", { status: 502 }));
+    expect((await media("https://wind.watch/v1/replays/7Q2K/still.png")).status).toBe(502);
+    expect((await media("https://wind.watch/v1/replays/7Q2K/still.png")).status).toBe(502);
+    expect(v.calls).toHaveLength(2);
+  });
+
+  it("is routed by the Worker: a bad id 404s without an upstream call", async () => {
+    const u = upstream(() => new Response(PNG, { status: 200 }));
+    const r = await SELF.fetch("https://wind.watch/v1/replays/0OIl/still.png");
+    expect(r.status).toBe(404);
+    expect(u.calls).toHaveLength(0);
+  });
+});
+
+describe("POST /v1/internal/purge (replays-share §4.4, S7)", () => {
+  const SECRET = "s3cret-for-tests";
+  const purgeEnv = () => ({ WIND: env.WIND, T2S_ORIGIN: ORIGIN, PURGE_SECRET: SECRET });
+  const call = async (body: unknown, auth: string | null = `Bearer ${SECRET}`, e: { PURGE_SECRET?: string } = purgeEnv(), now = T0) => {
+    const cache = await caches.open("t2s-media-test");
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (auth) headers.Authorization = auth;
+    return purge(new Request("https://wind.watch/v1/internal/purge", { method: "POST", headers, body: JSON.stringify(body) }), { WIND: env.WIND, ...e }, CORS, cache, now);
+  };
+  beforeEach(() => resetPurgeRate());
+
+  it("401 without the right bearer, or when no secret is configured", async () => {
+    expect((await call({ id: "7Q2K" }, null)).status).toBe(401);
+    expect((await call({ id: "7Q2K" }, "Bearer wrong")).status).toBe(401);
+    expect((await call({ id: "7Q2K" }, `Bearer ${SECRET}x`)).status).toBe(401);
+    expect((await call({ id: "7Q2K" }, "Bearer ", {})).status).toBe(401);
+    expect(safeEqual("abc", "abc")).toBe(true);
+    expect(safeEqual("abc", "abd")).toBe(false);
+  });
+
+  it("is 401 through the Worker when the secret is unset, and 405 for GET", async () => {
+    expect((await SELF.fetch("https://wind.watch/v1/internal/purge", { method: "POST", body: '{"id":"7Q2K"}' })).status).toBe(401);
+    expect((await SELF.fetch("https://wind.watch/v1/internal/purge")).status).toBe(405);
+  });
+
+  it("204: the detail, every list copy and the media are gone; other keys stay", async () => {
+    const meta: ProxyMeta = { status: 200, etag: '"x"', fetchedAt: T0, contentType: "application/json" };
+    await env.WIND.put("t2s:replay:7Q2K", "{}", { metadata: meta });
+    await env.WIND.put("t2s:replay:9MR4", "{}", { metadata: meta });
+    await env.WIND.put("t2s:replays:20::", "[]", { metadata: meta });
+    await env.WIND.put("t2s:replays:5::port%20townsend", "[]", { metadata: meta });
+    await env.WIND.put("t2s:next", "{}", { metadata: meta });
+    const cache = await caches.open("t2s-media-test");
+    await cache.put("https://wind.watch/v1/replays/7Q2K/still.png", new Response("png", { headers: { "Cache-Control": "max-age=600" } }));
+    await cache.put("https://wind.watch/v1/replays/7Q2K/replay.mp4", new Response("mp4", { headers: { "Cache-Control": "max-age=600" } }));
+
+    expect((await call({ id: "7Q2K" })).status).toBe(204);
+    expect(await env.WIND.get("t2s:replay:7Q2K")).toBeNull();
+    expect((await env.WIND.list({ prefix: "t2s:replays:" })).keys).toHaveLength(0);
+    expect(await env.WIND.get("t2s:replay:9MR4")).not.toBeNull();
+    expect(await env.WIND.get("t2s:next")).not.toBeNull();
+    expect(await cache.match("https://wind.watch/v1/replays/7Q2K/still.png")).toBeUndefined();
+    expect(await cache.match("https://wind.watch/v1/replays/7Q2K/replay.mp4")).toBeUndefined();
+  });
+
+  it("204 for an id that never existed; 400 for a bad body; 429 past 60 a minute", async () => {
+    expect((await call({ id: "ZZZZ" })).status).toBe(204);
+    expect((await call({ id: "not an id" })).status).toBe(204);
+    expect((await call({ nope: 1 })).status).toBe(400);
+    resetPurgeRate();
+    for (let i = 0; i < 60; i++) expect((await call({ id: "ZZZZ" }, undefined, undefined, T0 + 1000)).status).toBe(204);
+    expect((await call({ id: "ZZZZ" }, undefined, undefined, T0 + 2000)).status).toBe(429);
+    expect((await call({ id: "ZZZZ" }, undefined, undefined, T0 + 62_000)).status).toBe(204);
   });
 });
