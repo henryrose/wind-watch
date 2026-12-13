@@ -471,3 +471,12 @@ Each stage ends with something runnable. Stage 1 is the thin vertical slice.
 - HRRR metadata endpoint: https://api.open-meteo.com/data/ncep_hrrr_conus/static/meta.json
 - Cloudflare Workers pricing and limits: https://developers.cloudflare.com/workers/platform/pricing/ , https://developers.cloudflare.com/workers/platform/limits/
 - Apple, Keeping a widget up to date (refresh budget): https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date
+
+## 14. Sails
+
+Recording on the watch (replays-record) runs a HealthKit Sailing workout so watchOS keeps GPS alive with the wrist
+down; 1 Hz fixes go to an append-only file in the watch's App Group (`recordings/<id>.ndjson`). HealthKit is asked to
+share the workout type only and reads nothing. No `HKWorkoutRoute` is written, so Health holds the workout's time but no
+map. HealthKit has no sailing distance type, so the workout carries no distance either; the sail's distance lives in
+the app.
+
