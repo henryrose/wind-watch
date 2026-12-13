@@ -139,3 +139,5 @@ What: `WindWatch.entitlements` associated domain `applinks:wind.watch`; `project
   visible) and `r-7Q2K-1280.png` (desktop, hidden).
 
 ## 9. Ship
+
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/20
