@@ -59,7 +59,13 @@ public actor SailStore {
     public struct SyncState: Codable, Equatable, Sendable {
         public var pendingFromWatch: Int = 0
         public var lastSync: Date?
-        public init(pendingFromWatch: Int = 0, lastSync: Date? = nil) { self.pendingFromWatch = pendingFromWatch; self.lastSync = lastSync }
+        /// The sail the watch is sending now (its application context), for `Syncing from your watch…`.
+        public var sending: WatchSync.Sending?
+        /// The last file from the watch that couldn't be read (`Couldn't read a sail from your watch`).
+        public var lastFailure: Date?
+        public init(pendingFromWatch: Int = 0, lastSync: Date? = nil, sending: WatchSync.Sending? = nil, lastFailure: Date? = nil) {
+            self.pendingFromWatch = pendingFromWatch; self.lastSync = lastSync; self.sending = sending; self.lastFailure = lastFailure
+        }
     }
     public static let syncName = "sync.json"
 
@@ -152,9 +158,17 @@ public actor SailStore {
     }
 
     /// What the watch reports through its application context (`["pending": n]`).
-    public func setPendingFromWatch(_ n: Int) throws {
+    public func setPendingFromWatch(_ n: Int, sending: WatchSync.Sending? = nil) throws {
         var s = syncState()
         s.pendingFromWatch = max(0, n)
+        s.sending = n > 0 ? sending : nil
+        try saveSync(s)
+    }
+
+    /// A file from the watch that could not be built (logged, discarded; the list says so).
+    public func recordSyncFailure(at now: Date = Date()) throws {
+        var s = syncState()
+        s.lastFailure = now
         try saveSync(s)
     }
 

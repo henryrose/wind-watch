@@ -7,8 +7,42 @@ public final class SailLibrary {
     public let store: SailStore
     public private(set) var summaries: [SailSummary] = []
     public private(set) var bytesUsed = 0
+    /// The watch sync row's state (replays-record §3): pending on the watch, in flight, last arrival, last failure.
+    public private(set) var syncState = SailStore.SyncState()
+    /// `Tap to sync now` (set by the app's `PhoneWatchSession`; nil without a watch session).
+    @ObservationIgnored public var requestSync: (@MainActor () -> Void)?
 
     public init(store: SailStore) { self.store = store }
+
+    /// The list's sync row, or nil before anything has come from a watch.
+    public func syncRow(now: Date = Date()) -> WatchSync.Row? { WatchSync.row(syncState, now: now) }
+
+    /// The watch's application context: how many sails wait, and the one being sent.
+    public func watchReported(pending: Int, sending: WatchSync.Sending?) async {
+        guard fixtureSync == nil else { return }
+        try? await store.setPendingFromWatch(pending, sending: sending)
+        await refresh()
+    }
+
+    /// A recording file from the watch (`SyncReceiver`; a bad file becomes the failed row, never a crash).
+    public func receiveFromWatch(_ url: URL, windFrom: Double?, locations: [SavedLocation], fallbackVenue: String) async {
+        await SyncReceiver.receive(url, windFrom: windFrom, store: store, locations: locations, fallbackVenue: fallbackVenue)
+        await refresh()
+    }
+
+    /// `WW_SYNC=syncing|synced|waiting|failed` (screenshots): the row's state, held in memory.
+    public static func fixtureSync(_ key: String?, now: Date = Date()) -> SailStore.SyncState? {
+        let start = ISO8601DateFormatter().date(from: "2026-12-05T19:04:09Z")!
+        let sending = WatchSync.Sending(id: "fixture", start: start, tz: "America/Los_Angeles", seconds: 53 * 60, bytes: 1_200_000)
+        switch key {
+        case "syncing": return .init(pendingFromWatch: 1, lastSync: now.addingTimeInterval(-86_400), sending: sending)
+        case "synced": return .init(lastSync: now.addingTimeInterval(-120))
+        case "waiting": return .init(pendingFromWatch: 1, lastSync: now.addingTimeInterval(-86_400))
+        case "failed": return .init(lastSync: now.addingTimeInterval(-86_400), lastFailure: now.addingTimeInterval(-60))
+        default: return nil
+        }
+    }
+    private var fixtureSync: SailStore.SyncState?
 
     /// The App Group store, or, with `WW_SAILS=<n>` (fixtures), a fresh temporary store seeded with `n` sample sails.
     public static func make(groupID: String, environment: [String: String] = ProcessInfo.processInfo.environment) -> SailLibrary {
@@ -20,6 +54,7 @@ public final class SailLibrary {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("WindWatchSails-\(UUID().uuidString)", isDirectory: true)
         let lib = SailLibrary(store: SailStore(directory: dir))
         lib.pendingSeed = n
+        lib.fixtureSync = fixtureSync(environment["WW_SYNC"])
         return lib
     }
 
@@ -37,6 +72,7 @@ public final class SailLibrary {
         await seeding?.value
         summaries = await store.all()
         bytesUsed = await store.bytesUsed()
+        if let fixtureSync { syncState = fixtureSync } else { syncState = await store.syncState() }
     }
 
     public func summary(_ id: String) -> SailSummary? { summaries.first { $0.id == id } }

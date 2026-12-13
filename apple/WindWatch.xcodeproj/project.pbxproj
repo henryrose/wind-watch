@@ -28,6 +28,7 @@
 		3BB1979C3D4C84FD9774A534 /* WindCore in Frameworks */ = {isa = PBXBuildFile; productRef = D118EB126FC6404CFFB2840E /* WindCore */; };
 		3E1E559B46DE0DFE1B01D159 /* InlineComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6159A63E65A45B63F6C1E67C /* InlineComplicationView.swift */; };
 		3E79661177AA9456989056B9 /* WindWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B968EE644A9F48069E6AD893 /* WindWatchApp.swift */; };
+		3EBDFC70EDEB67CB964ED305 /* PhoneWatchSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B2DAA0C1EAD528C3F56D11D /* PhoneWatchSession.swift */; };
 		3F64E3E13A5610EB3B214B03 /* SailDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF88BC370B70D00046FABBED /* SailDetailView.swift */; };
 		433187A882CD39BAFC24621F /* SailThumb.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFD112593B79C8EC02F8E962 /* SailThumb.swift */; };
 		44F8654B0A788DD79C5E5E1B /* RectangularComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB2CC3B4E05231D4E1B6EC8 /* RectangularComplicationView.swift */; };
@@ -39,11 +40,9 @@
 		539598641F46C2ADB0A1C453 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EF9BC3E5E40045ECEE7039F /* WelcomeView.swift */; };
 		54D0CE88153ECE4D61914F9B /* CurrentLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CEDC28C63CFF6F86D9AB90 /* CurrentLocation.swift */; };
 		5D7D5720A6BD11DE584F55CB /* GPXImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3A3EEF83204FD546FB10FFB /* GPXImportSheet.swift */; };
-		61BEF0762EF6C5FAD071224F /* LocationSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A99C960818A399362EF9E02F /* LocationSync.swift */; };
 		6679CAF6573DF87A3C5EB958 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 45A8D6ACB36BE85D58A95F78 /* Inter-Regular.ttf */; };
 		6BF471AD87B909B1BBED7218 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 74B9937BB82832949D6C22DC /* PrivacyInfo.xcprivacy */; };
 		6C35D442633AE9F2D071FD02 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 17B88C5CFE292F4F9256E8DC /* Inter-Bold.ttf */; };
-		716B8BAB0159431760EAA5FF /* LocationSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A99C960818A399362EF9E02F /* LocationSync.swift */; };
 		722FFAB2822DA9CF230414EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8DC6EEA9E9499E94FA30E1A2 /* Assets.xcassets */; };
 		726DC8D942D5F1E9C5FB2B8A /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9912859D54146B54B9E84827 /* RootView.swift */; };
 		73B96DE1EA8356B696B6A71A /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E90582FC4E07F44513EF7A /* MainView.swift */; };
@@ -72,6 +71,7 @@
 		EDA9225747447562009E0575 /* CurrentLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CEDC28C63CFF6F86D9AB90 /* CurrentLocation.swift */; };
 		F3CF619DF6DF5783AE02FE4D /* RunLabelPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBC134169451E5E38491DAA6 /* RunLabelPopover.swift */; };
 		F9E86CEB763D01E185188719 /* SailsRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5590FD1480A72303A5687E4 /* SailsRow.swift */; };
+		FA6BD237842E001F4C04A1A9 /* PhoneWatchSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B2DAA0C1EAD528C3F56D11D /* PhoneWatchSession.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -119,6 +119,7 @@
 /* Begin PBXFileReference section */
 		025D953053E5447A2155EDB4 /* SailRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SailRecorder.swift; sourceTree = "<group>"; };
 		02607DDEE138EA8A5D0F038E /* WindWatchComplications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WindWatchComplications.entitlements; sourceTree = "<group>"; };
+		0B2DAA0C1EAD528C3F56D11D /* PhoneWatchSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchSession.swift; sourceTree = "<group>"; };
 		17B88C5CFE292F4F9256E8DC /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Bold.ttf"; sourceTree = "<group>"; };
 		19FB8ABF9DBA6ED958ABFEB5 /* HeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeaderView.swift; sourceTree = "<group>"; };
 		1EF9BC3E5E40045ECEE7039F /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
@@ -162,7 +163,6 @@
 		9912859D54146B54B9E84827 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		A3A3EEF83204FD546FB10FFB /* GPXImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPXImportSheet.swift; sourceTree = "<group>"; };
 		A5F909755C820D81EED1AE51 /* SailsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SailsListView.swift; sourceTree = "<group>"; };
-		A99C960818A399362EF9E02F /* LocationSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSync.swift; sourceTree = "<group>"; };
 		B38B31A35479751AC8CFD711 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		B968EE644A9F48069E6AD893 /* WindWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindWatchApp.swift; sourceTree = "<group>"; };
 		BF88BC370B70D00046FABBED /* SailDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SailDetailView.swift; sourceTree = "<group>"; };
@@ -359,7 +359,7 @@
 				1C3DC43E622277C4B42512C6 /* Complications */,
 				1DF1EFB6282D2FC8CF4ABE41 /* Fonts */,
 				D5CEDC28C63CFF6F86D9AB90 /* CurrentLocation.swift */,
-				A99C960818A399362EF9E02F /* LocationSync.swift */,
+				0B2DAA0C1EAD528C3F56D11D /* PhoneWatchSession.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -552,8 +552,8 @@
 				9C146623008B202C721ABE71 /* CornerComplicationView.swift in Sources */,
 				EDA9225747447562009E0575 /* CurrentLocation.swift in Sources */,
 				3E1E559B46DE0DFE1B01D159 /* InlineComplicationView.swift in Sources */,
-				716B8BAB0159431760EAA5FF /* LocationSync.swift in Sources */,
 				08B5E3C768FFC6BEB4282436 /* NowView.swift in Sources */,
+				FA6BD237842E001F4C04A1A9 /* PhoneWatchSession.swift in Sources */,
 				9F3D36C341A7F84E9352E40C /* RecordPageView.swift in Sources */,
 				EB23BF4BA21F5D58CBB6D66F /* RectangularComplicationView.swift in Sources */,
 				726DC8D942D5F1E9C5FB2B8A /* RootView.swift in Sources */,
@@ -591,12 +591,12 @@
 				D30BE4A2406DE3ACE044F407 /* LandscapeView.swift in Sources */,
 				E89AB377FED9C9186DFAA7DA /* LocationSettingsView.swift in Sources */,
 				9D4CE8D9F4A2C2C207DF5EF9 /* LocationSheet.swift in Sources */,
-				61BEF0762EF6C5FAD071224F /* LocationSync.swift in Sources */,
 				73B96DE1EA8356B696B6A71A /* MainView.swift in Sources */,
 				0F696B49D48B578597A754A0 /* MenuSheet.swift in Sources */,
 				97AA363CFC2D5445D4FDA199 /* NextSailBlock.swift in Sources */,
 				B19DFB68BD943E2B9F8CAAE0 /* NowBlock.swift in Sources */,
 				83C002959CA223928C1B964D /* NudgeRow.swift in Sources */,
+				3EBDFC70EDEB67CB964ED305 /* PhoneWatchSession.swift in Sources */,
 				DFAF517FF6A2401BA5033D74 /* PlaceNamer.swift in Sources */,
 				F3CF619DF6DF5783AE02FE4D /* RunLabelPopover.swift in Sources */,
 				3F64E3E13A5610EB3B214B03 /* SailDetailView.swift in Sources */,

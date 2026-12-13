@@ -480,3 +480,16 @@ share the workout type only and reads nothing. No `HKWorkoutRoute` is written, s
 map. HealthKit has no sailing distance type, so the workout carries no distance either; the sail's distance lives in
 the app.
 
+
+**Recording → sync → store.** On Save, the watch writes `<id>.saved` beside the raw file. `SyncSender` queues each
+saved, un-acked recording with `WCSession.transferFile` (metadata: id, start, bytes, the forecast wind at Start), and
+reports `{sailsPending, sailsSending}` in its application context. It retries on activation, on reachability changes,
+on foreground, and when the phone sends `sailsSyncNow` (`Tap to sync now`). When WatchConnectivity says a transfer
+finished, the watch writes `<id>.done`, deletes the raw file and its `.saved`, and the Saved screen reads
+`✓ On your iPhone`. On the phone, `PhoneWatchSession` moves the received file out of the system's inbox.
+`SyncReceiver` builds it with `SailBuilder` (ends hidden) into the sail store as `source: watch`; the venue is the
+nearest saved location within 5 nm, else the selected one. The raw file is then deleted whether or not the build
+worked. A file that can't be read is counted and shown as `Couldn't read a sail from your watch`, never thrown. Raw
+fixes, dock included, only ever travel device to device and are gone from both once the phone has the trimmed track.
+The same recording arriving twice is stored once (the recording id). `PhoneWatchSession` (`apple/Shared/`) is the
+single WCSession delegate on each side; the phone → watch location list uses the same session.

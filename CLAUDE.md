@@ -68,7 +68,7 @@ cd apple && ./build.sh gen      # regenerate WindWatch.xcodeproj from project.ym
 # WW_SEARCH="text" / WW_PIN="lat,lon" (real search / long-press naming path, needs network),
 # WW_WELCOME=1 (first-launch chooser), WW_RANGE=48h|7d (chart range), WW_UNIT=f|c (temperature unit),
 # WW_NBM=none (fixture without NBM `extended`) on iPhone; WW_LOCATIONS=1…12 (sample location list, Marrowstone Pt selected; fixture only)
-# on both; WW_PAGE=record|strip|now|settings|complications on watch, strip is the default (record + WW_STATE=idle|recording|paused|stopped|synced|denied|recovered|empty|playing, WW_HOLD=0.4 freezes the stop pill's fill); WW_HOUR=<index> puts the complication gallery at that fixture hour). Wait ~7 s before a screenshot (first frame compiles a gradient).
+# on both; WW_PAGE=record|strip|now|settings|complications on watch, strip is the default (record + WW_STATE=idle|recording|paused|stopped|synced|denied|recovered|empty|playing, WW_HOLD=0.4 freezes the stop pill's fill); on iPhone WW_SYNC=syncing|synced|waiting|failed with WW_SAILS (the Sail Replays sync row); WW_HOUR=<index> puts the complication gallery at that fixture hour). Wait ~7 s before a screenshot (first frame compiles a gradient).
 # Always address simulators by UDID when two are booted (`xcrun simctl list devices`).
 
 # Web (static page, no build step)
@@ -91,7 +91,7 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 
 - `server/` — Worker: `src/transform.ts` (Open-Meteo → payload), `nbm.ts` (NBM window, 3-h blocks, fallback), `sun.ts`, `summary.ts`, `index.ts` (fetch + scheduled), tests in `test/`.
 - `apple/WindCore/` — Swift package: `Payload`, `Forecast`, `Beaufort`, `Compass`, `Trust`, `Twilight`, `TimelineBuilder`, `WindClient`, `AppGroupStore`, `ForecastSession`, `SavedLocation` (location list, name rules, geocoder order, migration), `HRRRCoverage`, and `UI/` (tokens, glyphs, `ChartStyle`, `ChartGeometry`, `ChartModel`, `WindChart`, `MiniStrip`, `TrustLineView`). `Tests/…/ChartReferenceTests` checks the geometry against the reference SVGs.
-- `apple/WindWatch/` iOS app · `apple/WindWatchWatch/` watchOS app · `apple/WindWatchComplications/` widget extension · `apple/Shared/` views compiled into more than one target (`LocationSync`, `CurrentLocation` = the GPS provider for the "Current Location" row).
+- `apple/WindWatch/` iOS app · `apple/WindWatchWatch/` watchOS app · `apple/WindWatchComplications/` widget extension · `apple/Shared/` views compiled into more than one target (`PhoneWatchSession` = the one WCSession delegate: location list phone → watch, sails watch → phone; `CurrentLocation` = the GPS provider for the "Current Location" row).
 - `apple/Config/Shared.xcconfig` (tracked) + `Local.xcconfig` (untracked: team id, bundle prefix).
 - `web/` — `index.html`, `app.js`, `lib/derive.js` (pure derivations), `config.js` (API base). Sail Replays: `lib/sailcard.js` (card + replay maths), `lib/replay.js`, `lib/pages.js`, `replays/`, `r/<id>/`, `sails/` (data, stills, MP4s), `tools/`.
 - `apple/WindCore/Sources/WindCore/Sails/` + `UI/SailCard.swift` — Sail Replays card (Canvas, `time` param) and MP4 exporter; `SailRecording` (the watch's raw NDJSON) and `RecordingStats` (live readout) for replays-record.

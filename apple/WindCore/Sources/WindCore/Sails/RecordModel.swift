@@ -38,15 +38,17 @@ public struct RecordedSail: Codable, Equatable, Sendable {
     public var tacks: Int?
     public var gybes: Int?
     public var turns: Int
+    /// The forecast direction at Start (sent with the file so the phone splits tacks from gybes the same way).
+    public var windFrom: Double?
 
-    public init(id: String, start: Date, tz: String, seconds: Double, nm: Double, top: Double, tacks: Int?, gybes: Int?, turns: Int) {
+    public init(id: String, start: Date, tz: String, seconds: Double, nm: Double, top: Double, tacks: Int?, gybes: Int?, turns: Int, windFrom: Double? = nil) {
         self.id = id; self.start = start; self.tz = tz; self.seconds = seconds
-        self.nm = nm; self.top = top; self.tacks = tacks; self.gybes = gybes; self.turns = turns
+        self.nm = nm; self.top = top; self.tacks = tacks; self.gybes = gybes; self.turns = turns; self.windFrom = windFrom
     }
 
     public init(id: String, tz: String, stats: RecordingStats) {
         self.init(id: id, start: stats.start, tz: tz, seconds: stats.elapsed, nm: stats.nm, top: stats.top?.kt ?? 0,
-                  tacks: stats.tacks, gybes: stats.gybes, turns: stats.turns)
+                  tacks: stats.tacks, gybes: stats.gybes, turns: stats.turns, windFrom: stats.windFrom)
     }
 
     public var mins: Int { Int((seconds / 60).rounded()) }
@@ -187,12 +189,16 @@ public final class RecordModel {
         let sail = RecordedSail(id: w.header.id, tz: w.header.tz, stats: s)
         markSaved(sail)
         phase = .saved(sail, synced: false)
+        onSaved?(sail)
     }
 
-    /// Slice 3: the phone has the sail.
+    /// The phone has the sail (`SyncSender` after the transfer finished).
     public func markSynced(id: String) {
         if case .saved(let s, _) = phase, s.id == id { phase = .saved(s, synced: true) }
     }
+
+    /// Called after a save (stop or recovery), so the sender can start the transfer.
+    @ObservationIgnored public var onSaved: (@MainActor (RecordedSail) -> Void)?
 
     /// Done on the Saved screen.
     public func done() {
@@ -232,6 +238,7 @@ public final class RecordModel {
         markSaved(sail)
         recoveredURL = nil
         phase = .saved(sail, synced: false)
+        onSaved?(sail)
     }
 
     public func discardRecovered() {

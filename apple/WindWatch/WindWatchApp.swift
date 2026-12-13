@@ -5,14 +5,13 @@ import WindCore
 @main
 struct WindWatchApp: App {
     @State private var model: ForecastSession
-    @State private var sync: LocationSync
+    @State private var sync: PhoneWatchSession
     @State private var locator: CurrentLocationProvider
     @State private var sails: SailLibrary
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let session = ForecastSession(bundleInfo: Bundle.main.infoDictionary ?? [:])
-        let sync = LocationSync(session: session)
         #if DEBUG
         // `WW_SAVE_CUSTOM="Name,lat,lon"`: add and select a location at launch (sync tests).
         if let spec = ProcessInfo.processInfo.environment["WW_SAVE_CUSTOM"] {
@@ -22,10 +21,11 @@ struct WindWatchApp: App {
             }
         }
         #endif
+        let sails = SailLibrary.make(groupID: session.groupID)
         _model = State(initialValue: session)
-        _sync = State(initialValue: sync)
+        _sync = State(initialValue: PhoneWatchSession(session: session, sails: sails))
         _locator = State(initialValue: CurrentLocationProvider(session: session))
-        _sails = State(initialValue: SailLibrary.make(groupID: session.groupID))
+        _sails = State(initialValue: sails)
     }
 
     var body: some Scene {

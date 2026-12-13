@@ -38,7 +38,7 @@ targets:
     platform: iOS
     sources:
       - WindWatch
-      - Shared/LocationSync.swift
+      - Shared/PhoneWatchSession.swift
       - Shared/CurrentLocation.swift
       # Inter (OFL, apple/Shared/Fonts/OFL.txt), registered through UIAppFonts.
       - path: Shared/Fonts
@@ -85,7 +85,7 @@ targets:
     sources:
       - WindWatchWatch
       - Shared/Complications
-      - Shared/LocationSync.swift
+      - Shared/PhoneWatchSession.swift
       - Shared/CurrentLocation.swift
     dependencies:
       - package: WindCore
