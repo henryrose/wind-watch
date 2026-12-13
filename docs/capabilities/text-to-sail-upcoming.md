@@ -63,6 +63,31 @@ What: §4 Web. Exact line formats: `Next sail Thu 3 pm · Point Hudson · 2 spot
 **Slice 2 — wind-watch iOS — `cap/text-to-sail-upcoming/2`** (after slice 1, `W-text-to-sail-subscribe-1` and `W-nav-and-menu-1` merged)
 What: §4 WindCore + iOS. Copy exactly as §3. Tests listed in §4 against the shared fixtures. Screenshots (iPhone 18 Pro, `WW_FIXTURE=1`): `ios-nudge.png` (`WW_NUDGE=1`), `ios-main-no-nudge.png` (`WW_NUDGE=0`), `ios-t2s-next-sail.png` (`WW_SCREEN=text2sail WW_NEXT_SAIL=thu`), `ios-t2s-full.png` (`WW_NEXT_SAIL=full`), `ios-t2s-none.png` (`WW_NEXT_SAIL=none`), `ios-menu-subtitle.png` (`WW_SCREEN=menu WW_NEXT_SAIL=thu`). `CLAUDE.md` commands block: add the env hooks. Verify: `swift test`; `./build.sh all`. PR title: `text-to-sail-upcoming 2/2: iOS sailable nudge, next-sail block, menu subtitle (shared thresholds and copy)`.
 
+### Slice 1 notes (Claude Code, 2026-12-13)
+
+- **The shipped `/v1/sails/next` body is `{when, tz, place, spotsOpen, windSummary, code}`** (`t2s-endpoints` §4.1,
+  `fixtures/t2s/next-sail.json`), not `startsAt` as §4 here says. The web reads `when`; slice 2's `NextSail` should
+  decode `when` too. `code` is a number (`7` → `SAIL J7`).
+- **The line uses the viewer's zone** (§3), not the body's `tz`. `fixtures/next-sail-lines.json` has a London case
+  next to the same sail in LA to pin it.
+- **The nudge text moves to the §1/§3 form,** `Looks sailable Thu afternoon · 12–15 kn W · see who's going →`.
+  The web said `(12–15 kn W) — see who's going →` before. One form, so `fixtures/sailable-cases.json` can hold the
+  text for both clients.
+- **The home slot is in `web/index.html`,** next to the card title. The home Text to Sail card isn't built from
+  `lib/pages.js` (that `t2sCard` is the `/replays/` card), so no template change. `/text2sail/` gets the slot above the
+  SAIL number block, a `next-sail.js` module and `../config.js`. `tools/sync-t2s-copy.sh` re-copied the page into the
+  WindCore test resource, and `TextToSailCopyTests` still pass.
+- **Fixture mode** (`?fixture=1`, or no `apiBase`) reads `fixtures/t2s/next-sail.json` and, unless `?now=` is given,
+  formats it two days before its own time (→ `Next sail Sun 2:30 pm · Boat Haven · 2 spots open`). `?next=none` is
+  the 204 path.
+- **`?state=fresh` now keeps the fresh tier when `?now=` is also given.** On the reference payload, every 2 h-only
+  window is on day 2, where the data would read `old`, so the `web-home-nudge-2h` screenshot needs it
+  (`?fixture=1&state=fresh&now=2026-10-22T17:30:00Z`). It's a verification aid only, and README says so.
+- **ETag** is stored in `localStorage` `ww.nextSail`. A 204 clears it; 404, 5xx, bad JSON and network errors hide the line.
+- **Screenshots** (Playwright, dark): `docs/screenshots/text-to-sail-upcoming/web-home-next-sail-1280.png`,
+  `web-t2s-next-sail-390.png` (390 px iframe), `web-home-nudge-2h.png`
+  (`Looks sailable this afternoon · 8–9 kn N`, a window the 3 h rule skipped).
+
 ## Local test day
 
 - text2sail `/sim`: seed an active outing 2 days out with 2 spots; `curl -s localhost:8787/v1/sails/next` shows it (after #2); web home shows the line; `/text2sail/` shows it above the button; cancel the outing → line disappears within 10 min (or `?next=none`).

@@ -123,12 +123,12 @@ test('run label hint: model, run in UTC and local time, "as of"', async () => {
     `HRRR is NOAA's 3 km hourly wind model. 15Z is the model run that started at 15:00 UTC (8 am PDT). "as of" is when this page last got new data.`);
 });
 
-test('sailable window: first daylight run of 3+ hours at 7–20 kn in the next 48 h', async () => {
+test('sailable window: first daylight run of 2+ hours at 7–20 kn in the next 48 h', async () => {
   const { toForecast, sailableWindow } = await import('../lib/derive.js');
   const f = toForecast(JSON.parse(readFileSync(join(WEB, '..', 'fixtures', 'payload-reference.json'), 'utf8')));
   const now = new Date(f.start.getTime() + 30 * 60e3); // Wed 9:30am; the windy hours tonight are dark
   const w = sailableWindow(f, now);
-  assert.deepEqual({ from: w.from, to: w.to, text: w.text }, { from: 23, to: 25, text: 'Looks sailable tomorrow morning (7–8 kn NW)' });
+  assert.deepEqual({ from: w.from, to: w.to, text: w.text }, { from: 23, to: 25, text: 'Looks sailable tomorrow morning · 7–8 kn NW' });
   // Too light everywhere → nothing
   const calm = { ...f, hours: f.hours.map(h => ({ ...h, kn: 3 })) };
   assert.equal(sailableWindow(calm, now), null);
@@ -137,7 +137,7 @@ test('sailable window: first daylight run of 3+ hours at 7–20 kn in the next 4
   assert.equal(sailableWindow(gale, now), null);
   // Steady 12 kn W in daylight → names this afternoon
   const nice = { ...f, hours: f.hours.map(h => ({ ...h, kn: 12, dirFrom: 270 })) };
-  assert.match(sailableWindow(nice, now).text, /^Looks sailable this (morning|afternoon) \(12 kn W\)$/);
+  assert.match(sailableWindow(nice, now).text, /^Looks sailable this (morning|afternoon) · 12 kn W$/);
 });
 
 test('the Pages worker is the directory form and renders with the same templates (t2s-endpoints §4.3)', async () => {

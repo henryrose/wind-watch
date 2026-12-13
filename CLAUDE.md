@@ -75,7 +75,7 @@ cd apple && ./build.sh gen      # regenerate WindWatch.xcodeproj from project.ym
 cd web && node --test
 python3 -m http.server 8080     # from the repo root, then open http://localhost:8080/web/?fixture=1&state=fresh
 # Web query params (web/README.md): fixture=1 (reference payload whatever config.js says), state=…, now=<ISO>,
-# scheme=dark|light, hover=<slot index>, table=1|0, range=48h|7d, unit=f|c, nbm=stale|old|off, sky=off.
+# scheme=dark|light, hover=<slot index>, table=1|0, range=48h|7d, unit=f|c, nbm=stale|old|off, sky=off, next=none (next-sail line hidden; state=fresh holds with now=).
 # Headless Chrome won't go below ~500 px wide: screenshot narrow widths through an <iframe width=375>.
 # Text to Sail copy: tools/sync-t2s-copy.sh [--check]   (web/text2sail/index.html → WindCore test resource; TextToSailCopyTests diffs Copy.TextToSail)
 # Site chrome: node web/tools/build-site.mjs   (one header + footer on every page, from lib/pages.js; rebuilds /replays + /r/<id> from sails/)

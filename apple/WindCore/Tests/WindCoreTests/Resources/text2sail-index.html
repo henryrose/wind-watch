@@ -20,6 +20,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../site.css">
+  <script src="../config.js"></script>
+  <script type="module" src="next-sail.js"></script>
 </head>
 <body>
   <!-- One header on every page (docs/design/web-cleanup/HANDOFF.md §1): tools/build-site.mjs -->
@@ -39,6 +41,7 @@
       <p class="lede">A text-message list for Port Townsend small-boat sailors. A sailor texts when they're heading out; subscribers get one short text and can reply to join.</p>
     </header>
 
+    <p id="next-sail" class="next-sail" hidden></p>
     <div class="cta">
       <div>
         <p class="cta-lead">To subscribe, text <span class="key">SAIL</span> to</p>

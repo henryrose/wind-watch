@@ -103,6 +103,9 @@ strong { color: var(--ink); }
 .fine { font-size: 14px; color: var(--muted); }
 .num, .key { font-family: var(--font-round); font-weight: 800; font-variant-numeric: tabular-nums; }
 
+/* text-to-sail-upcoming §3: the next sail, above the SAIL number; absent when there is none */
+.next-sail { margin: -12px 0 16px; font-size: 17px; line-height: 24px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
 /* Subscribe card */
 .cta {
   background: var(--cta-bg);

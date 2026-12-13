@@ -92,7 +92,7 @@ Work in both modes (in live mode they are debugging aids only):
 
 | Param | Values | Effect |
 |---|---|---|
-| `state` | `fresh` `stale` `old` `offline` `horizon` `firstrun` `updating` | Forces a HANDOFF §3 trust state. Each also picks a default `now` (stale = fetched + 2 h, old = fetched + 7 h, horizon = past the last hour) unless `now` is given. `firstrun` ignores the cache. |
+| `state` | `fresh` `stale` `old` `offline` `horizon` `firstrun` `updating` | Forces a HANDOFF §3 trust state. Each also picks a default `now` (stale = fetched + 2 h, old = fetched + 7 h, horizon = past the last hour) unless `now` is given. `fresh` stays fresh with `now` too (a later fixture clock). `firstrun` ignores the cache. |
 | `now` | ISO 8601, e.g. `2026-10-22T06:30:00Z`, or `live` | Pins the clock (`live` = real clock, also in fixture mode). |
 | `scheme` | `dark` `light` | Forces a colour scheme instead of `prefers-color-scheme` (headless screenshots). |
 | `hover` | slot index, e.g. `15` | Applies the chart hover state (highlight + tooltip) for that slot on render, for screenshots. In 48 h a slot is an hour; in 7 d the HRRR slots come first (hourly on desktop, 3-hourly under the slot rule), then one per NBM block. |
@@ -102,6 +102,7 @@ Work in both modes (in live mode they are debugging aids only):
 | `table` | `1` `0` | Opens / closes the hourly table (not saved). |
 | `nbm` | `stale` `old` `off` | Reshapes the payload: NBM fetched 2 h / 7 h before HRRR, or `extended: null` (7 d then stops at the HRRR edge with `NBM unavailable`). |
 | `sky` | `off` | Drops `temp`/`cloud`/`precip` (no sky band, no temperature), as the server served before §4.2a. |
+| `next` | `none` | The next-sail line takes the 204 path (hidden). Fixture mode reads `fixtures/t2s/next-sail.json` two days before its own time unless `now` is given; also on `/text2sail/`. |
 | `strip` | `1` | Shows the iOS non-Safari app strip on any browser (normally gated by user agent and the 30-day dismissal). |
 
 Examples:
@@ -111,7 +112,16 @@ http://localhost:8080/web/?state=fresh
 http://localhost:8080/web/?state=old&scheme=light
 http://localhost:8080/web/?state=offline&now=2026-10-22T06:30:00Z
 http://localhost:8080/web/?state=horizon
+http://localhost:8080/web/?fixture=1&state=fresh&now=2026-10-22T17:30:00Z   (2 h sailable nudge)
+http://localhost:8080/web/text2sail/?fixture=1                              (next-sail line; &next=none hides it)
 ```
+
+**Next sail** (`docs/capabilities/text-to-sail-upcoming.md`): `lib/next-sail.js` fetches the Worker's
+`/v1/sails/next` once per load (ETag in `localStorage` `ww.nextSail`; 204/404/errors hide the line) and writes
+`Next sail Thu 3 pm · Point Hudson · 2 spots open` (`· 1 spot open` / `· open sail` / `· full`; `today` / `tomorrow`;
+not shown 7+ days out; the viewer's own time zone) into `#next-sail` on the home card and on `/text2sail/`.
+`fixtures/next-sail-lines.json` and `fixtures/sailable-cases.json` are the shared cases for this and WindCore.
+The sailable nudge needs 2 daylight hours at 7–20 kn (was 3).
 
 ## 26 Oct handoff (spec §12a/§12b, `docs/design/handoff-2026-10-26/`)
 
