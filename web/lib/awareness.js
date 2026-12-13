@@ -2,6 +2,20 @@
 // Pure: platform checks and the strip's show rule. No DOM.
 
 export const APP_STORE_URL = 'https://apps.apple.com/us/app/wind-watch-sailing/id6825620891';
+export const SITE_ORIGIN = 'https://wind.watch';
+
+// Paths the app opens (app-awareness §4.1): home, a location, a replay. Everything else → home.
+export const APP_LINK = /^\/(?:$|l\/-?\d{1,2}(?:\.\d{1,5})?,-?\d{1,3}(?:\.\d{1,5})?\/?$|r\/[A-HJ-NP-Z2-9]{4,8}\/?$)/;
+
+/** The Smart App Banner's app-argument: the site plus an allow-listed path, never a query or fragment (S2). */
+export function appArgument(loc, site = SITE_ORIGIN) {
+  const p = loc.pathname.replace(/\/+$/, '') || '/';
+  if (!APP_LINK.test(p)) return site + '/';
+  const [, lat, lon] = /^\/l\/(-?[\d.]+),(-?[\d.]+)$/.exec(p) || [];
+  if (lat !== undefined && (Math.abs(+lat) > 90 || Math.abs(+lon) > 180)) return site + '/';
+  return site + p;
+}
+
 export const STRIP_KEY = 'appStripDismissed';
 export const STRIP_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 

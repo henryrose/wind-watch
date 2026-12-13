@@ -39,7 +39,7 @@ import {
 } from './lib/derive.js';
 import { KITE, buildChart, esc, r2 } from './lib/chart-svg.js';
 import { CACHE_KEY, parseRecord, recordAfterCheck, serializeRecord } from './lib/cache.js';
-import { APP_STORE_URL, STRIP_KEY, isPhoneUA, shouldShowStrip } from './lib/awareness.js';
+import { APP_STORE_URL, STRIP_KEY, appArgument, isPhoneUA, shouldShowStrip } from './lib/awareness.js';
 
 const CHECK_MS = 10 * MINUTE_MS;
 const STATES = new Set(['fresh', 'stale', 'old', 'offline', 'horizon', 'firstrun', 'updating']);
@@ -48,6 +48,9 @@ const COMPACT_MAX = 599; // phone layout: compact table, no chart head/legend (ย
 const TIP_FLIP_PX = 160; // flip the tooltip within this distance of the chart's right edge (ยง6.4c)
 
 const $ = (id) => document.getElementById(id);
+
+// Smart App Banner: hand the app an allow-listed path only (app-awareness S2); the HTML keeps https://wind.watch/ as the fallback.
+{ const meta = $('itunes-meta'); if (meta) meta.content = 'app-id=6825620891, app-argument=' + appArgument(location); }
 
 // --- Options from the query string ----------------------------------------
 

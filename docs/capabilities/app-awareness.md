@@ -120,3 +120,22 @@ What: `web/.well-known/apple-app-site-association.template` (exact JSON in §4.1
 
 **Slice 2 — wind-watch — `cap/app-awareness/2`**
 What: `WindWatch.entitlements` associated domain `applinks:wind.watch`; `project.yml` `CFBundleURLTypes` (`windwatch` scheme, name `$(WW_BUNDLE_PREFIX).windwatch`) then `./build.sh gen`; `WindCore/AppLink.swift` (§4.2), `SavedLocation.distance(to lat:lon:) -> Double` (metres, haversine); `apple/WindWatch/AppLinkRouter.swift` and the two modifiers in `WindWatchApp.swift`; `.location` → select within 300 m else Location screen + naming sheet (reuse the `WW_CANDIDATE` path; extract it into `LocationSettingsView.present(candidate:)`), `.replay` → Sail Replays list + detail (local by `sharedId`, else `SailsClient.publicReplay(id)` added to `WindCore/Sails/SailsClient.swift`, base = `WW_API_BASE` host replaced by `https://wind.watch` when `WWSailsProxyBase` is unset — add `WW_SAILS_PROXY_BASE = https:/$()/wind.watch` to `Shared.xcconfig` and `WWSailsProxyBase` to Info), toast `Couldn't open that replay.`; pending link held through `needsWelcome`; one-link-at-a-time guard (S4); `WW_OPEN_URL` fixture hook. Tests `AppLinkTests.swift` (table in §4.2, ≥ 20 cases) + distance test; `swift test`; `./build.sh all`. Screenshots `docs/screenshots/app-awareness/`: `ios-link-home.png` (`WW_OPEN_URL=https://wind.watch/`), `ios-link-location-sheet.png` (`WW_OPEN_URL=https://wind.watch/l/48.0907,-122.7773` with `WW_LOCATIONS=1` so it is unknown → naming sheet), `ios-link-replay.png` (`WW_FIXTURE=1 WW_SAILS=3 WW_OPEN_URL=https://wind.watch/r/7Q2K`). Also verify by hand: `xcrun simctl openurl <udid> "windwatch://r/7Q2K"` lands on the replay. `CLAUDE.md` commands block: add `WW_OPEN_URL`. `progress.md` row. PR title: `app-awareness 2/2: associated domain, AppLink parser and router (home, location, replay)`.
+
+### Slice 1 notes (Claude Code, 2026-12-13)
+
+- **`appArgument` checks ranges as well as the §4.1 regex.** The regex allows `/l/99.5,-199`; the helper also refuses
+  |lat| > 90 and |lon| > 180, so `/l/91,0` → `/` as §4.1's tests expect. The pattern is unchanged (`APP_LINK`).
+- **`build-aasa.mjs` checks a little more than "empty or `com.example`":**
+  - the team id must be 10 capitals or digits;
+  - the prefix must be a dotted identifier;
+  - `com.example.*` is also refused;
+  - the output must parse as JSON.
+
+  `WW_TEAM_ID` / `WW_BUNDLE_PREFIX` in the environment win over the xcconfig in both of `deploy.sh`'s paths.
+- **The home page's static fallback stays `https://wind.watch/`** and `app.js` overwrites it at load. A page served
+  from a path that isn't an app link (`/web/` locally) gets `/`. Checked in Chromium: `?fixture=1&strip=1` → `https://wind.watch/`.
+- **The Pages worker leaves `/.well-known/…` to `ASSETS.fetch`,** so `_headers` and `_redirects` apply. Nothing changed in `_worker.js/`.
+- **Screenshots** (Playwright, dark): `docs/screenshots/app-awareness/r-7Q2K-390.png` (iPhone UA, `Open in app →`
+  visible) and `r-7Q2K-1280.png` (desktop, hidden).
+
+## 9. Ship

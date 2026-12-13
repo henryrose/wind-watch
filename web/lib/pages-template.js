@@ -2,7 +2,7 @@
 // and rendered per request by _worker.js for replays that exist only in text2sail (t2s-endpoints §4.3).
 // The share page is real HTML with the still as <img> and og:image, so link previews and
 // no-JS visitors get the card; replay-page.js swaps the replay in behind it.
-import { siteHeader, siteFooter, t2sCard, listRow, selectRows, esc, plural, PLAY, APP_STORE, SITE, provenance, pageTitle, T2S, SHORT_LIST } from './pages.js';
+import { siteHeader, siteFooter, t2sCard, listRow, selectRows, esc, plural, PLAY, SITE, provenance, pageTitle, T2S, SHORT_LIST } from './pages.js';
 import { day, clock, cardSVG } from './sailcard.js';
 
 /** A text2sail detail carries absolute media URLs (or null before its render); a static one, site paths. */
@@ -33,7 +33,7 @@ export function listPage(rows, now) {
   const root = '../';
   const sel = selectRows(rows, { now });
   return `${head('Sail Replays — Wind Watch', root, `  <meta name="description" content="Sail Replays on Wind Watch: replays shared by their sailors.">
-  <meta name="apple-itunes-app" content="app-id=6825620891, app-argument=${SITE}/replays">
+  <meta name="apple-itunes-app" content="app-id=6825620891, app-argument=${SITE}/">
 `)}
 <body>
 <div class="wrap">
@@ -89,7 +89,7 @@ ${m.ogStill ? `  <meta property="og:image" content="${esc(m.ogStill)}">
     </div>
     <div class="controls">
       <div class="controls-left"><button type="button" class="btn primary" id="replay">${PLAY}Replay · 14 s</button><button type="button" class="btn" id="share-btn">Share</button></div>
-      <a class="open-app" href="${APP_STORE}">Open in app →</a>
+      <a class="open-app" href="${SITE}/r/${s.id}" rel="noopener" data-event="open_app">Open in app →</a>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="meta">

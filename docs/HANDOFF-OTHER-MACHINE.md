@@ -56,6 +56,13 @@ from `routes`, so nothing is clicked. The zone must be proxied (orange cloud). T
 `curl -i https://wind.watch/v1/sails/next` (204 or 200, `Cache-Control: public, max-age=60`) and that
 `https://wind.watch/v1/wind` still answers. Pages keeps the rest of the apex.
 
+**Universal links (app-awareness 1, Dec 2026).** `web/deploy.sh` now generates
+`.well-known/apple-app-site-association` from `WW_TEAM_ID` / `WW_BUNDLE_PREFIX` (environment, or `apple/Config/Local.xcconfig`
+on this Mac). It aborts if they are empty or still `com.example`. After the deploy:
+`curl -sI https://wind.watch/.well-known/apple-app-site-association` → 200, `content-type: application/json`, no redirect.
+Apple's CDN (`https://app-site-association.cdn-apple.com/a/v1/wind.watch`) picks it up within a day. Nothing opens the app
+until app-awareness 2 ships the entitlement.
+
 **Pages worker → proxy (t2s-endpoints 3, Dec 2026).** On the first web deploy after that merge, check that the Pages
 worker's subrequest to `https://wind.watch/v1/replays…` reaches the Worker route above. Same-zone subrequests from a
 Pages function can skip zone routes. The test: once text2sail lists a replay, `curl -s https://wind.watch/replays/`

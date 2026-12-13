@@ -1,0 +1,4 @@
+{ "applinks": { "details": [ { "appIDs": ["{{APP_ID}}"], "components": [
+  { "/": "/", "comment": "home" },
+  { "/": "/l/*", "comment": "location" },
+  { "/": "/r/*", "comment": "replay" } ] } ] } }
