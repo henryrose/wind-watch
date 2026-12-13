@@ -93,3 +93,7 @@ What: §4 WindCore + iOS. Copy exactly as §3. Tests listed in §4 against the s
 - text2sail `/sim`: seed an active outing 2 days out with 2 spots; `curl -s localhost:8787/v1/sails/next` shows it (after #2); web home shows the line; `/text2sail/` shows it above the button; cancel the outing → line disappears within 10 min (or `?next=none`).
 - Web `?fixture=1&now=…` with a 2 h sailable window shows the nudge; 1 h does not.
 - iOS `WW_FIXTURE=1 WW_NUDGE=1`: nudge under the summary → Text to Sail screen → next-sail block → `Text SAIL to join` opens Messages with `SAIL J7`.
+
+## 9. Ship
+
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/22
