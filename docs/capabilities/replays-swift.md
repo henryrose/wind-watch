@@ -95,11 +95,24 @@ What: `SailBuilder` and `GPXParser` (§4.1), fixtures `sail-7Q2K.gpx` (generate 
 - The exporter stays on the main actor (`ImageRenderer` requires it) and yields after each frame; `exportMP4(to:progress:)` reports 0…1 and `export(to:)` remains as the no-progress form. The bitrate dropped from 1.6 to 1.2 Mbit/s for the < 2.5 MB target (7Q2K: 1.2 MB). `endSession` at 420/30 makes the file exactly 14.0 s. The writer gets no metadata items; the test checks `asset.metadata` is empty and there's no audio track.
 - `SailReplayPlayer(model:autoplay:onPlayingChange:)`: tap plays 14 s on a `TimelineView(.animation)`, then back to the still; tap again replays. Reduce Motion: a Play / Next button steps 0, 2 … 14 s, then back to the still.
 
+### Slice 3 notes (Claude Code, 2026-12-12)
+
+- **Two entry points, as on the web**, not one `build(fixes:)`.
+  - `build(recording:meta:)` = `fromSailJS` + `publish`, for the watch. No session window and no settle: a recording's start and stop are deliberate.
+  - `build(gpx:meta:window:)` = `fromGPX` + `publish`: settle each file, then one session window, ±3 s derived speed and course, 2 s thinning, held top.
+  - A `Recording` carries the watch's own `dur` / `max` / `dist` when it has them. They win, as `fromSailJS` uses `S.dist`: the stored 2 s fixes sum to 5.027 nm against the watch's 5.04, which is outside the 0.01 tolerance. When absent they're computed. A missing `kt`/`heading` is derived.
+- **Parity is exact, not within 0.01.** The recording path reproduces `sail-7Q2K.json` (stats, `pts` byte for byte, `topBefore`, `lat0`). The GPX path reproduces `sail-7Q2K-gpx.json`, which is the web's own publish of the GPX: ≈ 20 tacks, start 19:04:19 after settle. Rounding uses JS `Math.round` (half up).
+- **Dock never kept:** a track that never gets 100 m from its first fix throws `neverLeftTheDock`. The web's `trimEnds` draws it whole; the Swift builder refuses, so a card can never show only where the boat lives. Above 20 000 points (the upload cap) `pts` are thinned evenly.
+- **GPX security:** any `<!DOCTYPE` / `<!ENTITY` is refused before parsing, case-insensitively. A GPX never needs a DTD, so internal entity expansion never starts either. `shouldResolveExternalEntities = false` is set too. Inputs are capped at 20 MB and 200 000 `trkpt` (abort while parsing). The 1 MB billion-laughs file fails in a few ms. Namespaced tags, fractional-second times, several segments and untimed points are handled.
+- `export-frames.mjs` now also writes `sail-7Q2K.gpx` and `sail-7Q2K-gpx.json` on every run (no separate `--gpx` flag), so `--check` and `test/export-frames.test.js` cover them. `build-sails.mjs` exports `fromGPX`.
+
 ## 7. Engineer · verify
 
 Slice 1: `swift test` 200 green (new: `modelIsDeterministic`, `stillHasNoBoat`, `fixtureCopiesMatch`); snapshot written and compared by eye. `./build.sh all` green (iOS app and watch app both link WindCore with the Sails files).
 
 Slice 2: `swift test` (new: `frameMatchesWebAtFiveTimes`, `pngHasNoExif`, `pngStripKeepsImageChunks`, `playerStepsAndTiming`, `exporterProducesFourteenSeconds` — 420 frames in ~5 s); `./build.sh all`; `replay-1080.mp4` 14.0 s, 1080², 1.2 MB; 6 s frame compared with the reference MP4.
+
+Slice 3: `swift test` 232 green (new `SailBuilderTests`: `builderReproducesFixtureStats`, `gpxEndToEnd`, `gpxRejectsEntityExpansion`, `gpxLimitsAndShapes`, `gpxCapsTrackPoints`, `builderNeverKeepsTheDock`, `twoFilesStitchIntoOneSession`, `recordingWithoutSummaryComputesIt`); `./build.sh all` green.
 
 ## 8. Engineer · regression
 
@@ -107,11 +120,15 @@ Slice 1: server 133 + typecheck, web 95 green.
 
 Slice 2: server 133 + typecheck, web 97 green (+2 `export-frames.test.js`), `build-site.mjs --check` clean.
 
+Slice 3: server 147 + typecheck, web 101 green (`export-frames.test.js` covers the two new fixtures), `build-site.mjs --check` clean.
+
 ## 9. Open the PR
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/9
 
 Slice 2 PR: https://github.com/henryrose/wind-watch/pull/11
+
+Slice 3 PR: https://github.com/henryrose/wind-watch/pull/16
 
 ## Local test day
 
