@@ -96,6 +96,17 @@ Open `apple/WindWatch.xcodeproj` (or `cd apple && ./build.sh gen` first if you c
 on first build. If it complains about the group, add it once in the developer portal with the
 same name.
 
+**HealthKit (replays-record 1, Dec 2026).** Both the iPhone app and the watch app now carry
+`com.apple.developer.healthkit` (with an empty `healthkit.access`). The watch also carries `WKBackgroundModes: workout-processing`.
+Before the next device build or TestFlight upload, enable **HealthKit** on the `<prefix>.windwatch` and
+`<prefix>.windwatch.watchkitapp` App IDs in the developer portal. Automatic signing usually does this itself; if it
+doesn't, regenerate the profiles. In App Store Connect, add this to the review notes:
+
+> Recording uses HealthKit only to run a Sailing workout session so GPS stays active with the wrist down; the app writes
+> that workout and reads nothing.
+
+The record button arrives in replays-record 2; until then the entitlement is present but unused.
+
 ## 5. Build and run on devices
 
 Select the `WindWatch` scheme and your iPhone; the watch app is embedded and installs on the
