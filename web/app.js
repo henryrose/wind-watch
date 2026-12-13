@@ -38,6 +38,7 @@ import {
   tzAbbrev,
 } from './lib/derive.js';
 import { KITE, buildChart, esc, r2 } from './lib/chart-svg.js';
+import { installNextSail } from './lib/next-sail.js';
 import { CACHE_KEY, parseRecord, recordAfterCheck, serializeRecord } from './lib/cache.js';
 import { APP_STORE_URL, STRIP_KEY, appArgument, isPhoneUA, shouldShowStrip } from './lib/awareness.js';
 
@@ -596,7 +597,7 @@ function render(ctx, opts) {
   // §C7: a sailable daylight window in the next 48 h points at Text to Sail (Port Townsend only).
   const sail = forecast.location.isDefault && state.kind !== 'horizon' && state.tier !== 'old' ? sailableWindow(forecast, now) : null;
   $('nudge').classList.toggle('hidden', !sail);
-  $('nudge').innerHTML = sail ? `<a href="text2sail/" data-event="t2s_nudge">${esc(sail.text)} — see who's going →</a>` : '';
+  $('nudge').innerHTML = sail ? `<a href="text2sail/" data-event="t2s_nudge">${esc(sail.text)} · see who's going →</a>` : '';
 
   const layout = chartLayout(forecast, chartStyleFor(window.innerWidth), { nowIdx, range });
   chartState.forecast = forecast;
@@ -646,7 +647,8 @@ function makeCompute(ctx, opts, { liveClock }) {
       lastCheckOK: opts.state === 'offline' ? false : ctx.lastCheckOK,
       updating: opts.state === 'updating' || ctx.updating,
     });
-    if (ctx.forecast && opts.state === 'fresh' && !opts.now && !opts.live) {
+    // ?state=fresh pins the fresh tier, with ?now= too (a later fixture clock, e.g. the 2 h nudge screenshot).
+    if (ctx.forecast && opts.state === 'fresh' && !opts.live) {
       ctx.state = { ...ctx.state, kind: 'fresh', tier: 'fresh' };
     }
     render(ctx, opts);
@@ -754,6 +756,11 @@ function main() {
   if (!isPhoneUA(navigator.userAgent)) $('t2s-btn').href = 'text2sail/';
   installAwareness();
   installRunHint();
+  // text-to-sail-upcoming §4: the next sail on the Text to Sail card, once per load (never blocks the forecast).
+  let storage = null;
+  try { storage = window.localStorage; } catch { /* storage blocked */ }
+  installNextSail({ el: $('next-sail'), config: window.WW_CONFIG || {}, search: location.search,
+    fixtureUrl: new URL('../fixtures/t2s/next-sail.json', location.href).href, storage });
   // ?fixture=1 forces fixture mode (the reference payload) whatever config.js says.
   const base = new URLSearchParams(location.search).get('fixture') === '1' ? '' : apiBase();
   return base ? bootLive(opts, base) : bootFixture(opts);

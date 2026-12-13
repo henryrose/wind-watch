@@ -28,6 +28,8 @@ Serving $ROOT on http://localhost:$PORT (Ctrl-C to stop). Open:
   http://localhost:$PORT/web/replays/?fixture=1         Sail Replays list, static sails (no API)
   http://localhost:$PORT/web/r/7Q2K/                    a share page (static sail)
   http://localhost:$PORT/web/text2sail/                 Text to Sail
+  http://localhost:$PORT/web/text2sail/?fixture=1       Text to Sail with the next-sail line (&next=none hides it)
+  http://localhost:$PORT/web/?fixture=1&state=fresh&now=2026-10-22T17:30:00Z   a 2 h sailable nudge
 API bodies for the text2sail reads: fixtures/t2s/{next-sail,replays-list,replay-7Q2K}.json
 
 URLS

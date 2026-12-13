@@ -1037,10 +1037,11 @@ export function runHint(forecast, tz, { subject = 'page' } = {}) {
 }
 
 // §C7: the first daylight stretch in the next 48 h with sustained wind of 7–20 kn for at least
-// 3 hours (HRRR hours only, from the current hour). Daylight = the middle of the hour between
-// sunrise and sunset. Returns null when there is none.
-//   { from, to, lo, hi, dirFrom, text: "Looks sailable Thu afternoon (12–16 kn W)" }
-export function sailableWindow(forecast, now, { lo = 7, hi = 20, minHours = 3, within = 48 } = {}) {
+// 2 hours (sign-off 6a; HRRR hours only, from the current hour). Daylight = the middle of the hour
+// between sunrise and sunset. Returns null when there is none. fixtures/sailable-cases.json pins the
+// cases for both this function and WindCore's SailableWindow (text-to-sail-upcoming §4).
+//   { from, to, lo, hi, dirFrom, text: "Looks sailable Thu afternoon · 12–16 kn W" }
+export function sailableWindow(forecast, now, { lo = 7, hi = 20, minHours = 2, within = 48 } = {}) {
   const tz = forecast.location.tz;
   const first = Math.max(0, Math.floor(nowIndex(forecast, now)));
   const last = Math.min(forecast.hours.length - 1, first + within - 1);
@@ -1062,7 +1063,7 @@ export function sailableWindow(forecast, now, { lo = 7, hi = 20, minHours = 3, w
       const mid = hourAt(forecast, Math.floor((i + j) / 2));
       const when = relativeTimePhrase(mid, now, tz);
       const speed = a === b ? `${a} kn` : `${a}–${b} kn`;
-      return { from: i, to: j, lo: a, hi: b, dirFrom, text: `Looks sailable ${when} (${speed} ${compassLabel(dirFrom)})` };
+      return { from: i, to: j, lo: a, hi: b, dirFrom, text: `Looks sailable ${when} · ${speed} ${compassLabel(dirFrom)}` };
     }
     i = j;
   }
