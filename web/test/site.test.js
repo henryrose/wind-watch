@@ -139,3 +139,16 @@ test('sailable window: first daylight run of 3+ hours at 7–20 kn in the next 4
   const nice = { ...f, hours: f.hours.map(h => ({ ...h, kn: 12, dirFrom: 270 })) };
   assert.match(sailableWindow(nice, now).text, /^Looks sailable this (morning|afternoon) \(12 kn W\)$/);
 });
+
+test('the Pages worker is the directory form and renders with the same templates (t2s-endpoints §4.3)', async () => {
+  const { existsSync } = await import('node:fs');
+  assert.ok(existsSync(join(WEB, '_worker.js/index.js')));
+  assert.match(read('_worker.js/index.js'), /export default \{/);
+  assert.doesNotMatch(read('_worker.js/index.js'), /^export (?!default)/m); // workerd rejects other named exports
+  const tpl = await import('../lib/pages-template.js');
+  assert.equal(typeof tpl.listPage, 'function');
+  assert.equal(typeof tpl.sharePage, 'function');
+  const tool = await import('../tools/pages-template.mjs');
+  assert.equal(tool.sharePage, tpl.sharePage); // the tool re-exports
+  assert.match(read('deploy.sh'), /worker-dist\.mjs/);
+});

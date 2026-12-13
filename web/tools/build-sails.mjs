@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { distM, trimEnds, thumbSVG } from '../lib/sailcard.js';
-import { listPage, sharePage } from './pages-template.mjs';
+import { listPage, sharePage } from '../lib/pages-template.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = resolve(HERE, '..');

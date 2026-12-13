@@ -17,7 +17,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-const SKIP_DIRS = new Set(['sails', 'fixtures', 'icons', 'node_modules']);
+// _worker.js/ is the Pages worker, bundled by wrangler: its imports must stay plain file paths.
+const SKIP_DIRS = new Set(['sails', 'fixtures', 'icons', 'node_modules', '_worker.js']);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir).sort()) {

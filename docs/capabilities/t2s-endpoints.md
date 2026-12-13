@@ -164,6 +164,19 @@ What: fixtures `fixtures/t2s/next-sail.json`, `fixtures/t2s/replays-list.json` (
 - `Access-Control-Expose-Headers` widened to `ETag, X-WW-Stale` for every route, `/v1/wind` included (one header set; an existing test updated).
 - Local check (row verification): text2sail on :3300 (`PARSER=fake`, throwaway PGlite) and `wrangler dev --var T2S_ORIGIN:http://localhost:3300`. `/v1/sails/next` → 204 with `Cache-Control: public, max-age=60`; `/v1/replays?limit=500&foo=1` → `{"replays":[],"total":0}`; `/v1/replays/7Q2K` → 404; `?since=nope` → 400. text2sail doesn't log requests, so the "no upstream call within 60 s" check was done by stopping text2sail: a fresh 204 still came from KV, and after 65 s it came back with `X-WW-Stale: 77`. The 200 path was not seeded via `/sim`; the unit tests cover it.
 
+### Slice 3 notes (Claude Code, 2026-12-12)
+
+- **Wrangler can't bundle `../lib/` imports from `_worker.js/`.** `wrangler pages deploy|dev` copies `_worker.js/` into a temp folder before bundling, and `../lib/pages-template.js` then fails to resolve (seen with `wrangler pages dev`). So §4.3's "deploy.sh: nothing else changes" doesn't hold. New deploy step `tools/worker-dist.mjs`: it copies the lib modules the worker reaches (`pages-template`, `pages`, `sailcard`, `sails-source`) into `<dist>/_worker.js/lib/` and rewrites the imports. `version-assets.mjs` now skips `_worker.js/` (it would have added `?v=` to the worker's imports). The source keeps `../lib/` so node tests import it as is. Verified end to end: a dist built like `deploy.sh` (minus the upload) served by `wrangler pages dev` with `--binding SAILS_API=<stub>`.
+- **A static sail is detected by its data file.** Pages has no `404.html` here, so a missing `/r/<id>/` answers 200 with the home page and the status can't tell. The worker asks for `sails/<id>/sail.json` (JSON content type = static), serves static sails untouched (byte-identical to the deployed file, checked), and otherwise renders from the proxy. An unknown id falls through to the same response as before. A dynamic `/r/<id>` without its slash 308s to it, as Pages does for static pages.
+- **The client list merges too**, not only the worker. `loadRows` returns API rows then static rows (by id) when the API has any, else static only. Without this, `replays.js` re-rendering an API-only list would drop the seven static sails that the server-rendered page showed. The API's copy wins on a shared id.
+- **The worker's logic lives in `_worker.js/routes.js`** (only a default export is allowed in `index.js`). The proxy origin defaults to `https://wind.watch`, and the Pages env var `SAILS_API` overrides it. Deploy-Mac check: confirm a Pages-function subrequest to `wind.watch/v1/*` reaches the Worker route. If same-zone subrequests skip it, set `SAILS_API` to the workers.dev origin.
+- **Share-page media:**
+  - A text2sail detail's absolute `still`/`video` are used as is (img, `og:image`, `og:video`, Share files via `data-still`/`data-video`).
+  - `video: null` → no `og:video`.
+  - `still: null` (before replays-share renders it) → the page draws the still card inline (`cardSVG`), and `replay-page.js` swaps in the replay SVG.
+  - Static pages are unchanged apart from `<script src="config.js">` in the head, which `sails-source` reads `sailsBase` from (default `""` = same origin).
+- `?sails=static` and `?fixture=1` skip the API.
+
 ## 7. Engineer · verify
 
 Slice 1: 165 passed (16 new), typecheck and lint clean. Live: 204 with no outings; 200 with `spotsOpen 2` after a `/sim` outing (3 spots, 1 joined); no names or phones in the body.
@@ -173,3 +186,5 @@ Slice 1: 165 passed (16 new), typecheck and lint clean. Live: 204 with no outing
 Slice 1 PR: https://github.com/henryrose/text2sail/pull/9
 
 Slice 2 PR: https://github.com/henryrose/wind-watch/pull/14
+
+Slice 3 PR: https://github.com/henryrose/wind-watch/pull/17

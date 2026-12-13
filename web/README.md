@@ -169,10 +169,16 @@ http://localhost:8080/web/?state=horizon
 Cloudflare Pages project `wind-watch-web`; the site is **https://wind.watch** (zone on Cloudflare).
 Deploy with `web/deploy.sh` (builds the dist dir, then `wrangler pages deploy`).
 
-`_worker.js` (Pages advanced mode) 301s `www.wind.watch` and the old `windwatch.wilder-roses.com`
-to `https://wind.watch`, path and query kept, so old links, the old QR and the 1.0 app's privacy link
-keep working. Keep both hosts attached as Pages custom domains for that. Every other host is served
-from static assets, where `_redirects` (`/ios`) still applies.
+`_worker.js/` (Pages advanced mode, directory form: `index.js` is the entry, `routes.js` the logic) 301s
+`www.wind.watch` and the old `windwatch.wilder-roses.com` to `https://wind.watch`, path and query kept, so old
+links, the old QR and the 1.0 app's privacy link keep working. Keep both hosts attached as Pages custom domains for
+that. It also renders Sail Replays that exist only in text2sail (below). Everything else is served from static
+assets, where `_redirects` (`/ios`) still applies.
+
+Wrangler copies `_worker.js/` to a temp folder before bundling it, so the worker cannot import `../lib/` there:
+`deploy.sh` runs `tools/worker-dist.mjs`, which copies the lib modules the worker reaches into
+`<dist>/_worker.js/lib/` and rewrites the imports. `version-assets.mjs` leaves `_worker.js/` alone. Pages env var
+`SAILS_API` (optional) points the worker at another proxy origin; the default is `https://wind.watch`.
 
 ## Tests
 
@@ -207,10 +213,14 @@ Per `docs/design/sail-replays/HANDOFF.md` §3. Always dark; static HTML, no buil
 | `lib/pages.js` | Shared markup: the site header and footer (`siteHeader`, `siteFooter`), Text to Sail card, list rows, 30-day / 25 km selection. |
 | `site.css` | Styles for that header and footer; every page links it (its own tokens, so it sits on top of `styles.css`, `replays.css` and `text2sail/style.css`). |
 | `replays/index.html`, `replays.js` | The list (pre-rendered; JS applies today's window, filter, `?user=`, paging). |
+| `lib/sails-source.js` | Where the data comes from: the Worker's text2sail proxy (`/v1/replays`, `/v1/replays/<id>` on the site's origin, `config.js` `sailsBase`) first, the static files below as the fallback. The list is API rows then the static sails (by id); empty, failing or absent API = static only. `?sails=static` (or `?fixture=1`) skips the API. |
+| `_worker.js/routes.js` | `/r/<id>`: the static page when `sails/<id>/sail.json` exists, else the proxy's replay rendered with `lib/pages-template.js` (60 s cache), else the static response. `/replays/`: static unless the proxy lists ≥ 1 replay, then rendered over API + static rows. |
 | `r/<id>/index.html`, `replay-page.js` | One replay: still `<img>` + OG tags, replay on tap, Share. |
 | `sails/sails.json`, `sails/<id>/{sail.json,still.png,replay.mp4}` | The data, in the shapes text2sail's `GET /api/sails` and `/api/sails/<id>` will serve. |
 | `tools/build-sails.mjs` | Tracks → data + pages. `node web/tools/build-sails.mjs --src <folder with the GPX files>` (sails listed in `sails/manifest.json`). |
 | `tools/build-shore.mjs` | Shoreline behind each card: NOAA ENC land + coastline (public domain) for the area the track band shows, clipped, simplified to ~2 px, written into `sails/<id>/sail.json` as `shore`. Run after `build-sails.mjs` (which keeps an existing `shore`): `node web/tools/build-shore.mjs [id…]`. |
+| `lib/pages-template.js` | `listPage` / `sharePage`: the HTML of `/replays/` and `/r/<id>/`, used by the build tools and by the worker (`tools/pages-template.mjs` re-exports it). A text2sail detail's absolute `still`/`video` URLs are used as is; with no still yet, the page draws the card inline. |
+| `tools/worker-dist.mjs` | Deploy step: makes `<dist>/_worker.js/` self-contained (see Deploy and domains). |
 | `tools/build-site.mjs` | Stamps the shared header/footer into the hand-written pages (between `<!-- site-header -->` / `<!-- site-footer -->` markers) and rebuilds `/replays` and `/r/<id>` from the published data. Run it after changing `siteHeader`/`siteFooter`; `--check` reports drift, and `test/site.test.js` fails on it. |
 | `tools/version-assets.mjs` | Deploy step (`deploy.sh` runs it on the dist): one `?v=<hash of the site's code>` on every local `.js`/`.css` URL in the HTML and in module imports. The zone caches JS/CSS for 4 h but HTML for 0, so without it a returning visitor can run new HTML with an old script. The source in `web/` stays unversioned. |
 | `tools/render-sails.mjs` | Still PNG + 14 s MP4 per sail (Playwright + ffmpeg): `node web/tools/render-sails.mjs [id…]`. |
