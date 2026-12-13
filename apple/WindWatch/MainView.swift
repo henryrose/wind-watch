@@ -89,7 +89,9 @@ struct MainView: View {
         }
         .tint(Tokens.inkPrimary(scheme))
         .sheet(isPresented: $isMenuPresented) {
-            MenuSheet(sailCount: sails.summaries.count, onSelect: open)
+            MenuSheet(sailCount: sails.summaries.count,
+                      nextSail: model.nextSail.flatMap { NextSailCopy.when($0, now: model.now, tz: .current) },
+                      onSelect: open)
                 .presentationDetents([.medium, .large], selection: $menuDetent)
                 // Sheets don't inherit the root's transformEnvironment; repeat the WW_TYPE_SIZE override.
                 .transformEnvironment(\.dynamicTypeSize) { size in
@@ -135,7 +137,12 @@ struct MainView: View {
                         .foregroundStyle(Tokens.inkBody(scheme))
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 16)
-                        .padding(.bottom, 14)
+                        .padding(.bottom, model.sailableWindow == nil ? 14 : 2)
+                    if let window = model.sailableWindow {
+                        NudgeRow(window: window) { path.append(MenuRoute.textToSail) }
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 8)
+                    }
                     HourTableDisclosure(forecast: forecast, now: model.now, tier: model.ageTier, range: range)
                     SailsRow { path.append(MenuRoute.replays) }
                         .padding(.top, 12)

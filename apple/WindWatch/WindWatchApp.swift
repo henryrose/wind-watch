@@ -65,6 +65,8 @@ struct WindWatchApp: App {
                                 WidgetCenter.shared.reloadAllTimelines()
                             }
                         }
+                        // The next Text to Sail sail (menu subtitle, Text to Sail block): cached 10 min, never blocks.
+                        Task { await model.refreshNextSail() }
                         #if DEBUG
                         // `WW_LANDSCAPE=1` rotates the scene for landscape screenshots in a headless simulator.
                         if ProcessInfo.processInfo.environment["WW_LANDSCAPE"] != nil,
