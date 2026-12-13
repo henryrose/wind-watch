@@ -1,19 +1,34 @@
 import SwiftUI
 import WindCore
 
-/// Sail Replays (§3, `Phone-Replays-List`): the sync row (`Import GPX…`, greyed until replays-ios 3; the watch states
-/// arrive with replays-record), then sails grouped by month with 72 pt rows, then the storage line. With no sails,
-/// `SailsEmptyView`. A row opens the sail's detail (`SailRoute.detail`).
+/// Sail Replays (§3, `Phone-Replays-List`): the sync row (`Import GPX…`; the watch states arrive with replays-record),
+/// then sails grouped by month with 72 pt rows, then the storage line `7 sails · 1.1 MB on this iPhone`. With no sails,
+/// `SailsEmptyView`. A row opens the sail's detail (`SailRoute.detail`). `+`, the sync row and the empty state's button
+/// open the GPX importer (`.gpxImport`).
 struct SailsListView: View {
     @Environment(SailLibrary.self) private var library
     @Environment(\.colorScheme) private var scheme
+    @State private var importing = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                BackHeader(title: "Sail Replays")
+                BackHeader {
+                    BackHeaderTitle(text: "Sail Replays")
+                    Spacer(minLength: 0)
+                    Button { importing = true } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(Tokens.inkPrimary(scheme))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, -10)
+                    .accessibilityLabel("Import GPX")
+                }
                 if library.summaries.isEmpty {
-                    SailsEmptyView()
+                    SailsEmptyView { importing = true }
                 } else {
                     syncRow
                     ForEach(SailText.byMonth(library.summaries), id: \.title) { month in
@@ -31,23 +46,30 @@ struct SailsListView: View {
         .background(Tokens.ground(scheme))
         .toolbar(.hidden, for: .navigationBar)
         .task { await library.refresh() }
+        .gpxImport(isPresented: $importing)
     }
 
-    /// Stub per `Phone-Sync-Rows`: import lands in replays-ios 3, watch sync in replays-record.
+    /// `Phone-Sync-Rows`: `Import GPX…` here; the watch's sync states arrive with replays-record.
     private var syncRow: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "square.and.arrow.down")
-            Text("Import GPX…")
-            Spacer(minLength: 0)
+        Button { importing = true } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "square.and.arrow.down")
+                Text("Import GPX…")
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Tokens.inkSecondary(scheme))
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Tokens.inkPrimary(scheme))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(minHeight: 48)
+            .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
         }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(Tokens.inkDisabled(scheme))
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(minHeight: 48)
-        .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Import GPX, coming soon")
+        .buttonStyle(.plain)
+        .accessibilityLabel("Import GPX")
     }
 
     private func section(_ title: String, rows: [SailSummary]) -> some View {

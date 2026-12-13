@@ -142,6 +142,7 @@ These are the things a simulator cannot prove. Tick them in `progress.md` when d
 | 9 | On the watch, toggle back to Port Townsend Bay with the phone away | works standalone; the toggle is local |
 | 10 | Let the forecast run past its horizon (or `WW_STATE=horizon` on device) | complications show `—` / `No forecast — open app`, app shows `No forecast · last run HRRR nnZ <Day>` |
 | 11 | Open the web page at the deployed `apiBase` | live data; kill the Worker route → amber offline line with cached data on reload |
+| 12 | GPX import (replays-ios 3): AirDrop the GPX exports of Henry's seven sails (the folder `web/tools/build-sails.mjs --src` was run on; not in the repo, which keeps only `apple/WindCore/Sources/WindCore/Resources/sail-7Q2K.gpx`) to the phone → **Save to Files**. In the app: Sail Replays → `+` → pick every file of one day → `Import N files as one sail?` with one preview → Import; repeat per day | seven rows with the right dates and venues (venue prefilled when within 5 nm of a saved location); stats match `wind.watch/replays` for the same days; importing a file again says `Already on this iPhone`; `windwatch://replays/<row id>` in Safari opens the sail |
 
 ## 7. TestFlight
 

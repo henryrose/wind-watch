@@ -37,6 +37,7 @@
 		52CB4FBB699EB6A9749DAE5F /* BackHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED2CD3A442733A184A5A226 /* BackHeader.swift */; };
 		539598641F46C2ADB0A1C453 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EF9BC3E5E40045ECEE7039F /* WelcomeView.swift */; };
 		54D0CE88153ECE4D61914F9B /* CurrentLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CEDC28C63CFF6F86D9AB90 /* CurrentLocation.swift */; };
+		5D7D5720A6BD11DE584F55CB /* GPXImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3A3EEF83204FD546FB10FFB /* GPXImportSheet.swift */; };
 		61BEF0762EF6C5FAD071224F /* LocationSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A99C960818A399362EF9E02F /* LocationSync.swift */; };
 		6679CAF6573DF87A3C5EB958 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 45A8D6ACB36BE85D58A95F78 /* Inter-Regular.ttf */; };
 		6BF471AD87B909B1BBED7218 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 74B9937BB82832949D6C22DC /* PrivacyInfo.xcprivacy */; };
@@ -151,6 +152,7 @@
 		8DC6EEA9E9499E94FA30E1A2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		96DB0A0C4166C4FDFBDAE499 /* NowBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowBlock.swift; sourceTree = "<group>"; };
 		9912859D54146B54B9E84827 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		A3A3EEF83204FD546FB10FFB /* GPXImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPXImportSheet.swift; sourceTree = "<group>"; };
 		A5F909755C820D81EED1AE51 /* SailsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SailsListView.swift; sourceTree = "<group>"; };
 		A99C960818A399362EF9E02F /* LocationSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSync.swift; sourceTree = "<group>"; };
 		B38B31A35479751AC8CFD711 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
@@ -266,6 +268,7 @@
 		40BCCAF6360D067919EB7761 /* Sails */ = {
 			isa = PBXGroup;
 			children = (
+				A3A3EEF83204FD546FB10FFB /* GPXImportSheet.swift */,
 				BF88BC370B70D00046FABBED /* SailDetailView.swift */,
 				66040FF6975B0E43A6D564DA /* SailEditSheet.swift */,
 				252239B1A688BDB07E20541D /* SailsEmptyView.swift */,
@@ -560,6 +563,7 @@
 				489A22C83A7CA9794A022654 /* AboutView.swift in Sources */,
 				52CB4FBB699EB6A9749DAE5F /* BackHeader.swift in Sources */,
 				54D0CE88153ECE4D61914F9B /* CurrentLocation.swift in Sources */,
+				5D7D5720A6BD11DE584F55CB /* GPXImportSheet.swift in Sources */,
 				B43579891702CA7D0145B38D /* HeaderView.swift in Sources */,
 				511B228A64B8B935F87BE831 /* HourTable.swift in Sources */,
 				D30BE4A2406DE3ACE044F407 /* LandscapeView.swift in Sources */,

@@ -2,8 +2,9 @@ import SwiftUI
 import WindCore
 
 /// No sails (§3, `Phone-Replays-Empty`): a card-sized placeholder with the track glyph, `Nothing recorded yet`, how to
-/// record, and `Import GPX…` (greyed until replays-ios 3 brings the importer).
+/// record, and `Import GPX…` (opens the Files picker, replays-ios 3).
 struct SailsEmptyView: View {
+    var onImport: () -> Void = {}
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -22,13 +23,17 @@ struct SailsEmptyView: View {
                 .foregroundStyle(Tokens.inkBody(scheme))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Import GPX…")
-                .font(.headline)
-                .foregroundStyle(Tokens.inkDisabled(scheme))
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Tokens.ground(scheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityLabel("Import GPX, coming soon")
-                .padding(.top, 4)
+            Button(action: onImport) {
+                Text("Import GPX…")
+                    .font(.headline)
+                    .foregroundStyle(Tokens.inkPrimary(scheme))
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(Tokens.ground(scheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Import GPX")
+            .padding(.top, 4)
         }
         .padding(24)
         .frame(maxWidth: .infinity)
