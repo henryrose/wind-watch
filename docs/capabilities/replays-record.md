@@ -139,3 +139,7 @@ What: rename `LocationSync` → `PhoneWatchSession` (one `WCSessionDelegate`, ro
 - Device (the real test): start on the watch at the dock; allow Health and Location; walk/sail; wrist down for a minute — speed keeps updating when you look again; sit still 10 min → prompt; hold to stop → Saved; open Wind Watch on the iPhone nearby → the sail appears in Sail Replays within a minute, card looks right, dock trimmed; Health app shows a Sailing workout with the right duration and distance and no route map.
 - Force-quit the watch app mid-recording, relaunch → recovery offer; `Discard` removes it.
 - Battery: note %/hour in `progress.md` after the first real sail.
+
+## 9. Ship
+
+Slice 1 PR: https://github.com/henryrose/wind-watch/pull/21
