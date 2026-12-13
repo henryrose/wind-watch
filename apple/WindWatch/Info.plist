@@ -28,6 +28,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Wind Watch saves a Sail Replay's picture or video to Photos only when you choose Save in the share sheet.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Inter-Regular.ttf</string>

@@ -3,7 +3,7 @@ import WindCore
 
 /// Sail Replays (§3, `Phone-Replays-List`): the sync row (`Import GPX…`, greyed until replays-ios 3; the watch states
 /// arrive with replays-record), then sails grouped by month with 72 pt rows, then the storage line. With no sails,
-/// `SailsEmptyView`. Rows open the detail in replays-ios 2; until then they are not tappable.
+/// `SailsEmptyView`. A row opens the sail's detail (`SailRoute.detail`).
 struct SailsListView: View {
     @Environment(SailLibrary.self) private var library
     @Environment(\.colorScheme) private var scheme
@@ -62,7 +62,10 @@ struct SailsListView: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
                 if i > 0 { Divider().overlay(Tokens.hairline(scheme)).padding(.leading, 88) }
-                SailListRow(summary: row)
+                NavigationLink(value: SailRoute.detail(row.id)) {
+                    SailListRow(summary: row)
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.bottom, 6)
@@ -98,11 +101,18 @@ struct SailListRow: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Tokens.inkSecondary(scheme))
+            }
         }
+        .contentShape(Rectangle())
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .frame(minHeight: 72)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(SailText.accessibility(summary))
+        .accessibilityAddTraits(.isButton)
     }
 }

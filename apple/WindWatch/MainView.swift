@@ -11,9 +11,13 @@ struct MainView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Pushed screens are menu routes. `WW_SCREEN=location|about|replays|text2sail` opens one at launch;
-    /// `WW_SCREEN=menu` presents the menu sheet (`WW_SHEET=menu-large` at the large detent).
-    @State private var path: [MenuRoute]
+    /// Pushed screens: menu routes, and Sail Replays screens below the list (`SailRoute`).
+    /// `WW_SCREEN=location|about|replays|text2sail` opens one at launch; `WW_SCREEN=replay` (+ `WW_SAIL=<index>`,
+    /// newest first) opens a sail's detail; `WW_SCREEN=menu` presents the menu sheet (`WW_SHEET=menu-large` at the
+    /// large detent).
+    @State private var path = NavigationPath()
+    /// `WW_SAIL` for `WW_SCREEN=replay`: pushed once the sails are loaded.
+    private let fixtureSail: Int?
     @State private var isMenuPresented: Bool
     @State private var menuDetent: PresentationDetent
     @State private var scrub = ScrubState()
@@ -24,7 +28,10 @@ struct MainView: View {
 
     init() {
         let env = ProcessInfo.processInfo.environment
-        _path = State(initialValue: MenuRoute(screen: env["WW_SCREEN"]).map { [$0] } ?? [])
+        var start = NavigationPath()
+        if let route = MenuRoute(screen: env["WW_SCREEN"]) { start.append(route) }
+        _path = State(initialValue: start)
+        fixtureSail = env["WW_SCREEN"] == "replay" ? Int(env["WW_SAIL"] ?? "0") ?? 0 : nil
         let large = env["WW_SHEET"] == "menu-large"
         _isMenuPresented = State(initialValue: env["WW_SCREEN"] == "menu" || large)
         _menuDetent = State(initialValue: large ? .large : .medium)
@@ -67,6 +74,16 @@ struct MainView: View {
                 case .replays: SailsListView()
                 }
             }
+            .navigationDestination(for: SailRoute.self) { route in
+                switch route {
+                case .detail(let id): SailDetailView(id: id)
+                }
+            }
+        }
+        .task {
+            guard let i = fixtureSail else { return }
+            await sails.refresh()
+            if sails.summaries.indices.contains(i) { path.append(SailRoute.detail(sails.summaries[i].id)) }
         }
         .tint(Tokens.inkPrimary(scheme))
         .sheet(isPresented: $isMenuPresented) {
@@ -108,7 +125,7 @@ struct MainView: View {
                         .padding(.horizontal, 16)
                         .padding(.bottom, 14)
                     HourTableDisclosure(forecast: forecast, now: model.now, tier: model.ageTier, range: range)
-                    SailsRow { path.append(.replays) }
+                    SailsRow { path.append(MenuRoute.replays) }
                         .padding(.top, 12)
                 } else {
                     emptyBody

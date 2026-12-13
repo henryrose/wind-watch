@@ -33,7 +33,7 @@ public enum MenuRoute: String, Hashable, CaseIterable, Sendable {
     public init?(screen: String?) {
         switch screen {
         case "location", "locations": self = .locations
-        case "replays", "replays-empty": self = .replays
+        case "replays", "replays-empty", "replay": self = .replays
         case "text2sail": self = .textToSail
         case "about": self = .about
         default: return nil

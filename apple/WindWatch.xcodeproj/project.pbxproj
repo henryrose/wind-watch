@@ -22,10 +22,12 @@
 		32B4F0E801FFA91016188508 /* CornerComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291C8EEB6BFF99649425D463 /* CornerComplicationView.swift */; };
 		332D7EDAC8A49F25C4235133 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 47946FC795E604D1D99CB40E /* PrivacyInfo.xcprivacy */; };
 		363431C81C692EE29DD21FB7 /* SailsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F909755C820D81EED1AE51 /* SailsListView.swift */; };
+		3A62D11F9BD603DEAD31F0BA /* SailEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66040FF6975B0E43A6D564DA /* SailEditSheet.swift */; };
 		3AF009214EF0A2AA5948A4B8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E0409C6DDFD25D26AF356086 /* PrivacyInfo.xcprivacy */; };
 		3BB1979C3D4C84FD9774A534 /* WindCore in Frameworks */ = {isa = PBXBuildFile; productRef = D118EB126FC6404CFFB2840E /* WindCore */; };
 		3E1E559B46DE0DFE1B01D159 /* InlineComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6159A63E65A45B63F6C1E67C /* InlineComplicationView.swift */; };
 		3E79661177AA9456989056B9 /* WindWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B968EE644A9F48069E6AD893 /* WindWatchApp.swift */; };
+		3F64E3E13A5610EB3B214B03 /* SailDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF88BC370B70D00046FABBED /* SailDetailView.swift */; };
 		433187A882CD39BAFC24621F /* SailThumb.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFD112593B79C8EC02F8E962 /* SailThumb.swift */; };
 		44F8654B0A788DD79C5E5E1B /* RectangularComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB2CC3B4E05231D4E1B6EC8 /* RectangularComplicationView.swift */; };
 		48298726B91044C09313AA6A /* Inter-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 47FD88595516DB913EAF251C /* Inter-ExtraBold.ttf */; };
@@ -135,6 +137,7 @@
 		5DB2CC3B4E05231D4E1B6EC8 /* RectangularComplicationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectangularComplicationView.swift; sourceTree = "<group>"; };
 		6159A63E65A45B63F6C1E67C /* InlineComplicationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineComplicationView.swift; sourceTree = "<group>"; };
 		645683FBE6A718940C38C805 /* SegmentedPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentedPicker.swift; sourceTree = "<group>"; };
+		66040FF6975B0E43A6D564DA /* SailEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SailEditSheet.swift; sourceTree = "<group>"; };
 		6824B339471D125681F8D7FC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6E6F8D95A74133D2EEB5BBCB /* MenuSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuSheet.swift; sourceTree = "<group>"; };
 		725A4B9D252F50A7C1A8A47F /* WindWatch.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WindWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -152,6 +155,7 @@
 		A99C960818A399362EF9E02F /* LocationSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSync.swift; sourceTree = "<group>"; };
 		B38B31A35479751AC8CFD711 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		B968EE644A9F48069E6AD893 /* WindWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindWatchApp.swift; sourceTree = "<group>"; };
+		BF88BC370B70D00046FABBED /* SailDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SailDetailView.swift; sourceTree = "<group>"; };
 		C87895AEBED867A32107AFC9 /* PlaceNamer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceNamer.swift; sourceTree = "<group>"; };
 		CBC134169451E5E38491DAA6 /* RunLabelPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLabelPopover.swift; sourceTree = "<group>"; };
 		CC9DC83D2DFECBB672B78EE0 /* WindWatchComplications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindWatchComplications.swift; sourceTree = "<group>"; };
@@ -262,6 +266,8 @@
 		40BCCAF6360D067919EB7761 /* Sails */ = {
 			isa = PBXGroup;
 			children = (
+				BF88BC370B70D00046FABBED /* SailDetailView.swift */,
+				66040FF6975B0E43A6D564DA /* SailEditSheet.swift */,
 				252239B1A688BDB07E20541D /* SailsEmptyView.swift */,
 				A5F909755C820D81EED1AE51 /* SailsListView.swift */,
 				D5590FD1480A72303A5687E4 /* SailsRow.swift */,
@@ -565,6 +571,8 @@
 				B19DFB68BD943E2B9F8CAAE0 /* NowBlock.swift in Sources */,
 				DFAF517FF6A2401BA5033D74 /* PlaceNamer.swift in Sources */,
 				F3CF619DF6DF5783AE02FE4D /* RunLabelPopover.swift in Sources */,
+				3F64E3E13A5610EB3B214B03 /* SailDetailView.swift in Sources */,
+				3A62D11F9BD603DEAD31F0BA /* SailEditSheet.swift in Sources */,
 				433187A882CD39BAFC24621F /* SailThumb.swift in Sources */,
 				D649F8C5E1811CA7E4B6AF0B /* SailsEmptyView.swift in Sources */,
 				363431C81C692EE29DD21FB7 /* SailsListView.swift in Sources */,
