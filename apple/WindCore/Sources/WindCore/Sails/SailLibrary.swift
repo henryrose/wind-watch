@@ -106,6 +106,20 @@ public enum SailFixtures {
     static let daysBack: [Double] = [0, 6, 69, 70, 98, 132, 161]
     static let venues = ["Port Townsend Bay", "Port Townsend Bay", "Shilshole Bay", "Shilshole Bay", "Marrowstone Pt", "Port Townsend Bay", "Port Townsend Bay"]
 
+    /// The untrimmed 5 Dec recording 7Q2K was built from (`sail-7Q2K-raw.json`, one fix every ~2 s) as the watch
+    /// would have written it: for `FakeRecorder` (replays-record slice 2), previews and tests. Accuracy is set to 5 m.
+    public static var rawRecording7Q2K: SailRecording.Contents? {
+        struct Raw: Decodable { let start: Date; let pts: [[Double]] }
+        guard let url = Bundle.module.url(forResource: "sail-7Q2K-raw", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        guard let raw = try? d.decode(Raw.self, from: data) else { return nil }
+        let fixes = raw.pts.map { SailRecording.Fix(t: $0[4], lat: $0[0], lon: $0[1], kt: $0[2], heading: $0[3], hacc: 5) }
+        return .init(header: .init(id: "7q2k-raw", start: raw.start, tz: "America/Los_Angeles"), fixes: fixes, skipped: 0)
+    }
+    public static var rawFixes7Q2K: [SailRecording.Fix] { rawRecording7Q2K?.fixes ?? [] }
+
     public static func sample(_ n: Int) -> [SailTrack] {
         guard n > 0, let base = try? SailTrack.load(fixture: "sail-7Q2K") else { return [] }
         return (0..<min(n, daysBack.count)).map { i in

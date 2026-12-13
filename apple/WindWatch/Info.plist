@@ -26,6 +26,12 @@
 	<array>
 		<string>sms</string>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Wind Watch saves each recorded sail as a Sailing workout.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Wind Watch saves each recorded sail as a Sailing workout.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Recording a sail needs your position while the workout runs.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.</string>
 	<key>UIAppFonts</key>

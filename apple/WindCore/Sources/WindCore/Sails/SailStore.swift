@@ -37,6 +37,8 @@ public struct SailSummary: Codable, Equatable, Sendable, Identifiable {
     public var sharedId: String?
     /// Bytes on disk for this sail (track + thumbnail).
     public var bytes: Int
+    /// The watch recording this sail was built from (replays-record), so a file that arrives twice is imported once.
+    public var recordingId: String? = nil
 
     public var timeZone: TimeZone { TimeZone(identifier: tz) ?? .current }
 }
@@ -51,6 +53,15 @@ public actor SailStore {
     private var loaded = false
 
     public init(directory: URL) { self.directory = directory }
+
+    /// The iPhone list's sync rows (replays-record §3): sails the watch still holds, and when one last arrived.
+    /// Kept beside the index in `sync.json` so `index.json` stays a plain array of rows.
+    public struct SyncState: Codable, Equatable, Sendable {
+        public var pendingFromWatch: Int = 0
+        public var lastSync: Date?
+        public init(pendingFromWatch: Int = 0, lastSync: Date? = nil) { self.pendingFromWatch = pendingFromWatch; self.lastSync = lastSync }
+    }
+    public static let syncName = "sync.json"
 
     /// `<App Group>/WindWatch/sails/` (same container rules as `AppGroupStore`).
     public init(groupStore: AppGroupStore) {
@@ -96,6 +107,63 @@ public actor SailStore {
         index.sort { $0.start > $1.start }
         try saveIndex()
         return row
+    }
+
+    /// A recording from the watch (`SailRecording` NDJSON): read, built (`SailBuilder`, hide ends included) and
+    /// stored as `source: .watch`. The raw file is deleted afterwards, built or not (§5 #2): only the trimmed track
+    /// stays. The same recording id twice returns the first row and changes nothing.
+    @discardableResult
+    public func insert(fromRecording url: URL, venue: String, boat: String? = nil, sailNo: String? = nil,
+                       windFrom: Double? = nil, wind: SailTrack.Wind? = nil, now: Date = Date(), deleteFile: Bool = true,
+                       thumbnail: @MainActor @Sendable (SailTrack) -> Data? = { SailThumbnail.png($0) }) async throws -> SailSummary {
+        defer { if deleteFile { try? FileManager.default.removeItem(at: url) } }
+        let contents = try SailRecording.Reader.read(url)
+        loadIfNeeded()
+        if let existing = index.first(where: { $0.recordingId == contents.header.id }) { return existing }
+        // Tacks and gybes need the wind; without it the card shows ≈ turns (SailBuilder's estimate).
+        var man: [SailTrack.Maneuver]?
+        if let windFrom {
+            var stats = RecordingStats(start: contents.header.start, windFrom: windFrom)
+            for f in contents.fixes { stats.add(f) }
+            stats.finish()
+            man = stats.maneuvers
+        }
+        let meta = SailBuilder.Meta(id: contents.header.id, boat: Self.clean(boat, max: Self.maxBoat),
+                                    no: Self.clean(sailNo, max: Self.maxSailNo), tz: contents.header.tz, venue: venue)
+        let track = try SailBuilder.build(recording: contents.recording(man: man, wind: wind), meta: meta)
+        var row = try await insert(track, source: .watch, thumbnail: thumbnail)
+        if row.recordingId == nil, let i = index.firstIndex(where: { $0.id == row.id }) {
+            index[i].recordingId = contents.header.id
+            row = index[i]
+            try saveIndex()
+        }
+        var s = syncState()
+        s.lastSync = now
+        try saveSync(s)
+        return row
+    }
+
+    public func syncState() -> SyncState {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent(Self.syncName)),
+              let s = try? d.decode(SyncState.self, from: data) else { return SyncState() }
+        return s
+    }
+
+    /// What the watch reports through its application context (`["pending": n]`).
+    public func setPendingFromWatch(_ n: Int) throws {
+        var s = syncState()
+        s.pendingFromWatch = max(0, n)
+        try saveSync(s)
+    }
+
+    private func saveSync(_ s: SyncState) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        e.outputFormatting = [.sortedKeys]
+        try e.encode(s).write(to: directory.appendingPathComponent(Self.syncName), options: .atomic)
     }
 
     /// Boat (≤ 24) and sail number (≤ 8), trimmed; empty clears. Rewrites the track so the card shows them.

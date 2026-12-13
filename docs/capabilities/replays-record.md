@@ -101,6 +101,38 @@ What: `SailRecorder` (real) and `FakeRecorder` (fixture) behind one protocol; `R
 **Slice 3 — `cap/replays-record/3`** (after slice 2)
 What: rename `LocationSync` → `PhoneWatchSession` (one `WCSessionDelegate`, routes location list, `pending` context, file transfers); `SyncSender` on the watch (transfer, retry triggers, `.done` marker, delete after ack); `SyncReceiver` on the phone (`insert(fromRecording:)`, errors); sync rows in `SailsListView` per §3 with `WW_SYNC=syncing|synced|waiting`; `Tap to sync now`. Tests: `PhoneWatchSession` message routing with a fake session; receiver discards a malformed file without throwing. Screenshots: `phone-sync-syncing.png`, `phone-sync-waiting.png`. `docs/DESIGN.md` §Sails: one paragraph on the recording → sync → store path and what Health receives. PR title: `replays-record 3/3: watch → iPhone sync over WatchConnectivity, sync rows`.
 
+### Slice 1 notes (Claude Code, 2026-12-13)
+
+- **Sync state lives in `sails/sync.json`, not `index.json`.** §4.1 says to persist `pendingFromWatch` / `lastSync` "in
+  `index.json`", but the index is a plain JSON array of rows and the watch extension may read it. A sidecar keeps that shape
+  (tested). API: `SailStore.syncState()`, `setPendingFromWatch(_:)`; `insert(fromRecording:)` stamps `lastSync`.
+- **Duplicates are caught by recording id.** `SailSummary.recordingId` (optional, so older indexes still decode) holds the
+  header id. A second file with the same id returns the first row and changes nothing (same bytes, same count). The
+  existing clientId dedupe still applies underneath.
+- **The raw file is deleted whether or not the build succeeds** (§5 #2). A file that doesn't parse throws `badHeader`;
+  a recording that never left the dock throws `neverLeftTheDock`, like any other source.
+- **Tacks need the wind.** Heading alone can't tell a tack from a gybe. `RecordingStats` counts turns with
+  `estimateTurns`' rule, streamed: each turn is evaluated once the 10 s after it have arrived, and the total equals the
+  batch count exactly (tested). With `windFrom` (slice 2: the forecast's direction at the start) it splits them: bow
+  through the wind = tack, stern = gybe, neither = other. On 7Q2K with 110° that gives **16 tacks, 1 gybe, 3 other**,
+  the watch's own 16 + 1. Without wind, `tacks`/`gybes` are nil and the screens should show `≈ <turns> tacks`. Without
+  wind, `insert(fromRecording:)` stores no maneuvers, and the card shows ≈ 20.
+- **7Q2K live vs builder:** 5.027 nm vs 5.03, top 8.7 vs 8.7, 20 turns vs ≈ 20, elapsed within 1 s.
+- **`SailFixtures.rawRecording7Q2K` / `rawFixes7Q2K`**: the untrimmed recording now ships in WindCore's resources
+  (`sail-7Q2K-raw.json`, 84 KB) for `FakeRecorder`, with accuracy set to 5 m.
+- **Writer:** each line reaches the file at once (an app crash loses nothing); `fsync` every 10 s of recording and on
+  `sync()` / `close()`. Numbers are fixed-precision (lat/lon 6, kt 2, heading 1, t 1, hacc 1).
+- **Project:** the entitlements are added to the existing per-target files (`WindWatch/WindWatch.entitlements`,
+  `WindWatchWatch/WindWatchWatch.entitlements`), not new files under `apple/Config/`. The complications extension gets
+  nothing. The regenerated `project.pbxproj` is unchanged (entitlements and Info keys live in their own files).
+  Simulator builds sign nothing, so `./build.sh all` passes without HealthKit provisioning.
+- **Left for slice 2:** the `DESIGN.md` line that no `HKWorkoutRoute` is written (§5 #3), together with the recorder that
+  doesn't write one.
+- **Conflict to settle with replays-share 5 (Henry):** 12c says only the trimmed `SailTrack` leaves the device.
+  replays-share 2's server hides the ends itself and expects the full recording (its slice-2 notes). Under 12c the
+  phone uploads the trimmed track, and the server trims it again: about 100 m shorter at each end, never less private.
+  Following 12c unless told otherwise.
+
 ## Local test day
 
 - Simulator pair (iPhone 18 Pro + Series 12 paired): watch `WW_FIXTURE=1 WW_PAGE=record WW_STATE=recording` shows the readout; `WW_STATE=paused` the prompt; phone `WW_SAILS=3 WW_SYNC=syncing` the sync row.

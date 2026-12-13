@@ -94,7 +94,7 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 - `apple/WindWatch/` iOS app · `apple/WindWatchWatch/` watchOS app · `apple/WindWatchComplications/` widget extension · `apple/Shared/` views compiled into more than one target (`LocationSync`, `CurrentLocation` = the GPS provider for the "Current Location" row).
 - `apple/Config/Shared.xcconfig` (tracked) + `Local.xcconfig` (untracked: team id, bundle prefix).
 - `web/` — `index.html`, `app.js`, `lib/derive.js` (pure derivations), `config.js` (API base). Sail Replays: `lib/sailcard.js` (card + replay maths), `lib/replay.js`, `lib/pages.js`, `replays/`, `r/<id>/`, `sails/` (data, stills, MP4s), `tools/`.
-- `apple/WindCore/Sources/WindCore/Sails/` + `UI/SailCard.swift` — Sail Replays card (Canvas, `time` param) and MP4 exporter.
+- `apple/WindCore/Sources/WindCore/Sails/` + `UI/SailCard.swift` — Sail Replays card (Canvas, `time` param) and MP4 exporter; `SailRecording` (the watch's raw NDJSON) and `RecordingStats` (live readout) for replays-record.
 - `fixtures/` — captured Open-Meteo responses and `payload-reference.json` (shared by all tests and previews).
 - `docs/` — `DESIGN.md`, `design/` (UI package), implementation plan, screenshots (`d7-*` and `web-d7-*` are the round-two design set; `d6-*` the first pass), `HANDOFF-OTHER-MACHINE.md`.
 

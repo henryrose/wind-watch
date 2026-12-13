@@ -65,6 +65,10 @@ targets:
         LSApplicationQueriesSchemes: [sms]
         UIAppFonts: [Inter-Regular.ttf, Inter-Medium.ttf, Inter-SemiBold.ttf, Inter-Bold.ttf, Inter-ExtraBold.ttf]
         NSLocationWhenInUseUsageDescription: Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.
+        # Sail recording (replays-record): the watch runs a Sailing workout; the phone carries the same strings and entitlement.
+        NSHealthShareUsageDescription: Wind Watch saves each recorded sail as a Sailing workout.
+        NSHealthUpdateUsageDescription: Wind Watch saves each recorded sail as a Sailing workout.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Recording a sail needs your position while the workout runs.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         WWAPIBase: $(WW_API_BASE)
@@ -95,6 +99,12 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: Wind Watch uses your location only when you choose Current Location, to show the wind forecast where you are.
+        # Sail recording (replays-record): a HealthKit Sailing workout keeps GPS running with the wrist down.
+        # Shares workouts only and reads nothing (dossier §5 #1); no workout route is written (§5 #3).
+        NSHealthShareUsageDescription: Wind Watch saves each recorded sail as a Sailing workout.
+        NSHealthUpdateUsageDescription: Wind Watch saves each recorded sail as a Sailing workout.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Recording a sail needs your position while the workout runs.
+        WKBackgroundModes: [workout-processing]
         WKApplication: true
         WKCompanionAppBundleIdentifier: $(WW_BUNDLE_PREFIX).windwatch
         WKRunsIndependentlyOfCompanionApp: true
