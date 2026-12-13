@@ -83,6 +83,8 @@ python3 -m http.server 8080     # from the repo root, then open http://localhost
 #               node web/tools/build-shore.mjs [id…]                (bake NOAA shoreline into sails/<id>/sail.json; network)
 #               node web/tools/render-sails.mjs [id…]               (still.png + replay.mp4 per sail; Playwright + ffmpeg)
 #               python3 -m http.server 8080 --directory web          (then /replays/ and /r/7Q2K/)
+# text2sail fixtures: node web/tools/t2s-fixtures.mjs [--check]   (fixtures/t2s/*.json from the static sails; server + web tests read them)
+# Local test day (web): web/tools/local-test-day.sh [--no-serve]    (web tests + fixture/site checks, serves :8080, prints the URLs)
 ```
 
 ## Layout

@@ -56,6 +56,14 @@ from `routes`, so nothing is clicked. The zone must be proxied (orange cloud). T
 `curl -i https://wind.watch/v1/sails/next` (204 or 200, `Cache-Control: public, max-age=60`) and that
 `https://wind.watch/v1/wind` still answers. Pages keeps the rest of the apex.
 
+**Pages worker → proxy (t2s-endpoints 3, Dec 2026).** On the first web deploy after that merge, check that the Pages
+worker's subrequest to `https://wind.watch/v1/replays…` reaches the Worker route above. Same-zone subrequests from a
+Pages function can skip zone routes. The test: once text2sail lists a replay, `curl -s https://wind.watch/replays/`
+must list it. If it doesn't, set the Pages env var `SAILS_API` to the Worker's workers.dev origin
+(`https://<worker>.<account>.workers.dev`) and redeploy the site. Before that, `web/tools/local-test-day.sh`
+(t2s-endpoints 4) runs the web checks and serves the site locally. The bodies text2sail returns are in
+`fixtures/t2s/`.
+
 ## 3. Point the clients at it
 
 | File | Setting | Set to |
