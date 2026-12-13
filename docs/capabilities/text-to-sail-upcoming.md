@@ -105,3 +105,4 @@ What: §4 WindCore + iOS. Copy exactly as §3. Tests listed in §4 against the s
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/22
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/25
