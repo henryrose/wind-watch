@@ -5,15 +5,18 @@ import WindCore
 /// One sail (docs/capabilities/replays-ios.md §3 "Detail", `Phone-Replay-Detail`): the card at screen width (tap
 /// replays it), `Share` (PNG still + MP4 replay through the system sheet; the MP4 is made on demand behind a
 /// cancellable progress ring), the `Boat & sail number` row (`SailEditSheet`), and `Delete sail…` in the ⋯ menu.
-/// The render's Hide start & finish, caption, Shared and Unshare rows belong to replays-share.
+/// Under Share, the link row (replays-share slice 5): `Get a link` → the sign-in sheet when signed out, then
+/// `Publishing…`, then `wind.watch/r/<id>` with `Copy`; `Unshare…` in the ⋯ menu. Not drawn at all when the build
+/// has no text2sail base (`SailsAccount.isAvailable`).
 ///
 /// Fixtures: `WW_REPLAY=playing` freezes the card at t = 7 s; `WW_SHEET=edit|delete` opens the edit sheet or the
 /// delete dialog; `WW_SHARE=making` pins the progress ring at 42 %; `WW_SHARE=start` taps Share once loaded (the real
-/// export, then the system sheet).
+/// export, then the system sheet); `WW_SHEET=signin` opens the sign-in sheet, `WW_SHEET=unshare` the unshare dialog.
 struct SailDetailView: View {
     let id: String
 
     @Environment(SailLibrary.self) private var library
+    @Environment(SailsAccount.self) private var account
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
     @State private var track: SailTrack?
@@ -24,6 +27,11 @@ struct SailDetailView: View {
     @State private var exportTask: Task<Void, Never>?
     @State private var share: ShareFiles?
     @State private var failed = false
+    @State private var isSigningIn: Bool
+    @State private var isConfirmingUnshare: Bool
+    @State private var publishing = false
+    @State private var linkError: String?
+    @State private var copied = false
     private let frozenAt: Double?
     private let autoShare: Bool
 
@@ -33,6 +41,8 @@ struct SailDetailView: View {
         _isEditing = State(initialValue: env["WW_SHEET"] == "edit")
         _isConfirmingDelete = State(initialValue: env["WW_SHEET"] == "delete")
         _making = State(initialValue: env["WW_SHARE"] == "making" ? 0.42 : nil)
+        _isSigningIn = State(initialValue: env["WW_SHEET"] == "signin")
+        _isConfirmingUnshare = State(initialValue: env["WW_SHEET"] == "unshare")
         frozenAt = env["WW_REPLAY"] == "playing" ? 7 : nil
         autoShare = env["WW_SHARE"] == "start"
     }
@@ -56,8 +66,7 @@ struct SailDetailView: View {
                         .font(.footnote)
                         .foregroundStyle(Tokens.inkSecondary(scheme))
                 }
-                // replays-share slice 5: the link row (Shared · wind.watch/r/<id> · Copy) goes here.
-                VStack(spacing: 0) {}
+                if account.isAvailable { linkRow }
                 rows
             }
             .padding(.horizontal, 16)
@@ -75,11 +84,23 @@ struct SailDetailView: View {
                 .presentationDetents([.medium, .large])
                 .ignoresSafeArea()
         }
+        .sheet(isPresented: $isSigningIn) {
+            SignInSheet(onDone: publish, initialStep: account.isSignedIn && account.needsName ? .name : nil)
+                .environment(account)
+        }
         .alert("Delete this sail?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) { delete() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("It is removed from this iPhone. Nothing is shared yet.")
+            Text(summary?.sharedId == nil
+                 ? "It is removed from this iPhone. Nothing is shared yet."
+                 : "It is removed from this iPhone. Its link stays up: unshare it first to take it down.")
+        }
+        .alert(SailsCopy.unshareTitle, isPresented: $isConfirmingUnshare) {
+            Button(SailsCopy.unshareConfirm, role: .destructive) { unshare() }
+            Button(SailsCopy.unshareKeep, role: .cancel) {}
+        } message: {
+            Text(SailsCopy.unshareBody)
         }
         .onDisappear { cancelExport() }
     }
@@ -88,6 +109,11 @@ struct SailDetailView: View {
 
     private var moreMenu: some View {
         Menu {
+            if account.isAvailable, summary?.sharedId != nil {
+                Button(role: .destructive) { isConfirmingUnshare = true } label: {
+                    Label(SailsCopy.unshare, systemImage: "link.badge.plus").symbolVariant(.slash)
+                }
+            }
             Button(role: .destructive) { isConfirmingDelete = true } label: {
                 Label("Delete sail…", systemImage: "trash")
             }
@@ -163,6 +189,65 @@ struct SailDetailView: View {
         .accessibilityHint("Shares the card as a picture and the replay as a video")
     }
 
+    /// Before: `Get a link`. While uploading: `Publishing…`. After: the link and `Copy`, the public note under it.
+    @ViewBuilder private var linkRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let url = summary?.sharedURL {
+                HStack(spacing: 10) {
+                    Image(systemName: "link")
+                        .foregroundStyle(Tokens.inkSecondary(scheme))
+                        .accessibilityHidden(true)
+                    Text(SailsCopy.linkText(url))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Tokens.inkPrimary(scheme))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .textSelection(.enabled)
+                    Spacer(minLength: 8)
+                    Button(copied ? SailsCopy.copied : SailsCopy.copy) { copy(url) }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Tokens.inkPrimary(scheme))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(Tokens.hairline(scheme), in: Capsule())
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Copies the link")
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 56)
+                .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Shared link")
+                Text(SailsCopy.linkNote)
+                    .font(.footnote)
+                    .foregroundStyle(Tokens.inkSecondary(scheme))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Button(action: getLink) {
+                    HStack(spacing: 10) {
+                        if publishing { ProgressView() } else { Image(systemName: "link").accessibilityHidden(true) }
+                        Text(publishing ? SailsCopy.publishing : SailsCopy.getLink).font(.body.weight(.semibold))
+                        Spacer(minLength: 8)
+                        if !publishing { chevron }
+                    }
+                    .foregroundStyle(Tokens.inkPrimary(scheme))
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 56)
+                    .background(Tokens.card(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(publishing || summary == nil)
+                .accessibilityHint("Publishes this replay on wind.watch and gives you its link")
+            }
+            if let linkError {
+                Text(linkError)
+                    .font(.footnote)
+                    .foregroundStyle(Tokens.trustAmber(scheme))
+            }
+        }
+    }
+
     private var rows: some View {
         Button { isEditing = true } label: {
             ViewThatFits(in: .horizontal) {
@@ -232,6 +317,39 @@ struct SailDetailView: View {
         exportTask?.cancel()
         exportTask = nil
         making = nil
+    }
+
+    private func getLink() {
+        linkError = nil
+        if !account.isSignedIn || account.needsName { isSigningIn = true } else { publish() }
+    }
+
+    /// Uploads the sail (after the sheet when it was needed) and keeps its link.
+    private func publish() {
+        guard let summary, !publishing else { return }
+        publishing = true
+        linkError = nil
+        Task { @MainActor in
+            defer { publishing = false }
+            do { try await account.share(summary, library: library) } catch { linkError = SailsCopy.message(error) }
+        }
+    }
+
+    private func unshare() {
+        guard let summary else { return }
+        linkError = nil
+        Task { @MainActor in
+            do { try await account.unshare(summary, library: library) } catch { linkError = SailsCopy.message(error) }
+        }
+    }
+
+    private func copy(_ url: String) {
+        UIPasteboard.general.string = url
+        copied = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            copied = false
+        }
     }
 
     private func delete() {

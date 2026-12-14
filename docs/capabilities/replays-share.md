@@ -220,6 +220,36 @@ What: `WindCore/Sails/SailsClient.swift`, `SailUpload`, `SailsError`, `KeychainT
 - **Gap, for a text2sail follow-up:** text2sail's public detail (`publishReplay` in `src/core/replays.ts`) doesn't include `source`. It is validated and logged but not written to `sail.json`. Until it is, every API replay reads as watch-recorded. The fix is one line, `source: u.source`, in `publishReplay`'s `detail`; the wind-watch side needs nothing more.
 - `PURGE_SECRET` in `.dev.vars.example`; deploy steps for both secrets are in `docs/HANDOFF-OTHER-MACHINE.md` §2.
 
+### Slice 5 notes (Claude Code, 2026-12-14)
+
+- **`SailsAccount` lives in WindCore (`Sails/SailsAccount.swift`), not `apple/Shared/`**, so `swift test` covers its
+  states (signed out → code → name → signed in → 401 → signed out). The app creates one in `WindWatchApp` and puts it in
+  the environment. The words are `SailsCopy`, verbatim from §6.
+- **The keychain item holds the token and who it is**: token, E.164 number, expiry and the last `/me` person, as one
+  JSON blob (service `<bundle id>.sails`, `AfterFirstUnlockThisDeviceOnly`, not synced). The menu row shows the number
+  without a network call. On macOS (tests) it uses the login keychain; the round-trip test returns early when no
+  keychain is usable.
+- **A 401 anywhere signs out**: the token leaves the keychain and the next `Get a link` opens the sheet again.
+- **`WW_T2S_BASE` empty, `$(…)` unexpanded, or not http(s) → unavailable**: no link row, no menu row, no `Unshare…`.
+  The `WW_SAILS_ACCOUNT` fixture turns the feature on without a network: any code but `000000` signs in, a share
+  answers `7Q2K` after 1.2 s.
+- **The upload is the trimmed track the phone keeps** (`SailUpload(summary:track:)`, `clientId` = the store's dedupe
+  key). The server hides ends again, so a shared sail loses about another 100 m at each end (slice 2 notes). Keeping
+  the raw fixes is the open 12c question for Henry; nothing here blocks changing it later.
+- **`dur` is sent as an integer** (the server's zod `.int()`), at least 60. `venue` is cut to 40 characters.
+- **`SailSummary.sharedURL`** sits beside `sharedId` and holds the link text2sail returned, so the phone never builds
+  `wind.watch` URLs itself. Indexes from before this slice still decode.
+- **Unshare is in the ⋯ menu, beside Delete** (`Unshare…`, then the §6 dialog). A 404 from text2sail counts as
+  already unshared.
+- **Deleting a shared sail leaves the link up**. The delete dialog then says
+  `It is removed from this iPhone. Its link stays up: unshare it first to take it down.`; the original wording,
+  "Nothing is shared yet", would be false. Unsharing as part of the delete can come later if Henry wants it.
+- **Delete account**: when the server keeps a Text to Sail subscription (`{"kept":"subscription"}`), an alert says
+  `Account deleted. You're still on the Text to Sail list: text STOP to leave it.` Every local link is forgotten
+  either way.
+- Extra screenshots: `ios-get-link.png` (signed out), `ios-menu-account.png`, and `ios-no-base.png` (no base: no row).
+- Device-only: SMS autofill of the code and a real upload against text2sail (`HANDOFF-OTHER-MACHINE.md`).
+
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/text2sail/pull/10

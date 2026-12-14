@@ -67,5 +67,7 @@
 	<string>$(WW_API_BASE)</string>
 	<key>WWBundlePrefix</key>
 	<string>$(WW_BUNDLE_PREFIX)</string>
+	<key>WWT2SBase</key>
+	<string>$(WW_T2S_BASE)</string>
 </dict>
 </plist>

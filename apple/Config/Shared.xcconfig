@@ -10,6 +10,9 @@ CODE_SIGN_STYLE = Automatic
 // API base URL of the deployed Worker. `$()` keeps `//` from reading as a comment.
 WW_API_BASE = https:/$()/wind-watch.wind-watch-server.workers.dev
 
+// text2sail base URL for Sail Replays links (replays-share). Empty by default: the app then hides "Get a link".
+WW_T2S_BASE =
+
 // Defaults; Local.xcconfig overrides them on a real build machine.
 WW_BUNDLE_PREFIX = com.example
 WW_TEAM_ID =

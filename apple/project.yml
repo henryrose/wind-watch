@@ -78,6 +78,8 @@ targets:
             CFBundleURLSchemes: [windwatch]
         WWAPIBase: $(WW_API_BASE)
         WWBundlePrefix: $(WW_BUNDLE_PREFIX)
+        # text2sail (replays-share 5): empty hides the link row.
+        WWT2SBase: $(WW_T2S_BASE)
 
   WindWatchWatch:
     type: application

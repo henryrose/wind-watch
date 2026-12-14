@@ -54,11 +54,13 @@ public final class SailLibrary {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("WindWatchSails-\(UUID().uuidString)", isDirectory: true)
         let lib = SailLibrary(store: SailStore(directory: dir))
         lib.pendingSeed = n
+        lib.pendingLink = environment["WW_SAILS_LINK"].flatMap { $0.isEmpty ? nil : $0 }
         lib.fixtureSync = fixtureSync(environment["WW_SYNC"])
         return lib
     }
 
     private var pendingSeed: Int?
+    private var pendingLink: String?
     /// Fixture seeding in progress: every refresh waits for it (several screens refresh at launch).
     private var seeding: Task<Void, Never>?
 
@@ -67,7 +69,14 @@ public final class SailLibrary {
         if let n = pendingSeed {
             pendingSeed = nil
             let store = store
-            seeding = Task { for t in SailFixtures.sample(n) { _ = try? await store.insert(t, source: .gpx) } }
+            let link = pendingLink
+            seeding = Task {
+                for t in SailFixtures.sample(n) { _ = try? await store.insert(t, source: .gpx) }
+                // `WW_SAILS_LINK=7Q2K`: the newest sail is shared under that id.
+                if let link, let first = await store.all().first {
+                    _ = try? await store.setShared(first.id, sharedId: link, url: "https://wind.watch/r/\(link)")
+                }
+            }
         }
         await seeding?.value
         summaries = await store.all()
@@ -92,6 +101,18 @@ public final class SailLibrary {
         let row = try await store.insert(track, source: .gpx, thumbnail: thumbnail)
         await refresh()
         return (row, !before.contains(row.id))
+    }
+
+    /// Records (or, with nil, forgets) a sail's text2sail link, then re-reads the index.
+    public func setShared(_ id: String, sharedId: String?, url: String?) async throws {
+        try await store.setShared(id, sharedId: sharedId, url: url)
+        await refresh()
+    }
+
+    /// Forgets every link (the sails account was deleted).
+    public func clearShared() async throws {
+        try await store.clearShared()
+        await refresh()
     }
 
     /// Removes a sail from this phone, then re-reads the index.

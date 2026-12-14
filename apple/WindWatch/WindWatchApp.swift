@@ -8,6 +8,8 @@ struct WindWatchApp: App {
     @State private var sync: PhoneWatchSession
     @State private var locator: CurrentLocationProvider
     @State private var sails: SailLibrary
+    /// The text2sail sails account (replays-share 5): keychain token; unavailable without `WWT2SBase`.
+    @State private var account: SailsAccount
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -26,6 +28,7 @@ struct WindWatchApp: App {
         _sync = State(initialValue: PhoneWatchSession(session: session, sails: sails))
         _locator = State(initialValue: CurrentLocationProvider(session: session))
         _sails = State(initialValue: sails)
+        _account = State(initialValue: SailsAccount.make(bundleInfo: Bundle.main.infoDictionary ?? [:]))
     }
 
     var body: some Scene {
@@ -42,7 +45,10 @@ struct WindWatchApp: App {
                 .environment(model)
                 .environment(locator)
                 .environment(sails)
+                .environment(account)
                 .task { await sails.refresh() }
+                // A revoked token or a rename on another device; offline keeps the keychain's copy.
+                .task { await account.refresh() }
                 // Share files older than an hour (a crash or a kill mid-share) are swept at launch (replays-ios §5 #4).
                 .task(priority: .background) { SailShare.cleanTemp() }
                 // Choosing "Current Location" (here or from the phone's sync) locates at once.

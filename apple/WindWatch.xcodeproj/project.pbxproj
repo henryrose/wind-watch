@@ -46,6 +46,7 @@
 		722FFAB2822DA9CF230414EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8DC6EEA9E9499E94FA30E1A2 /* Assets.xcassets */; };
 		726DC8D942D5F1E9C5FB2B8A /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9912859D54146B54B9E84827 /* RootView.swift */; };
 		73B96DE1EA8356B696B6A71A /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E90582FC4E07F44513EF7A /* MainView.swift */; };
+		7605B7F3E993A6113DE46899 /* SignInSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEEFE026B8498119EF9F4BAF /* SignInSheet.swift */; };
 		83C002959CA223928C1B964D /* NudgeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949B9EF18A1971B55F9511A8 /* NudgeRow.swift */; };
 		840E18B7166F6D1A238D2195 /* StripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4343CAF9F8A29B107D6A3259 /* StripView.swift */; };
 		94D7E968996A233B600B9B1F /* WindWatchComplications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F37C31BBB679B9188BF2ECC5 /* WindWatchComplications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -175,6 +176,7 @@
 		D621A0C7FB12162CDE86EAD2 /* LocationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSettingsView.swift; sourceTree = "<group>"; };
 		DA6C2B2900F3E8D0B0D0E3AF /* Local.xcconfig.example */ = {isa = PBXFileReference; path = Local.xcconfig.example; sourceTree = "<group>"; };
 		DE376BB46BAF294AAB5E65FB /* build.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build.sh; sourceTree = "<group>"; };
+		DEEFE026B8498119EF9F4BAF /* SignInSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInSheet.swift; sourceTree = "<group>"; };
 		DFD112593B79C8EC02F8E962 /* SailThumb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SailThumb.swift; sourceTree = "<group>"; };
 		E0409C6DDFD25D26AF356086 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E0F02E132C949642493A89C0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -283,6 +285,7 @@
 				A5F909755C820D81EED1AE51 /* SailsListView.swift */,
 				D5590FD1480A72303A5687E4 /* SailsRow.swift */,
 				DFD112593B79C8EC02F8E962 /* SailThumb.swift */,
+				DEEFE026B8498119EF9F4BAF /* SignInSheet.swift */,
 			);
 			path = Sails;
 			sourceTree = "<group>";
@@ -606,6 +609,7 @@
 				363431C81C692EE29DD21FB7 /* SailsListView.swift in Sources */,
 				F9E86CEB763D01E185188719 /* SailsRow.swift in Sources */,
 				E0AD5A895901DE4C4C7FBFE8 /* SegmentedPicker.swift in Sources */,
+				7605B7F3E993A6113DE46899 /* SignInSheet.swift in Sources */,
 				A6A8119C095928036BE8EDE6 /* StepRow.swift in Sources */,
 				0B705750BCED8E8DE5D72512 /* TextToSailView.swift in Sources */,
 				539598641F46C2ADB0A1C453 /* WelcomeView.swift in Sources */,

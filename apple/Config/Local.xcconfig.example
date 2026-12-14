@@ -10,3 +10,6 @@ WW_TEAM_ID =
 //   $(WW_BUNDLE_PREFIX).windwatch.watchkitapp.complications
 //   group.$(WW_BUNDLE_PREFIX).windwatch
 WW_BUNDLE_PREFIX = com.example
+
+// text2sail API for Sail Replays links ("Get a link", sign-in). Leave empty to hide the feature.
+// WW_T2S_BASE = https:/$()/text2sail.fly.dev
