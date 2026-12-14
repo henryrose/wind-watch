@@ -212,6 +212,14 @@ What: `WindCore/Sails/SailsClient.swift`, `SailUpload`, `SailsError`, `KeychainT
 - The still shows the display name at render time. A rename shows on the page at once, on the image only after a re-render (there is no re-render on rename yet).
 - New config: `REPLAY_FPS` (30; S5's lever) and `REPLAY_SHORE`. The image sets `REPLAYS_DIR=/data/replays`.
 
+### Slice 4 notes (Claude Code, 2026-12-13)
+
+- **Media proxy** (`server/src/t2s.ts` `serveMedia`): `caches.default` keyed by the full URL, `?v` included. A 200 is kept for the upstream max-age clamped to 60 s … 1 y; a 404 for 60 s; a 5xx is passed through with `no-store`. A `Range` request always goes upstream and its 206 is never cached (S10). An id outside `REPLAY_ID` 404s in the Worker. The upstream timeout is 15 s, since an MP4 is about 1 MB. `Access-Control-*` headers are unchanged (DESIGN §4.4 pins them; `<video>` range loads don't preflight).
+- **Purge** (`purge`): bearer secret with a constant-time compare; 401 when `PURGE_SECRET` is unset; 429 past 60 a minute (per isolate, in memory); 400 for a body without a string `id`; 204 otherwise, including ids that never existed. It deletes `t2s:replay:<id>`, every `t2s:replays:*` key, and both media URLs without `?v` on the request origin and `wind.watch`. `t2s:next` is left alone. GET → 405.
+- **Provenance**: `sourceWords(s)`: absent or `watch` → `recorded on Apple Watch with Wind Watch`; `gpx`/`other` → `recorded with Wind Watch`. This reverses the 9 Dec drop (fdc4cfe, "sails will come from any GPX file") with the source-aware wording §4.5 specifies. The seven static pages were rebuilt (`build-site.mjs`) and now carry the watch wording. `fixtures/t2s/replay-7Q2K.json` gains `source: 'watch'`; `t2s-fixtures.test.js` allows that one extra key.
+- **Gap, for a text2sail follow-up:** text2sail's public detail (`publishReplay` in `src/core/replays.ts`) doesn't include `source`. It is validated and logged but not written to `sail.json`. Until it is, every API replay reads as watch-recorded. The fix is one line, `source: u.source`, in `publishReplay`'s `detail`; the wind-watch side needs nothing more.
+- `PURGE_SECRET` in `.dev.vars.example`; deploy steps for both secrets are in `docs/HANDOFF-OTHER-MACHINE.md` §2.
+
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/text2sail/pull/10
@@ -219,3 +227,4 @@ Slice 1 PR: https://github.com/henryrose/text2sail/pull/10
 Slice 2 PR: https://github.com/henryrose/text2sail/pull/11
 
 Slice 3 PR: https://github.com/henryrose/text2sail/pull/13
+Slice 4 PR: https://github.com/henryrose/wind-watch/pull/26

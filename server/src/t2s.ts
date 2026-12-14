@@ -153,3 +153,147 @@ function respond(request: Request, body: string, meta: ProxyMeta, o: ProxyOption
   const empty = request.method === "HEAD" || meta.status === 204;
   return new Response(empty ? null : body, { status: meta.status, headers });
 }
+
+// ---------------------------------------------------------------------------
+// Replay media (docs/capabilities/replays-share.md §4.4)
+//
+// `/v1/replays/<id>/still.png` and `/replay.mp4` pass through to text2sail's public media behind
+// `caches.default`, keyed by the full URL (the `?v` changes when a sail is re-rendered). Full 200s are kept
+// for the upstream `Cache-Control` max-age clamped to 60 s … 1 y; 404s for 60 s. A `Range` request (the MP4
+// in a <video>) goes straight to text2sail and is never cached (§5 S10).
+
+export const MEDIA_FILES = ["still.png", "replay.mp4"] as const;
+export type MediaFile = (typeof MEDIA_FILES)[number];
+export const MEDIA_MIN_S = 60;
+export const MEDIA_MAX_S = 31_536_000;
+const MEDIA_TIMEOUT_MS = 15_000;
+
+/** `{id, file}` for a media path, `"bad"` for a media path with an id text2sail never issues, else null. */
+export function mediaTarget(url: URL): { id: string; file: MediaFile } | "bad" | null {
+  const m = /^\/v1\/replays\/([^/]+)\/(still\.png|replay\.mp4)$/.exec(url.pathname);
+  if (!m) return null;
+  return REPLAY_ID.test(m[1]!) ? { id: m[1]!, file: m[2] as MediaFile } : "bad";
+}
+
+/** The max-age to keep a 200 for: the upstream one, clamped. */
+export function mediaMaxAge(cacheControl: string | null): number {
+  const m = /max-age=(\d+)/.exec(cacheControl ?? "");
+  const s = m ? Number(m[1]) : MEDIA_MIN_S;
+  return Math.min(MEDIA_MAX_S, Math.max(MEDIA_MIN_S, s));
+}
+
+export async function serveMedia(
+  request: Request,
+  env: ProxyEnv,
+  t: { id: string; file: MediaFile },
+  cors: Record<string, string>,
+  cache: Cache = caches.default,
+): Promise<Response> {
+  const url = new URL(request.url);
+  const head = request.method === "HEAD";
+  const key = new Request(url.toString(), { method: "GET" });
+  const range = request.headers.get("Range");
+  const origin = (env.T2S_ORIGIN || T2S_DEFAULT_ORIGIN).replace(/\/+$/, "");
+  const upstreamUrl = `${origin}/api/v1/public/replays/${t.id}/${t.file}${url.search}`;
+
+  if (!range) {
+    const hit = await cache.match(key);
+    if (hit) return head ? new Response(null, { status: hit.status, headers: hit.headers }) : hit;
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(upstreamUrl, {
+      headers: range ? { Range: range } : {},
+      signal: AbortSignal.timeout(MEDIA_TIMEOUT_MS),
+    });
+  } catch (e) {
+    console.error(`t2s media: ${t.id}/${t.file}: ${e instanceof Error ? e.message : String(e)}`);
+    return new Response(null, { status: 503, headers: { "Cache-Control": "no-store", ...cors } });
+  }
+
+  const headers = new Headers(cors);
+  for (const h of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"]) {
+    const v = upstream.headers.get(h);
+    if (v) headers.set(h, v);
+  }
+
+  if (range || (upstream.status !== 200 && upstream.status !== 404)) {
+    headers.set("Cache-Control", upstream.status === 206 ? (upstream.headers.get("Cache-Control") ?? "public, max-age=60") : "no-store");
+    return new Response(head ? null : upstream.body, { status: upstream.status, headers });
+  }
+
+  if (upstream.status === 404) {
+    headers.delete("Content-Length");
+    headers.set("Cache-Control", `public, max-age=${MEDIA_MIN_S}`);
+    const res = new Response(null, { status: 404, headers });
+    await cache.put(key, res.clone());
+    return res;
+  }
+
+  headers.set("Cache-Control", `public, max-age=${mediaMaxAge(upstream.headers.get("Cache-Control"))}`);
+  const body = await upstream.arrayBuffer();
+  const res = new Response(body, { status: 200, headers });
+  await cache.put(key, res.clone());
+  return head ? new Response(null, { status: 200, headers }) : res;
+}
+
+// ---------------------------------------------------------------------------
+// Purge (§4.4, §5 S7): text2sail calls this on unshare and account deletion.
+
+export interface PurgeEnv extends ProxyEnv {
+  PURGE_SECRET?: string;
+}
+
+export const PURGE_PER_MINUTE = 60;
+let purgeWindow = { start: 0, count: 0 };
+
+/** Test hook: forget the rate window. */
+export function resetPurgeRate(): void {
+  purgeWindow = { start: 0, count: 0 };
+}
+
+/** Constant-time string compare (lengths are not secret: the secret's length is fixed). */
+export function safeEqual(a: string, b: string): boolean {
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let diff = ea.length ^ eb.length;
+  for (let i = 0; i < Math.max(ea.length, eb.length); i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return diff === 0;
+}
+
+/**
+ * `POST /v1/internal/purge` `{id}` with `Authorization: Bearer <PURGE_SECRET>`: drops the detail copy, every
+ * list copy and both media URLs (without `?v`; versioned URLs can't be listed, and nothing links them once
+ * the detail is gone). 204 even when nothing matched; 401 without the secret; 429 past 60 a minute.
+ */
+export async function purge(request: Request, env: PurgeEnv, cors: Record<string, string>, cache: Cache = caches.default, now = Date.now()): Promise<Response> {
+  const secret = env.PURGE_SECRET ?? "";
+  const auth = request.headers.get("Authorization") ?? "";
+  const given = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const plain = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store", ...cors } });
+  if (!secret || !safeEqual(given, secret)) return plain(401);
+
+  if (now - purgeWindow.start >= 60_000) purgeWindow = { start: now, count: 0 };
+  if (++purgeWindow.count > PURGE_PER_MINUTE) return plain(429);
+
+  let id: unknown;
+  try {
+    id = ((await request.json()) as { id?: unknown }).id;
+  } catch {
+    return plain(400);
+  }
+  if (typeof id !== "string" || id.length > 16) return plain(400);
+  if (!REPLAY_ID.test(id)) return plain(204);
+
+  await env.WIND.delete(`t2s:replay:${id}`);
+  let cursor: string | undefined;
+  do {
+    const page: KVNamespaceListResult<unknown, string> = await env.WIND.list(cursor ? { prefix: "t2s:replays:", cursor } : { prefix: "t2s:replays:" });
+    await Promise.all(page.keys.map((k) => env.WIND.delete(k.name)));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  const origins = new Set([new URL(request.url).origin, SITE_ORIGIN]);
+  for (const o of origins) for (const f of MEDIA_FILES) await cache.delete(new Request(`${o}/v1/replays/${id}/${f}`));
+  return plain(204);
+}

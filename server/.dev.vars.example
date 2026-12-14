@@ -1,3 +1,5 @@
 # Copy to .dev.vars (git-ignored) for `pnpm dev`.
 # text2sail origin for the proxied public reads (src/t2s.ts); wrangler.toml [vars] has the production value.
 T2S_ORIGIN=http://localhost:3000
+# Shared with text2sail's WORKER_PURGE_SECRET for POST /v1/internal/purge (src/t2s.ts); production: `wrangler secret put PURGE_SECRET`.
+PURGE_SECRET=dev-purge-secret

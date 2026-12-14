@@ -49,8 +49,11 @@ test('the list rows and the detail have the static shapes', () => {
   for (const row of LIST.replays) {
     assert.deepEqual(row, staticRows.find(r => r.id === row.id)); // rows are copies of sails.json rows
   }
-  assert.deepEqual(Object.keys(DETAIL).sort(), Object.keys(static7).sort());
-  assert.deepEqual({ ...DETAIL, still: static7.still, video: static7.video }, static7);
+  // The API detail is the static one plus `source` (replays-share §4.5: the provenance word).
+  assert.deepEqual(Object.keys(DETAIL).sort(), [...Object.keys(static7), 'source'].sort());
+  const { source, ...rest } = DETAIL;
+  assert.equal(source, 'watch');
+  assert.deepEqual({ ...rest, still: static7.still, video: static7.video }, static7);
   assert.match(DETAIL.still, /^\/api\/v1\/public\/replays\/7Q2K\/still\.png\?v=\d+$/);
   assert.match(DETAIL.video, /^\/api\/v1\/public\/replays\/7Q2K\/replay\.mp4\?v=\d+$/);
 });

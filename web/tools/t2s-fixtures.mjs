@@ -29,7 +29,7 @@ export function fixtures() {
       windSummary: 'Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.', code: 7,
     },
     'replays-list.json': { replays: newest, total: newest.length },
-    'replay-7Q2K.json': { ...detail, still: mediaPath('7Q2K', 'still.png'), video: mediaPath('7Q2K', 'replay.mp4') },
+    'replay-7Q2K.json': { ...detail, source: 'watch', still: mediaPath('7Q2K', 'still.png'), video: mediaPath('7Q2K', 'replay.mp4') },
   };
 }
 

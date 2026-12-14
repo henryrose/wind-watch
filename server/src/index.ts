@@ -8,7 +8,7 @@ import { MODELS, SHORT_MODELS, fetchForecast, fetchMeta, fetchNbm, fetchNbmMeta,
 import { serializePayload } from "./stableStringify.js";
 import { transform } from "./transform.js";
 import type { Extended, Location, OpenMeteoMeta, Payload } from "./types.js";
-import { proxyTarget, serveProxied } from "./t2s.js";
+import { mediaTarget, proxyTarget, purge, serveMedia, serveProxied } from "./t2s.js";
 import { CLIENT_HEADER, recordUsage } from "./usage.js";
 
 export interface Env {
@@ -17,6 +17,8 @@ export interface Env {
   USAGE?: AnalyticsEngineDataset;
   /** text2sail origin for the proxied public reads (`src/t2s.ts`); wrangler `[vars]`. */
   T2S_ORIGIN?: string;
+  /** Shared with text2sail (`WORKER_PURGE_SECRET`) for `POST /v1/internal/purge`; `wrangler secret`. */
+  PURGE_SECRET?: string;
 }
 
 const CORS_HEADERS = {
@@ -365,8 +367,19 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: { ...CORS_HEADERS, "Access-Control-Max-Age": "86400" } });
     }
+    if (url.pathname === "/v1/internal/purge") {
+      const res = request.method === "POST" ? await purge(request, env, CORS_HEADERS) : jsonError(405, "method_not_allowed", false);
+      recordUsage(env.USAGE, request, "t2s", res.status);
+      return res;
+    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return jsonError(404, "not_found", request.method === "HEAD");
+    }
+    const media = mediaTarget(url);
+    if (media) {
+      const res = media === "bad" ? jsonError(404, "not_found", request.method === "HEAD") : await serveMedia(request, env, media, CORS_HEADERS);
+      recordUsage(env.USAGE, request, "t2s", res.status);
+      return res;
     }
     const t2s = proxyTarget(url);
     if (t2s) {

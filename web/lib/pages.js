@@ -114,7 +114,10 @@ export function selectRows(rows, { now = Date.now(), local = false, pages = 1 } 
 
 export const PLAY = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3,2 L12,7 L3,12 Z" fill="currentColor"/></svg>';
 
-export const provenance = s => ['Sail Replay',
+// How it was recorded (replays-share §4.5): the watch unless the upload says `gpx` / `other`.
+export const sourceWords = s => (!s.source || s.source === 'watch' ? 'recorded on Apple Watch with Wind Watch' : 'recorded with Wind Watch');
+
+export const provenance = s => ['Sail Replay', sourceWords(s),
   s.wind?.station ? `wind from station ${esc(s.wind.station)}` : null, 'start and finish hidden'].filter(Boolean).join(' · ');
 
 export const pageTitle = s => `${[s.user, s.boat].filter(Boolean).map(esc).join(' · ')} · ${day(s.start, s.tz, false)} — Wind Watch`;
