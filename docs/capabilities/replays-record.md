@@ -163,6 +163,36 @@ What: rename `LocationSync` → `PhoneWatchSession` (one `WCSessionDelegate`, ro
   The single-line body fits on 46 mm where the render wraps it.
 - Not done here (slice 3): the transfer, `.done`, and `markSynced` being called.
 
+### Slice 3 notes (Claude Code, 2026-12-13)
+
+- **Decisions in WindCore** (`Sails/WatchSync.swift`, tested). The app's `PhoneWatchSession` only moves values
+  between WatchConnectivity and these pieces:
+  - `route(context:/message:/fileMetadata:)`;
+  - `SyncSender` over a `RecordingTransport` protocol (the session on the watch, a fake in tests);
+  - `SyncReceiver`;
+  - `Row` (the list's sync row text).
+- **Keys:**
+  - watch → phone context `sailsPending` (Int) + `sailsSending` (JSON `Sending`: id, start, tz, seconds, bytes);
+  - phone → watch message `sailsSyncNow`;
+  - file metadata `kind: recording`, `id`, `start`, `bytes`, `windFrom`.
+  The location list keeps its own context key (`locations`). The two directions' contexts never mix.
+- **Wind for tacks on the phone:** `RecordedSail` gains `windFrom` (optional, so older `.saved` files still decode). It
+  travels in the file's metadata, so the phone's `SailBuilder` splits tacks from gybes the way the watch's Saved
+  screen did.
+- **After the ack** the watch deletes the `.ndjson` and the `.saved`, and keeps an empty `<id>.done`. `last.json` keeps
+  the idle page's "Last sail". A failed transfer stays queued for the next retry trigger.
+- **Venue on the phone:** the nearest saved location within 5 nm of the first fix (`SailImport.nearestVenue`, as for
+  GPX), else the selected location's name. Boat and sail number are empty; they can be edited on the detail.
+- **Syncing row:** WatchConnectivity hands the phone only a finished file, so `Syncing from your watch…` comes from the
+  watch's context (`sailsSending`), not from progress. `about 20 s` assumes about 60 KB/s, rounded up to 10 s.
+  A failure row `Couldn't read a sail from your watch` / `Tap to sync now` shows when the last failure is newer than the
+  last arrival. Syncing and waiting rows take no tap; synced and failed rows send `sailsSyncNow` when the watch is
+  reachable.
+- `WW_SYNC=syncing|synced|waiting|failed` (with `WW_SAILS`) holds the row state in memory. Screenshots:
+  `phone-sync-syncing.png`, `phone-sync-waiting.png`, plus `phone-sync-synced.png`.
+- **Not verifiable here:** a real transfer. That needs the device pair (Local test day). The simulator pair can also
+  run it, but it is not asserted.
+
 ## Local test day
 
 - Simulator pair (iPhone 18 Pro + Series 12 paired): watch `WW_FIXTURE=1 WW_PAGE=record WW_STATE=recording` shows the readout; `WW_STATE=paused` the prompt; phone `WW_SAILS=3 WW_SYNC=syncing` the sync row.
@@ -175,3 +205,5 @@ What: rename `LocationSync` → `PhoneWatchSession` (one `WCSessionDelegate`, ro
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/21
 
 Slice 2 PR: https://github.com/henryrose/wind-watch/pull/24
+Slice 3 PR: https://github.com/henryrose/wind-watch/pull/27
+
