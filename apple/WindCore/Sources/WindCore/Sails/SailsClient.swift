@@ -255,6 +255,37 @@ public actor SailsClient {
         do { _ = try await send("DELETE", "api/v1/replays/\(id)") } catch SailsError.invalid(let m) where m == "not_found" { return }
     }
 
+    // MARK: Public reads
+
+    /// A shared replay's public detail through the Worker's nameless proxy (`<proxy>/v1/replays/<id>`; app-awareness
+    /// §4.2). The URL is built from a validated id only (S1). 404 → `.invalid("not_found")`.
+    public static func publicReplay(_ id: String, proxyBase: URL, session: URLSession = .shared) async throws -> SailTrack {
+        guard id.wholeMatch(of: /^[A-HJ-NP-Z2-9]{4,8}$/) != nil else { throw SailsError.invalid("not_found") }
+        var request = URLRequest(url: proxyBase.appending(path: "v1/replays/\(id)"))
+        request.timeoutInterval = timeout
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let data: Data, response: URLResponse
+        do { (data, response) = try await session.data(for: request) } catch { throw SailsError.offline }
+        guard let http = response as? HTTPURLResponse else { throw SailsError.unavailable }
+        switch http.statusCode {
+        case 200:
+            guard let track = try? SailTrack.decode(data) else { throw SailsError.unavailable }
+            return track
+        case 404: throw SailsError.invalid("not_found")
+        default: throw SailsError.unavailable
+        }
+    }
+
+    /// `WWSailsProxyBase` (xcconfig `WW_SAILS_PROXY_BASE`, `https://wind.watch`); unset → `https://` + the
+    /// `WWAPIBase` host's site, i.e. `wind.watch`.
+    public static func proxyBase(bundleInfo: [String: Any]) -> URL {
+        for key in ["WWSailsProxyBase", "WWAPIBase"] {
+            if let raw = bundleInfo[key] as? String, !raw.isEmpty, !raw.contains("$("), let u = URL(string: raw),
+               u.scheme == "https", u.host() != nil { return u }
+        }
+        return URL(string: "https://wind.watch")!
+    }
+
     // MARK: Transport
 
     static let decoder: JSONDecoder = {

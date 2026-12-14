@@ -17,6 +17,7 @@ struct LocationSettingsView: View {
     @Environment(CurrentLocationProvider.self) private var locator
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openURL) private var openURL
+    @Environment(AppLinkRouter.self) private var router
 
     @State private var editMode: EditMode = .inactive
     @State private var query = ""
@@ -100,10 +101,13 @@ struct LocationSettingsView: View {
         .background(Tokens.ground(scheme))
         .environment(\.editMode, $editMode)
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: $sheet) { item in
+        .sheet(item: $sheet, onDismiss: { router.linkSheetShowing = false }) { item in
             LocationSheet(item: item, onSaved: onSaved)
         }
         .onAppear(perform: appear)
+        // `wind.watch/l/<lat>,<lon>` for a point no saved location is near (app-awareness 2).
+        .onAppear(perform: takeCandidate)
+        .onChange(of: router.candidate == nil) { _, none in if !none { takeCandidate() } }
         .onChange(of: prefs.isFull) { _, full in
             if full { withAnimation { editMode = .active } }
         }
@@ -139,6 +143,19 @@ struct LocationSettingsView: View {
             }
         }
         #endif
+    }
+
+    /// The link's point: the naming sheet, prefilled by the geocoder as a long-press would be (`propose`). Nothing is
+    /// saved until the person taps Save (§5 S1). A full list or a point outside HRRR says so instead.
+    private func takeCandidate() {
+        guard let c = router.candidate else { return }
+        router.candidate = nil
+        guard !prefs.isFull else { return showToast(Self.fullToast) }
+        router.linkSheetShowing = true
+        Task {
+            await propose(lat: c.lat, lon: c.lon, searchName: nil, tz: nil)
+            if sheet == nil { router.linkSheetShowing = false }
+        }
     }
 
     // MARK: Header and banner

@@ -62,6 +62,11 @@ on this Mac). It aborts if they are empty or still `com.example`. After the depl
 `curl -sI https://wind.watch/.well-known/apple-app-site-association` → 200, `content-type: application/json`, no redirect.
 Apple's CDN (`https://app-site-association.cdn-apple.com/a/v1/wind.watch`) picks it up within a day. Nothing opens the app
 until app-awareness 2 ships the entitlement.
+app-awareness 2 adds `applinks:wind.watch` to `WindWatch.entitlements`. The App ID needs the **Associated Domains**
+capability turned on in the developer portal (automatic signing does it on the first device build). Device check: send
+yourself `https://wind.watch/r/7Q2K` in Messages and tap it, and it opens the replay; `https://wind.watch/l/48.1455,-122.7570`
+opens the naming sheet. To test before Apple's CDN has the file, add `applinks:wind.watch?mode=developer` to a local,
+uncommitted copy of the entitlements and turn on Settings → Developer → Associated Domains Development.
 
 **Pages worker → proxy (t2s-endpoints 3, Dec 2026).** On the first web deploy after that merge, check that the Pages
 worker's subrequest to `https://wind.watch/v1/replays…` reaches the Worker route above. Same-zone subrequests from a

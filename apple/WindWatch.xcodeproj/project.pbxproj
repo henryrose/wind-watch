@@ -46,6 +46,7 @@
 		722FFAB2822DA9CF230414EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8DC6EEA9E9499E94FA30E1A2 /* Assets.xcassets */; };
 		726DC8D942D5F1E9C5FB2B8A /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9912859D54146B54B9E84827 /* RootView.swift */; };
 		73B96DE1EA8356B696B6A71A /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E90582FC4E07F44513EF7A /* MainView.swift */; };
+		745DB9DD0A5A9AEF57712472 /* AppLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44C8C7BE0C9D541F8DDF37E5 /* AppLinkRouter.swift */; };
 		7605B7F3E993A6113DE46899 /* SignInSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEEFE026B8498119EF9F4BAF /* SignInSheet.swift */; };
 		83C002959CA223928C1B964D /* NudgeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949B9EF18A1971B55F9511A8 /* NudgeRow.swift */; };
 		840E18B7166F6D1A238D2195 /* StripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4343CAF9F8A29B107D6A3259 /* StripView.swift */; };
@@ -59,6 +60,7 @@
 		B43579891702CA7D0145B38D /* HeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19FB8ABF9DBA6ED958ABFEB5 /* HeaderView.swift */; };
 		B466169D722E9711CEF2599D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865CC0FED12CA8C718A55AC7 /* SettingsView.swift */; };
 		B8306C8D45C5605DF91F7058 /* ComplicationsDebugView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AA2B74083CD5079D262BBAD /* ComplicationsDebugView.swift */; };
+		C354BAF26A415875C21CFB64 /* RemoteSailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C63BB71334B80A515CC125BB /* RemoteSailView.swift */; };
 		CC06D82569E978FD7657CF65 /* WindEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3080A509D70312CE6DCFE398 /* WindEntry.swift */; };
 		CC1F63308295E0255808820B /* WindCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000CADC025E3E5FA5D702086 /* WindCore */; };
 		D30BE4A2406DE3ACE044F407 /* LandscapeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42A455B00C00944E83C98B66 /* LandscapeView.swift */; };
@@ -135,6 +137,7 @@
 		42A455B00C00944E83C98B66 /* LandscapeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LandscapeView.swift; sourceTree = "<group>"; };
 		4343CAF9F8A29B107D6A3259 /* StripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StripView.swift; sourceTree = "<group>"; };
 		4392B6EB8BC8B6FDCC7F1620 /* CircularComplicationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircularComplicationView.swift; sourceTree = "<group>"; };
+		44C8C7BE0C9D541F8DDF37E5 /* AppLinkRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLinkRouter.swift; sourceTree = "<group>"; };
 		45A8D6ACB36BE85D58A95F78 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.ttf"; sourceTree = "<group>"; };
 		47946FC795E604D1D99CB40E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		47FD88595516DB913EAF251C /* Inter-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-ExtraBold.ttf"; sourceTree = "<group>"; };
@@ -167,6 +170,7 @@
 		B38B31A35479751AC8CFD711 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		B968EE644A9F48069E6AD893 /* WindWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindWatchApp.swift; sourceTree = "<group>"; };
 		BF88BC370B70D00046FABBED /* SailDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SailDetailView.swift; sourceTree = "<group>"; };
+		C63BB71334B80A515CC125BB /* RemoteSailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSailView.swift; sourceTree = "<group>"; };
 		C87895AEBED867A32107AFC9 /* PlaceNamer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceNamer.swift; sourceTree = "<group>"; };
 		CBC134169451E5E38491DAA6 /* RunLabelPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLabelPopover.swift; sourceTree = "<group>"; };
 		CC9DC83D2DFECBB672B78EE0 /* WindWatchComplications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindWatchComplications.swift; sourceTree = "<group>"; };
@@ -279,6 +283,7 @@
 			isa = PBXGroup;
 			children = (
 				A3A3EEF83204FD546FB10FFB /* GPXImportSheet.swift */,
+				C63BB71334B80A515CC125BB /* RemoteSailView.swift */,
 				BF88BC370B70D00046FABBED /* SailDetailView.swift */,
 				66040FF6975B0E43A6D564DA /* SailEditSheet.swift */,
 				252239B1A688BDB07E20541D /* SailsEmptyView.swift */,
@@ -326,6 +331,7 @@
 				40BCCAF6360D067919EB7761 /* Sails */,
 				AEC66014E2829CF1C6A4DC67 /* TextToSail */,
 				CDEBA8472F1941D436D61CB4 /* AboutView.swift */,
+				44C8C7BE0C9D541F8DDF37E5 /* AppLinkRouter.swift */,
 				8DC6EEA9E9499E94FA30E1A2 /* Assets.xcassets */,
 				4ED2CD3A442733A184A5A226 /* BackHeader.swift */,
 				19FB8ABF9DBA6ED958ABFEB5 /* HeaderView.swift */,
@@ -586,6 +592,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				489A22C83A7CA9794A022654 /* AboutView.swift in Sources */,
+				745DB9DD0A5A9AEF57712472 /* AppLinkRouter.swift in Sources */,
 				52CB4FBB699EB6A9749DAE5F /* BackHeader.swift in Sources */,
 				54D0CE88153ECE4D61914F9B /* CurrentLocation.swift in Sources */,
 				5D7D5720A6BD11DE584F55CB /* GPXImportSheet.swift in Sources */,
@@ -601,6 +608,7 @@
 				83C002959CA223928C1B964D /* NudgeRow.swift in Sources */,
 				3EBDFC70EDEB67CB964ED305 /* PhoneWatchSession.swift in Sources */,
 				DFAF517FF6A2401BA5033D74 /* PlaceNamer.swift in Sources */,
+				C354BAF26A415875C21CFB64 /* RemoteSailView.swift in Sources */,
 				F3CF619DF6DF5783AE02FE4D /* RunLabelPopover.swift in Sources */,
 				3F64E3E13A5610EB3B214B03 /* SailDetailView.swift in Sources */,
 				3A62D11F9BD603DEAD31F0BA /* SailEditSheet.swift in Sources */,

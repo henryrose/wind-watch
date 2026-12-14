@@ -67,6 +67,8 @@
 	<string>$(WW_API_BASE)</string>
 	<key>WWBundlePrefix</key>
 	<string>$(WW_BUNDLE_PREFIX)</string>
+	<key>WWSailsProxyBase</key>
+	<string>$(WW_SAILS_PROXY_BASE)</string>
 	<key>WWT2SBase</key>
 	<string>$(WW_T2S_BASE)</string>
 </dict>
