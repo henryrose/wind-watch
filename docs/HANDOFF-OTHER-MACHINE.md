@@ -102,6 +102,9 @@ cp apple/Config/Local.xcconfig.example apple/Config/Local.xcconfig   # untracked
 ```
 
 Edit `Local.xcconfig`: `WW_TEAM_ID = <10-char team id>`, `WW_BUNDLE_PREFIX = <your reverse-DNS prefix>`.
+For Sail Replays links (replays-share 5) also set `WW_T2S_BASE = https:/$()/text2sail.fly.dev` (the text2sail host). Left empty,
+the app hides `Get a link`. Device check: sign in with your number, the code arrives by SMS and iOS offers it above
+the keyboard; `Get a link` on a sail → `wind.watch/r/<id>`; `Unshare…` → the page 404s within a minute.
 Bundle ids become `<prefix>.windwatch`, `.windwatch.watchkitapp`, `.windwatch.watchkitapp.complications`
 and the App Group `group.<prefix>.windwatch`. Nothing else needs editing.
 

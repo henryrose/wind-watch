@@ -35,6 +35,8 @@ public struct SailSummary: Codable, Equatable, Sendable, Identifiable {
     public let thumb: String
     /// text2sail's id once shared (replays-share); nil until then.
     public var sharedId: String?
+    /// The link text2sail returned (`https://wind.watch/r/7Q2K`), kept with `sharedId`.
+    public var sharedURL: String? = nil
     /// Bytes on disk for this sail (track + thumbnail).
     public var bytes: Int
     /// The watch recording this sail was built from (replays-record), so a file that arrives twice is imported once.
@@ -197,7 +199,25 @@ public actor SailStore {
         return index[i]
     }
 
-    /// Removes the sail from this phone only (unsharing is replays-share's job).
+    /// The sail is shared (replays-share): text2sail's id and link, or nil for both after an unshare.
+    @discardableResult
+    public func setShared(_ id: String, sharedId: String?, url: String?) throws -> SailSummary? {
+        loadIfNeeded()
+        guard let i = index.firstIndex(where: { $0.id == id }) else { return nil }
+        index[i].sharedId = sharedId
+        index[i].sharedURL = sharedId == nil ? nil : url
+        try saveIndex()
+        return index[i]
+    }
+
+    /// The sails account was deleted: every link is gone, the sails stay on the phone.
+    public func clearShared() throws {
+        loadIfNeeded()
+        for i in index.indices { index[i].sharedId = nil; index[i].sharedURL = nil }
+        try saveIndex()
+    }
+
+    /// Removes the sail from this phone only (an unshare is `SailsAccount.unshare`).
     public func delete(_ id: String) throws {
         loadIfNeeded()
         guard let i = index.firstIndex(where: { $0.id == id }) else { return }

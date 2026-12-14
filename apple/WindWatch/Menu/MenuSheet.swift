@@ -9,12 +9,19 @@ import WindCore
 ///
 /// `sailCount` comes from the sail library (replays-ios); `nextSail` is the next sail's `Thu 3 pm`
 /// (text-to-sail-upcoming), nil when there is none, so that subtitle reads `Hear about sails by text`.
+///
+/// Signed in to a sails account (replays-share 5), a `Sails account · (360) 555-0142` row sits above About: it opens
+/// `Sign out` and `Delete account…` (confirmed). Fixture: `WW_SAILS_ACCOUNT=signedin WW_SCREEN=menu`.
 struct MenuSheet: View {
     var sailCount: Int?
     var nextSail: String?
     let onSelect: (MenuRoute) -> Void
 
     @Environment(ForecastSession.self) private var session
+    @Environment(SailsAccount.self) private var account
+    @Environment(SailLibrary.self) private var library
+    @State private var isConfirmingAccountDelete = false
+    @State private var accountMessage: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Shared with the watch through the App Group defaults.
@@ -40,6 +47,7 @@ struct MenuSheet: View {
                 setting("Forecast model", caption: session.preferences.model.detail) {
                     SegmentedPicker(model: Binding(get: { session.preferences.model }, set: { session.setModel($0) }))
                 }
+                if account.isAvailable, let phone = account.phoneDisplay { accountRow(phone) }
                 row(.about, subtitle: nil)
             } footer: {
                 Text(versionLine)
@@ -53,6 +61,15 @@ struct MenuSheet: View {
         .scrollContentBackground(.hidden)
         .background(Tokens.ground(scheme))
         .contentMargins(.top, 18, for: .scrollContent)
+        .alert(SailsCopy.deleteTitle, isPresented: $isConfirmingAccountDelete) {
+            Button(SailsCopy.deleteConfirm, role: .destructive) { deleteAccount() }
+            Button(SailsCopy.deleteCancel, role: .cancel) {}
+        } message: {
+            Text(SailsCopy.deleteBody)
+        }
+        .alert(accountMessage ?? "", isPresented: Binding(get: { accountMessage != nil }, set: { if !$0 { accountMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
         .presentationDragIndicator(.visible)
         .presentationBackground(Tokens.ground(scheme))
     }
@@ -90,6 +107,53 @@ struct MenuSheet: View {
         .listRowBackground(Tokens.card(scheme))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// `Sails account` over the number; a menu with `Sign out` and `Delete account…`.
+    private func accountRow(_ phone: String) -> some View {
+        Menu {
+            Button(SailsCopy.signOut) { Task { await account.signOut() } }
+            Button(SailsCopy.deleteAccount, role: .destructive) { isConfirmingAccountDelete = true }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "person.crop.circle")
+                    .font(.title3)
+                    .foregroundStyle(Tokens.inkSecondary(scheme))
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(SailsCopy.accountTitle)
+                        .font(.body)
+                        .foregroundStyle(Tokens.inkPrimary(scheme))
+                    Text(phone)
+                        .font(.footnote)
+                        .foregroundStyle(Tokens.inkSecondary(scheme))
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Tokens.inkDisabled(scheme))
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(Tokens.card(scheme))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(SailsCopy.accountTitle), \(phone)")
+    }
+
+    private func deleteAccount() {
+        Task { @MainActor in
+            do {
+                if try await account.deleteAccount(library: library) {
+                    accountMessage = "Account deleted. You're still on the Text to Sail list: text STOP to leave it."
+                }
+            } catch {
+                accountMessage = SailsCopy.message(error)
+            }
+        }
     }
 
     /// A title with its control inline right; at accessibility sizes the control wraps under the title.
