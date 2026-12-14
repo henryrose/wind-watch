@@ -10,6 +10,8 @@ struct WindWatchApp: App {
     @State private var sails: SailLibrary
     /// The text2sail sails account (replays-share 5): keychain token; unavailable without `WWT2SBase`.
     @State private var account: SailsAccount
+    /// Universal links and `windwatch://` (app-awareness 2).
+    @State private var router: AppLinkRouter
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -29,6 +31,7 @@ struct WindWatchApp: App {
         _locator = State(initialValue: CurrentLocationProvider(session: session))
         _sails = State(initialValue: sails)
         _account = State(initialValue: SailsAccount.make(bundleInfo: Bundle.main.infoDictionary ?? [:]))
+        _router = State(initialValue: AppLinkRouter(session: session, library: sails))
     }
 
     var body: some Scene {
@@ -46,6 +49,19 @@ struct WindWatchApp: App {
                 .environment(locator)
                 .environment(sails)
                 .environment(account)
+                .environment(router)
+                .onOpenURL { router.open($0) }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL { router.open(url) }
+                }
+                // A link that came in during the Welcome chooser is applied once it closes.
+                .onChange(of: model.needsWelcome) { _, needs in if !needs { router.welcomeFinished() } }
+                .task {
+                    // `WW_OPEN_URL=<url>`: open that link a second after launch (screenshots, no simctl needed).
+                    guard let s = ProcessInfo.processInfo.environment["WW_OPEN_URL"], let url = URL(string: s) else { return }
+                    try? await Task.sleep(for: .seconds(1))
+                    router.open(url)
+                }
                 .task { await sails.refresh() }
                 // A revoked token or a rename on another device; offline keeps the keychain's copy.
                 .task { await account.refresh() }

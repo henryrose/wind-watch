@@ -8,6 +8,7 @@ import WindCore
 struct MainView: View {
     @Environment(ForecastSession.self) private var model
     @Environment(SailLibrary.self) private var sails
+    @Environment(AppLinkRouter.self) private var router
     @Environment(\.colorScheme) private var scheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -77,11 +78,28 @@ struct MainView: View {
             .navigationDestination(for: SailRoute.self) { route in
                 switch route {
                 case .detail(let id): SailDetailView(id: id)
+                case .remote(let id): RemoteSailView(id: id)
                 }
             }
         }
-        // `windwatch://replays/<id>` (replays-ios 3): the list, then the sail when this phone has it.
-        .onOpenURL { url in Task { await openSailLink(url) } }
+        // Inbound links (app-awareness 2): `AppLinkRouter` decides, this stack carries it out.
+        .onChange(of: router.request) { _, r in if let r { carryOut(r) } }
+        .onAppear { if let r = router.request { carryOut(r) } }
+        .overlay(alignment: .bottom) {
+            if let toast = router.toast {
+                Text(toast)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Tokens.inkPrimary(scheme))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                    .background(Tokens.card(scheme), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Tokens.hairline(scheme), lineWidth: 1))
+                    .padding(.bottom, 32)
+                    .transition(.opacity)
+                    .accessibilityAddTraits(.isStaticText)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: router.toast)
         .task {
             guard let i = fixtureSail else { return }
             await sails.refresh()
@@ -100,13 +118,18 @@ struct MainView: View {
         }
     }
 
-    private func openSailLink(_ url: URL) async {
-        await sails.refresh()
-        guard let link = SailLink.resolve(url, known: sails.summaries.map(\.id)) else { return }
+    /// One link's navigation: the menu sheet closes, the stack is rebuilt from main.
+    private func carryOut(_ r: AppLinkRouter.Request) {
+        router.request = nil
         isMenuPresented = false
         var p = NavigationPath()
-        p.append(MenuRoute.replays)
-        if case .detail(let id) = link { p.append(SailRoute.detail(id)) }
+        switch r.target {
+        case .home, .selected: break
+        case .name: p.append(MenuRoute.locations)
+        case .sailList: p.append(MenuRoute.replays)
+        case .localSail(let id): p.append(MenuRoute.replays); p.append(SailRoute.detail(id))
+        case .remoteSail(let id): p.append(MenuRoute.replays); p.append(SailRoute.remote(id))
+        }
         path = p
     }
 

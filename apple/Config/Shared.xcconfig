@@ -13,6 +13,9 @@ WW_API_BASE = https:/$()/wind-watch.wind-watch-server.workers.dev
 // text2sail base URL for Sail Replays links (replays-share). Empty by default: the app then hides "Get a link".
 WW_T2S_BASE =
 
+// Where the app reads a shared replay it doesn't hold (`/v1/replays/<id>`, the Worker's proxy; app-awareness).
+WW_SAILS_PROXY_BASE = https:/$()/wind.watch
+
 // Defaults; Local.xcconfig overrides them on a real build machine.
 WW_BUNDLE_PREFIX = com.example
 WW_TEAM_ID =

@@ -138,6 +138,41 @@ What: `WindWatch.entitlements` associated domain `applinks:wind.watch`; `project
 - **Screenshots** (Playwright, dark): `docs/screenshots/app-awareness/r-7Q2K-390.png` (iPhone UA, `Open in app →`
   visible) and `r-7Q2K-1280.png` (desktop, hidden).
 
+### Slice 2 notes (Claude Code, 2026-12-14)
+
+- **One router for every inbound URL.** `AppLinkRouter` (`apple/WindWatch/`) handles `onOpenURL` and
+  `onContinueUserActivity`. It keeps replays-ios's `windwatch://replays[/<id>]` (`SailLink`) and adds `AppLink`.
+  `MainView`'s own `onOpenURL` is gone. The router publishes one request, and `MainView` rebuilds its stack from main
+  (`carryOut`), so a link never stacks screens on top of whatever was open.
+- **The parser** (`WindCore/AppLink.swift`) also refuses:
+  - a port;
+  - user info;
+  - any `%` in a path component;
+  - dot segments.
+
+  On the `windwatch://` scheme the first component arrives as the host and is put back in front.
+  `AppLinkTests` has 22 accepted and 33 rejected URLs.
+- **`.location`**:
+  - A saved spot within 300 m is selected. The Current Location row is never matched.
+  - Otherwise the Location screen opens its naming sheet through the same `propose` path as a long-press: HRRR
+    coverage check, then the geocoder's name. Nothing is saved until Save.
+  - A full list shows the list-full toast instead.
+- **The §6 screenshot point is a saved spot.** `48.0907,-122.7773` is exactly the default Port Townsend Bay, which
+  `WW_LOCATIONS=1` contains, so that link *selects* it. That is right by §4.2 and is kept as
+  `ios-link-location-known.png`. `ios-link-location-sheet.png` uses `48.1455,-122.7570` instead, which no saved spot
+  is near.
+- **`.replay`**:
+  - The phone's own sail whose `sharedId` matches opens in its detail (`ios-link-replay-local.png`).
+  - Otherwise `RemoteSailView`, a read-only card plus the link, reads `SailsClient.publicReplay(id)` from
+    `WW_SAILS_PROXY_BASE` (`https://wind.watch`). Unset, it falls back to `WWAPIBase`, then `wind.watch`.
+  - A 404 or a failure goes back to the list with `Couldn't open that replay.` (`ios-link-replay-missing.png`).
+  - With `WW_FIXTURE=1`, the id `7Q2K` reads the bundled sail, with no network.
+- **S4**: while a naming sheet opened by a link is up, further links are ignored. A link that arrives during Welcome
+  is held and applied when it closes.
+- **`simctl openurl "windwatch://r/7Q2K"`** brings up iOS's own "Open in Wind Watch?" confirmation for a custom
+  scheme, which can't be tapped headless. The same URL through `WW_OPEN_URL` lands on the replay. Universal links
+  themselves need a signed build, a device and the deployed AASA (`HANDOFF-OTHER-MACHINE.md`).
+
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/20

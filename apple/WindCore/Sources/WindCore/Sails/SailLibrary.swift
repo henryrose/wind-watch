@@ -131,6 +131,8 @@ public final class SailLibrary {
 /// through `SailLink.resolve`.
 public enum SailRoute: Hashable, Sendable {
     case detail(String)
+    /// A shared replay this phone doesn't hold, read from `wind.watch/v1/replays/<id>` (app-awareness 2).
+    case remote(String)
 }
 
 /// Row text for the Main row and the list, in the sail's own time zone (pure; tested).
