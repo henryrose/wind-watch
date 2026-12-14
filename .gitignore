@@ -21,6 +21,9 @@ xcuserdata/
 .swiftpm/
 apple/WindCore/.build/
 
+# Local test day screenshots (tools/local-test-day.sh)
+.local-test-day/
+
 # Local, machine-specific (team id, bundle prefix)
 apple/Config/Local.xcconfig
 

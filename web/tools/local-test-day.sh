@@ -1,8 +1,9 @@
 #!/bin/sh
-# Local test day, web part (stub from t2s-endpoints 4/4; local-test-day 1/2 grows it into tools/local-test-day.sh,
-# which also runs every suite and walks the simulators).
+# Local test day, web part. The whole day is tools/local-test-day.sh (every suite, the simulators, the checklist);
+# it calls this with --no-serve, and with --serve-only for its --serve.
 #   web/tools/local-test-day.sh            web tests + fixture check, then serve the repo on :8080 and print the URLs
 #   web/tools/local-test-day.sh --no-serve web tests + fixture check only (exit status = theirs)
+#   web/tools/local-test-day.sh --serve-only  skip the checks, just serve
 #   PORT=9000 web/tools/local-test-day.sh  another port
 # Nothing here talks to text2sail or the Worker: the static sails are the fallback the pages show without the API,
 # and fixtures/t2s/ holds the API bodies the server and web tests use.
@@ -12,12 +13,14 @@ PORT=${PORT:-8080}
 NVM_NODE="$HOME/.nvm/versions/node/v24.13.0/bin"
 [ -d "$NVM_NODE" ] && PATH="$NVM_NODE:$PATH"
 
-echo "== web: node --test"
-(cd "$ROOT/web" && node --test)
-echo "== fixtures/t2s up to date"
-node "$ROOT/web/tools/t2s-fixtures.mjs" --check
-echo "== site chrome up to date"
-node "$ROOT/web/tools/build-site.mjs" --check
+if [ "${1:-}" != "--serve-only" ]; then
+  echo "== web: node --test"
+  (cd "$ROOT/web" && node --test)
+  echo "== fixtures/t2s up to date"
+  node "$ROOT/web/tools/t2s-fixtures.mjs" --check
+  echo "== site chrome up to date"
+  node "$ROOT/web/tools/build-site.mjs" --check
+fi
 
 [ "${1:-}" = "--no-serve" ] && exit 0
 
