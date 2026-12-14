@@ -176,3 +176,4 @@ What: `WindWatch.entitlements` associated domain `applinks:wind.watch`; `project
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/20
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/29
