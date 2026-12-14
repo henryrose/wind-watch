@@ -1,0 +1,166 @@
+{
+ "//": "Next-sail line cases (text-to-sail-upcoming §6 slice 1): next = a /v1/sails/next body (null = 204), tz = the viewer zone, line = formatNextSail (web/lib/next-sail.js) and WindCore Copy.nextSailLine. Written from web/test/next-sail.test.js.",
+ "cases": [
+  {
+   "name": "two spots, later today",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-10T23:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Point Hudson",
+    "spotsOpen": 2,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail today 3 pm · Point Hudson · 2 spots open"
+  },
+  {
+   "name": "tomorrow, one spot",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-11T23:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Point Hudson",
+    "spotsOpen": 1,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail tomorrow 3 pm · Point Hudson · 1 spot open"
+  },
+  {
+   "name": "day name within the week, half hour",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-13T22:30:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Boat Haven",
+    "spotsOpen": 2,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail Sun 2:30 pm · Boat Haven · 2 spots open"
+  },
+  {
+   "name": "open sail (no limit)",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-12T17:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Boat Haven",
+    "spotsOpen": null,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail Sat 9 am · Boat Haven · open sail"
+  },
+  {
+   "name": "full",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-12T17:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Boat Haven",
+    "spotsOpen": 0,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail Sat 9 am · Boat Haven · full"
+  },
+  {
+   "name": "noon",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-12T20:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Boat Haven",
+    "spotsOpen": 3,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail Sat 12 pm · Boat Haven · 3 spots open"
+  },
+  {
+   "name": "six days out is still shown",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-16T23:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Boat Haven",
+    "spotsOpen": 2,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail Wed 3 pm · Boat Haven · 2 spots open"
+  },
+  {
+   "name": "seven days out is not",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-17T19:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Boat Haven",
+    "spotsOpen": 2,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": null
+  },
+  {
+   "name": "already started",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-10T17:30:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Boat Haven",
+    "spotsOpen": 2,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": null
+  },
+  {
+   "name": "none (204)",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": null,
+   "line": null
+  },
+  {
+   "name": "the viewer zone decides the day: 11 pm Thu in LA is Fri morning in London",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "Europe/London",
+   "next": {
+    "when": "2026-12-11T07:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Point Hudson",
+    "spotsOpen": 2,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail tomorrow 7 am · Point Hudson · 2 spots open"
+  },
+  {
+   "name": "the same sail, viewed in LA",
+   "now": "2026-12-10T18:00:00Z",
+   "tz": "America/Los_Angeles",
+   "next": {
+    "when": "2026-12-11T07:00:00.000Z",
+    "tz": "America/Los_Angeles",
+    "place": "Point Hudson",
+    "spotsOpen": 2,
+    "windSummary": "Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.",
+    "code": 7
+   },
+   "line": "Next sail today 11 pm · Point Hudson · 2 spots open"
+  }
+ ]
+}

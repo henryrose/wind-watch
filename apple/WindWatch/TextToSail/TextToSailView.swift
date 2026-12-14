@@ -12,6 +12,7 @@ struct TextToSailView: View {
     private typealias T = Copy.TextToSail
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(ForecastSession.self) private var session
     @State private var canSMS = true
     @State private var showsCopied = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -23,7 +24,9 @@ struct TextToSailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 BackHeader(title: "Text to Sail")
-                // text-to-sail-upcoming 2 puts NextSailBlock here, above the hero card.
+                if let sail = session.nextSail, let title = NextSailCopy.title(sail, now: session.now, tz: .current) {
+                    NextSailBlock(sail: sail, title: title, canSMS: canSMS)
+                }
                 hero
                 steps
                 receive
@@ -223,4 +226,4 @@ struct TextToSailView: View {
     }
 }
 
-#Preview { NavigationStack { TextToSailView() }.preferredColorScheme(.dark) }
+#Preview { NavigationStack { TextToSailView() }.environment(ForecastSession(bundleInfo: [:], environment: ["WW_FIXTURE": "1"], mirrorFixtureToGroup: false)).preferredColorScheme(.dark) }

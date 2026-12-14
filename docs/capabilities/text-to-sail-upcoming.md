@@ -88,6 +88,14 @@ What: §4 WindCore + iOS. Copy exactly as §3. Tests listed in §4 against the s
   `web-t2s-next-sail-390.png` (390 px iframe), `web-home-nudge-2h.png`
   (`Looks sailable this afternoon · 8–9 kn N`, a window the 3 h rule skipped).
 
+### Slice 2 notes (Claude Code, 2026-12-13)
+
+- WindCore: `NextSail` (decodes `when`, with or without fractional seconds), `NextSailCopy` (clock, spots, `when`, `line`, block `title`), `NextSailStore` (one file `t2s-next.json` in the App Group directory holding ETag + body + fetchedAt; 10 min TTL; 304 keeps, 204/404 clears, any failure returns the cache). A file beside the forecast cache rather than an `AppGroupStore` key, so the forecast store's format is untouched.
+- `SailableWindow.find` ports web `sailableWindow` with its own `dayFraction` and future-only `relativeTimePhrase` (web semantics: nights belong to the day before; `this`/`tomorrow`/`Thu`). All 8 `sailable-cases.json` and 12 `next-sail-lines.json` cases pass.
+- `ForecastSession.nextSail` (refreshed on foreground, iPhone only; the watch never asks) and `ForecastSession.sailableWindow` (default location, numbers shown, not old). `WW_NUDGE=1` uses the window from now, else from the fixture start.
+- Next-sail block: the sail's `windSummary` is a full sentence from text2sail (`Wind SW 9 g14 kt, flood til 6:40, sunset 7:02.`), so it sits on its own 15 pt secondary line under `2 spots open` rather than joined as `· 12–15 kn W expected`; omitted when null. Title capitalises the day word (`Tomorrow 3 pm · Point Hudson`). The join button is hidden with `WW_NO_SMS`/no Messages, like the hero's.
+- Menu subtitle passes `NextSailCopy.when` → `Next sail tomorrow 3 pm` / `Next sail Thu 3 pm`.
+
 ## Local test day
 
 - text2sail `/sim`: seed an active outing 2 days out with 2 spots; `curl -s localhost:8787/v1/sails/next` shows it (after #2); web home shows the line; `/text2sail/` shows it above the button; cancel the outing → line disappears within 10 min (or `?next=none`).
@@ -97,3 +105,4 @@ What: §4 WindCore + iOS. Copy exactly as §3. Tests listed in §4 against the s
 ## 9. Ship
 
 Slice 1 PR: https://github.com/henryrose/wind-watch/pull/22
+Slice 2 PR: https://github.com/henryrose/wind-watch/pull/25

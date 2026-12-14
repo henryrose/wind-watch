@@ -1,0 +1,111 @@
+{
+ "//": "Sailable-wind nudge cases (text-to-sail-upcoming §4): fixtures/payload-reference.json, then all hours set to all.kn, then set[hour index] = {kn, dir}. now = the clock. expect = sailableWindow (web/lib/derive.js) and WindCore SailableWindow, defaults lo 7, hi 20, minHours 2, within 48. Written from web/test/next-sail.test.js.",
+ "payload": "payload-reference.json",
+ "cases": [
+  {
+   "name": "reference, Wed 9:30 am: the first run of 2+ daylight hours is tomorrow morning",
+   "now": "2026-10-21T16:30:00Z",
+   "expect": {
+    "from": 23,
+    "to": 25,
+    "lo": 7,
+    "hi": 8,
+    "text": "Looks sailable tomorrow morning · 7–8 kn NW"
+   }
+  },
+  {
+   "name": "reference, Thu 10:30 am: a 2 h window this afternoon qualifies (3 h rule skipped it)",
+   "now": "2026-10-22T17:30:00Z",
+   "expect": {
+    "from": 27,
+    "to": 28,
+    "lo": 8,
+    "hi": 9,
+    "text": "Looks sailable this afternoon · 8–9 kn N"
+   }
+  },
+  {
+   "name": "reference, Thu 4:30 pm: the 2 h window under way reads now",
+   "now": "2026-10-22T23:30:00Z",
+   "expect": {
+    "from": 31,
+    "to": 32,
+    "lo": 7,
+    "hi": 8,
+    "text": "Looks sailable now · 7–8 kn NW"
+   }
+  },
+  {
+   "name": "all calm: none",
+   "now": "2026-10-21T16:30:00Z",
+   "all": {
+    "kn": 3
+   },
+   "expect": null
+  },
+  {
+   "name": "all gale: none",
+   "now": "2026-10-21T16:30:00Z",
+   "all": {
+    "kn": 25
+   },
+   "expect": null
+  },
+  {
+   "name": "one daylight hour at 12 kn: 1 h does not qualify",
+   "now": "2026-10-21T16:30:00Z",
+   "all": {
+    "kn": 3
+   },
+   "set": {
+    "3": {
+     "kn": 12,
+     "dir": 270
+    }
+   },
+   "expect": null
+  },
+  {
+   "name": "two daylight hours at 12 kn W: 2 h qualifies",
+   "now": "2026-10-21T16:30:00Z",
+   "all": {
+    "kn": 3
+   },
+   "set": {
+    "3": {
+     "kn": 12,
+     "dir": 270
+    },
+    "4": {
+     "kn": 12,
+     "dir": 270
+    }
+   },
+   "expect": {
+    "from": 3,
+    "to": 4,
+    "lo": 12,
+    "hi": 12,
+    "text": "Looks sailable this afternoon · 12 kn W"
+   }
+  },
+  {
+   "name": "two dark hours at 12 kn: night never counts",
+   "now": "2026-10-21T16:30:00Z",
+   "all": {
+    "kn": 3
+   },
+   "set": {
+    "14": {
+     "kn": 12,
+     "dir": 270
+    },
+    "15": {
+     "kn": 12,
+     "dir": 270
+    }
+   },
+   "expect": null
+  }
+ ]
+}

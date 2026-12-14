@@ -26,6 +26,9 @@ public final class ForecastSession {
     public private(set) var typeSizeOverride: DynamicTypeSize?
     /// iPhone first launch: show the Welcome location chooser (`Welcome`).
     public private(set) var needsWelcome = false
+    /// The next Text to Sail sail (text-to-sail-upcoming), from `/v1/sails/next`; nil when none or unknown.
+    /// iPhone only (`refreshNextSail`); the watch never asks. Fixture mode: `WW_NEXT_SAIL=none|thu|full|open|far`.
+    public private(set) var nextSail: NextSail?
     /// Called after a local edit of the location list (add, rename, select, delete, move); the
     /// iPhone app uses it to push the context to the watch. WindCore stays free of WatchConnectivity.
     @ObservationIgnored public var onPreferencesChanged: (@MainActor (LocationSettings.Preferences) -> Void)?
@@ -87,6 +90,8 @@ public final class ForecastSession {
             if mirrorFixtureToGroup { FixtureFlag.set(false, in: defaults) }
         }
         if let pinnedNow { now = pinnedNow }
+        if isFixture { nextSail = NextSailFixture.sail(environment["WW_NEXT_SAIL"]) }
+        else { nextSail = NextSailStore(directory: self.store.directory).cached }
 
         // `WW_WELCOME=1` forces the chooser (screenshots); fixture mode otherwise never shows it.
         if environment["WW_WELCOME"] == "1" {
@@ -97,6 +102,26 @@ public final class ForecastSession {
             // Someone upgrading with data already on device has effectively chosen; never ask later.
             if !needsWelcome { Welcome.markDone(in: defaults) }
         }
+    }
+
+    /// The next sail, at most one request per 10 min (cached with its ETag beside the forecast). Never throws.
+    public func refreshNextSail() async {
+        guard !isFixture, let client else { return }
+        nextSail = await NextSailStore(directory: store.directory).fetch(client: client, now: .now)
+    }
+
+    /// The sailable-wind nudge under the summary (text-to-sail-upcoming §3): default location only, hidden
+    /// past the horizon and when the data is old. `WW_NUDGE=1|0` forces it on (the first window from the
+    /// fixture's morning) or off.
+    public var sailableWindow: SailableWindow? {
+        guard let forecast else { return nil }
+        switch environment["WW_NUDGE"] {
+        case "0": return nil
+        case "1": return SailableWindow.find(forecast, now: now) ?? SailableWindow.find(forecast, now: forecast.start)
+        default: break
+        }
+        guard forecast.location.isDefault, trustState.showsNumbers, ageTier != .old else { return nil }
+        return SailableWindow.find(forecast, now: now)
     }
 
     /// Ends the Welcome chooser; the choice itself is made with `selectDefault` / `tryAddLocation`.

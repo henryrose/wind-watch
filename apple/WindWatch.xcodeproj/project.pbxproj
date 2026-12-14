@@ -47,8 +47,10 @@
 		722FFAB2822DA9CF230414EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8DC6EEA9E9499E94FA30E1A2 /* Assets.xcassets */; };
 		726DC8D942D5F1E9C5FB2B8A /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9912859D54146B54B9E84827 /* RootView.swift */; };
 		73B96DE1EA8356B696B6A71A /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E90582FC4E07F44513EF7A /* MainView.swift */; };
+		83C002959CA223928C1B964D /* NudgeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949B9EF18A1971B55F9511A8 /* NudgeRow.swift */; };
 		840E18B7166F6D1A238D2195 /* StripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4343CAF9F8A29B107D6A3259 /* StripView.swift */; };
 		94D7E968996A233B600B9B1F /* WindWatchComplications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F37C31BBB679B9188BF2ECC5 /* WindWatchComplications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		97AA363CFC2D5445D4FDA199 /* NextSailBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D8489AA89322FB6BD8D875 /* NextSailBlock.swift */; };
 		9C146623008B202C721ABE71 /* CornerComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291C8EEB6BFF99649425D463 /* CornerComplicationView.swift */; };
 		9D4CE8D9F4A2C2C207DF5EF9 /* LocationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2E7FEE3BCBBDF83A71B99FD /* LocationSheet.swift */; };
 		9F3D36C341A7F84E9352E40C /* RecordPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E166B965F70BB363862C206 /* RecordPageView.swift */; };
@@ -134,6 +136,7 @@
 		45A8D6ACB36BE85D58A95F78 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.ttf"; sourceTree = "<group>"; };
 		47946FC795E604D1D99CB40E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		47FD88595516DB913EAF251C /* Inter-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-ExtraBold.ttf"; sourceTree = "<group>"; };
+		49D8489AA89322FB6BD8D875 /* NextSailBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextSailBlock.swift; sourceTree = "<group>"; };
 		4ED2CD3A442733A184A5A226 /* BackHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackHeader.swift; sourceTree = "<group>"; };
 		50606941D39D4CCA779253DC /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
 		5A731493680C28DF215DADD4 /* WindCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WindCore; path = WindCore; sourceTree = SOURCE_ROOT; };
@@ -154,6 +157,7 @@
 		8BEBA269A7EC279F059FBC8C /* NowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowView.swift; sourceTree = "<group>"; };
 		8DC6EEA9E9499E94FA30E1A2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8E166B965F70BB363862C206 /* RecordPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordPageView.swift; sourceTree = "<group>"; };
+		949B9EF18A1971B55F9511A8 /* NudgeRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NudgeRow.swift; sourceTree = "<group>"; };
 		96DB0A0C4166C4FDFBDAE499 /* NowBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowBlock.swift; sourceTree = "<group>"; };
 		9912859D54146B54B9E84827 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		A3A3EEF83204FD546FB10FFB /* GPXImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPXImportSheet.swift; sourceTree = "<group>"; };
@@ -363,6 +367,8 @@
 		AEC66014E2829CF1C6A4DC67 /* TextToSail */ = {
 			isa = PBXGroup;
 			children = (
+				49D8489AA89322FB6BD8D875 /* NextSailBlock.swift */,
+				949B9EF18A1971B55F9511A8 /* NudgeRow.swift */,
 				3D9F0EE0CA208A596157E954 /* StepRow.swift */,
 				5A7BE6795056258C282A2E6E /* TextToSailView.swift */,
 			);
@@ -588,7 +594,9 @@
 				61BEF0762EF6C5FAD071224F /* LocationSync.swift in Sources */,
 				73B96DE1EA8356B696B6A71A /* MainView.swift in Sources */,
 				0F696B49D48B578597A754A0 /* MenuSheet.swift in Sources */,
+				97AA363CFC2D5445D4FDA199 /* NextSailBlock.swift in Sources */,
 				B19DFB68BD943E2B9F8CAAE0 /* NowBlock.swift in Sources */,
+				83C002959CA223928C1B964D /* NudgeRow.swift in Sources */,
 				DFAF517FF6A2401BA5033D74 /* PlaceNamer.swift in Sources */,
 				F3CF619DF6DF5783AE02FE4D /* RunLabelPopover.swift in Sources */,
 				3F64E3E13A5610EB3B214B03 /* SailDetailView.swift in Sources */,
