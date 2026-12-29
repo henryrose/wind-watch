@@ -4,6 +4,9 @@ compatibility_date = "2026-08-01"
 
 # wind.watch/v1/* is served by this Worker (the text2sail proxy at /v1/sails/*, /v1/replays*, and
 # /v1/wind too); Pages keeps the rest of the apex. workers.dev keeps answering for the apps.
+# Once `routes` is set wrangler turns workers.dev off unless told otherwise, and the iPhone, watch and web
+# clients all fetch from it (WW_API_BASE, web/config.js).
+workers_dev = true
 routes = [{ pattern = "wind.watch/v1/*", zone_name = "wind.watch" }]
 
 [vars]
