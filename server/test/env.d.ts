@@ -8,3 +8,8 @@ declare namespace Cloudflare {
     WIND: KVNamespace;
   }
 }
+
+declare module "*.toml?raw" {
+  const text: string;
+  export default text;
+}
