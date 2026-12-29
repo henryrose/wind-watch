@@ -1,7 +1,7 @@
 // Sail Replays pages: shared markup, pure strings (HANDOFF §3; websails.py topbar / t2s_card / list_page).
 // Used by tools/build-sails.mjs to write the static pages and by replays.js to re-render the list.
 // `root` is the relative path back to the site root ('../' from /replays/, '../../' from /r/<id>/),
-// so the pages work at wind.watch/ and when the repo is served locally under /web/.
+// so the pages work at wind.watch/ and when the repo is served locally under /web/. Only 404.html uses '/'.
 import { icon, day, clock, compass } from './sailcard.js';
 
 export const APP_STORE = 'https://apps.apple.com/us/app/wind-watch-sailing/id6825620891';

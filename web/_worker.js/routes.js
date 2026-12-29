@@ -8,8 +8,14 @@
 // 3. /replays/: the static page, unless the proxy lists at least one replay; then `listPage` over the API rows
 //    followed by the static rows (de-duplicated by id).
 // Everything else is a static asset; _redirects still applies to those. Any failure falls back to the static asset.
+//
+// Caching (`uncache`): the zone gives .js, .css and images 4 h in browsers and at the edge, whatever they are. While a
+// deploy spreads, one page load can reach both the old and the new deployment, so two answers must never be stored:
+// a 404 (the file is only in the other deployment), and a script or stylesheet asked for with another deployment's
+// `?v=` (assets ignore the query, so the body is this deployment's file under the other one's URL).
 import { listPage, sharePage } from '../lib/pages-template.js';
 import { API_LIMIT, mergeRows } from '../lib/sails-source.js';
+import { versionHTML } from '../lib/asset-version.js';
 
 export const CANONICAL_HOST = 'wind.watch';
 export const REDIRECT_HOSTS = new Set(['windwatch.wilder-roses.com', 'www.wind.watch']);
@@ -18,7 +24,7 @@ export const DEFAULT_SAILS_API = `https://${CANONICAL_HOST}`;
 const SHARE = /^\/r\/([A-HJ-NP-Z2-9]{4,8})\/?$/;
 const LIST = /^\/replays\/?$/;
 
-const html = body => new Response(body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
+const html = (body, version) => new Response(body && version ? versionHTML(body, version) : body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
 
 async function api(deps, env, path) {
   const base = (env.SAILS_API || DEFAULT_SAILS_API).replace(/\/+$/, '');
@@ -34,7 +40,20 @@ async function isStatic(env, u, id) {
   } catch { return false; }
 }
 
+function uncache(res, u, version) {
+  const foreign = version && /\.(?:js|css)$/.test(u.pathname) && u.searchParams.get('v') !== version;
+  if (res.status !== 404 && !foreign) return res;
+  const out = new Response(res.body, res); // ASSETS responses have immutable headers
+  out.headers.set('Cache-Control', 'no-store');
+  return out;
+}
+
+/** `deps`: `fetch`, `version` (this deployment's asset id, _worker.js/version.js; '' = unversioned), `now` (tests). */
 export async function handle(request, env, deps = { fetch: globalThis.fetch }) {
+  return uncache(await route(request, env, deps), new URL(request.url), deps.version);
+}
+
+async function route(request, env, deps) {
   const u = new URL(request.url);
   if (REDIRECT_HOSTS.has(u.hostname)) return Response.redirect(`https://${CANONICAL_HOST}${u.pathname}${u.search}`, 301);
   const method = request.method;
@@ -42,15 +61,15 @@ export async function handle(request, env, deps = { fetch: globalThis.fetch }) {
 
   const share = SHARE.exec(u.pathname);
   if (share) {
-    // Pages answers a missing path with the home page (200, no 404.html), so "is this sail static?" is asked of
-    // its data file: every static sail has sails/<id>/sail.json.
+    // "Is this sail static?" is asked of its data file: every static sail has sails/<id>/sail.json, and a missing one
+    // is a 404. The JSON type is checked too: without 404.html, Pages would answer with the home page as a 200.
     if (await isStatic(env, u, share[1])) return env.ASSETS.fetch(request);
     if (!u.pathname.endsWith('/')) return Response.redirect(`${u.origin}${u.pathname}/${u.search}`, 308); // as Pages does for static pages
     try {
       const detail = await api(deps, env, `/v1/replays/${share[1]}`);
-      if (detail?.id === share[1] && Array.isArray(detail.pts)) return html(method === 'HEAD' ? null : sharePage(detail));
+      if (detail?.id === share[1] && Array.isArray(detail.pts)) return html(method === 'HEAD' ? null : sharePage(detail), deps.version);
     } catch { /* not in text2sail either */ }
-    return env.ASSETS.fetch(request);
+    return env.ASSETS.fetch(request); // 404.html, status 404
   }
 
   if (LIST.test(u.pathname)) {
@@ -64,7 +83,7 @@ export async function handle(request, env, deps = { fetch: globalThis.fetch }) {
           if (stat.ok) all = mergeRows(rows, (await stat.json()).sails ?? []);
         } catch { /* API rows alone */ }
         all.sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
-        return html(method === 'HEAD' ? null : listPage(all, deps.now ? deps.now() : Date.now()));
+        return html(method === 'HEAD' ? null : listPage(all, deps.now ? deps.now() : Date.now()), deps.version);
       }
     } catch { /* static list */ }
   }

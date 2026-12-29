@@ -164,3 +164,13 @@ test('the provenance line names how a replay was recorded (replays-share §4.5)'
   assert.equal(detail.source, 'watch');
   assert.match(read('r/7Q2K/index.html'), /Sail Replay · recorded on Apple Watch with Wind Watch · wind from station/);
 });
+
+test('404.html is deployed and works at any depth: every local URL is absolute', () => {
+  const html = read('404.html');
+  assert.match(read('deploy.sh'), /^cp -R [^\n]*\b404\.html\b/m); // without it Pages answers a missing path with the home page, 200
+  const urls = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(m => m[1]);
+  assert.ok(urls.includes('/styles.css') && urls.includes('/site.css') && urls.includes('/text2sail/'));
+  for (const u of urls) assert.match(u, /^(?:\/(?!\/)|https:|mailto:)/, u);
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.doesNotMatch(html, /rel="canonical"/);
+});
