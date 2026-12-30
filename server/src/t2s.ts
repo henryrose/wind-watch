@@ -4,6 +4,9 @@
 // status and ETag: younger than 60 s it is served without asking text2sail; older, text2sail is asked
 // (4 s timeout). 200, 204 and 404 answers replace the copy. When text2sail errors or times out, a copy
 // younger than a day is served with `X-WW-Stale: <age s>`; with no usable copy the answer is 503.
+//
+// A replay text2sail doesn't have may be one of the site's own sails (web/sails/<id>/): on its 404 the Worker
+// asks the site for that file, so a `wind.watch/r/<id>` link opens in the app as well as on the web.
 
 import {
   SITE_ORIGIN,
@@ -33,6 +36,8 @@ export interface ProxyTarget {
   kvKey: string;
   /** Rewrites a 200 body before it is stored (replay media paths). */
   transform?: (body: string) => string;
+  /** The replay id to look for among the site's static sails when text2sail answers 404. */
+  staticId?: string;
 }
 
 /** Replay ids text2sail issues (no I, O, 0, 1). Anything else 404s without a KV read or an upstream call. */
@@ -69,7 +74,7 @@ export function proxyTarget(url: URL): ProxyTarget | { error: number; code: stri
   if (m) {
     const id = m[1]!;
     if (!REPLAY_ID.test(id)) return { error: 404, code: "not_found" };
-    return { upstreamPath: `/api/v1/public/replays/${id}`, kvKey: `t2s:replay:${id}`, transform: (b) => rewriteMedia(b, id) };
+    return { upstreamPath: `/api/v1/public/replays/${id}`, kvKey: `t2s:replay:${id}`, transform: (b) => rewriteMedia(b, id), staticId: id };
   }
   return null;
 }
@@ -92,6 +97,27 @@ export function rewriteMedia(body: string, id: string): string {
     if (m && m[1] === id) detail[k] = `${SITE_ORIGIN}/v1/replays/${id}/${m[2]}${m[3] ?? ""}`;
   }
   return JSON.stringify(detail);
+}
+
+/**
+ * One of the site's static sails (`web/sails/<id>/sail.json`, the same shape as text2sail's detail) with absolute
+ * media URLs, or null. The site may answer a missing file with an HTML page, so the type and the id are checked.
+ */
+async function staticSail(id: string): Promise<string | null> {
+  const dir = `${SITE_ORIGIN}/sails/${id}/`;
+  try {
+    const res = await fetch(`${dir}sail.json`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(T2S_UPSTREAM_TIMEOUT_MS),
+    });
+    if (res.status !== 200 || !(res.headers.get("Content-Type") ?? "").includes("json")) return null;
+    const detail = await res.json<Record<string, unknown>>();
+    if (detail.id !== id) return null;
+    return JSON.stringify({ ...detail, still: `${dir}still.png`, video: `${dir}replay.mp4` });
+  } catch (e) {
+    console.error(`static sail ${id}: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
 }
 
 export interface ProxyOptions {
@@ -120,6 +146,15 @@ export async function serveProxied(request: Request, env: ProxyEnv, target: Prox
     });
   } catch (e) {
     console.error(`t2s: ${target.upstreamPath}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  if (upstream?.status === 404 && target.staticId) {
+    const body = await staticSail(target.staticId);
+    if (body !== null) {
+      const meta: ProxyMeta = { status: 200, etag: await o.etagFor(body), fetchedAt: now, contentType: "application/json; charset=utf-8" };
+      await env.WIND.put(target.kvKey, body, { metadata: meta, expirationTtl: T2S_STALE_MAX_S });
+      return respond(request, body, meta, o, null);
+    }
   }
 
   if (upstream && CACHED_STATUSES.has(upstream.status)) {

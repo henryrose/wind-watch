@@ -6,6 +6,8 @@ import { mediaMaxAge, mediaTarget, proxyTarget, purge, resetPurgeRate, rewriteMe
 import NEXT from "../../fixtures/t2s/next-sail.json";
 import REPLAYS from "../../fixtures/t2s/replays-list.json";
 import DETAIL from "../../fixtures/t2s/replay-7Q2K.json";
+// The site's own copy of the same sail.
+import STATIC from "../../web/sails/7Q2K/sail.json";
 
 // text2sail proxy (docs/capabilities/t2s-endpoints.md §4.2). Upstream is a stubbed global fetch; the clock is
 // passed to serveProxied directly, and routing is exercised through SELF.
@@ -14,14 +16,21 @@ const ORIGIN = "https://text2sail.test";
 const CORS = { "Access-Control-Allow-Origin": "*" };
 const T0 = Date.parse("2026-12-12T18:00:00Z");
 
+const SITE = "https://wind.watch";
+
 interface Upstream { calls: string[] }
 
-function upstream(answer: (url: URL) => Response | Promise<Response>): Upstream {
+/** `site` answers the static-sail lookup after a 404; by default the home page as 200 HTML, as Pages does for a missing file. */
+function upstream(
+  answer: (url: URL) => Response | Promise<Response>,
+  site: (url: URL) => Response | Promise<Response> = () => new Response("<!doctype html>", { headers: { "Content-Type": "text/html; charset=utf-8" } }),
+): Upstream {
   const u: Upstream = { calls: [] };
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = new Request(input, init);
     u.calls.push(req.url);
     const url = new URL(req.url);
+    if (url.origin === SITE && url.pathname.startsWith("/sails/")) return site(url);
     if (url.origin !== ORIGIN) throw new Error(`unexpected outbound fetch: ${req.url}`);
     return answer(url);
   });
@@ -109,7 +118,53 @@ describe("serveProxied", () => {
     const u = upstream(() => json(404, { error: "not_found" }));
     expect((await serve("https://wind.watch/v1/replays/ABCD", T0)).status).toBe(404);
     expect((await serve("https://wind.watch/v1/replays/ABCD", T0 + 10_000)).status).toBe(404);
-    expect(u.calls).toHaveLength(1);
+    expect(u.calls).toEqual([`${ORIGIN}/api/v1/public/replays/ABCD`, `${SITE}/sails/ABCD/sail.json`]);
+  });
+
+  it("answers with the site's static sail when text2sail doesn't have the replay, and caches it", async () => {
+    const u = upstream(() => json(404, { error: "not_found" }), () => json(200, STATIC));
+    const res = await serve("https://wind.watch/v1/replays/7Q2K", T0);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("application/json");
+    const body = await res.json<typeof STATIC>();
+    expect(body.still).toBe("https://wind.watch/sails/7Q2K/still.png");
+    expect(body.video).toBe("https://wind.watch/sails/7Q2K/replay.mp4");
+    expect({ ...body, still: STATIC.still, video: STATIC.video }).toEqual(STATIC);
+    expect(res.headers.get("ETag")).toBe(await etagFor(JSON.stringify(body)));
+    expect((await serve("https://wind.watch/v1/replays/7Q2K", T0 + 30_000)).status).toBe(200);
+    expect(u.calls).toHaveLength(2);
+  });
+
+  it("prefers text2sail's copy, and never looks for a static sail when text2sail is down or for other routes", async () => {
+    const both = upstream(() => json(200, DETAIL), () => json(200, STATIC));
+    expect((await (await serve("https://wind.watch/v1/replays/7Q2K", T0)).json<typeof DETAIL>()).still).toContain("/v1/replays/7Q2K/");
+    const down = upstream(() => json(500, {}), () => json(200, STATIC));
+    expect((await serve("https://wind.watch/v1/replays/9DQF", T0)).status).toBe(503);
+    const list = upstream(() => json(404, {}), () => json(200, STATIC));
+    expect((await serve("https://wind.watch/v1/replays", T0)).status).toBe(404);
+    for (const u of [both, down, list]) expect(u.calls).toHaveLength(1);
+  });
+
+  it("stays 404 when the site fails, has no such file, or answers with another sail", async () => {
+    const answers = [
+      () => { throw new Error("connect refused"); },
+      () => json(404, {}),
+      () => json(200, { ...STATIC, id: "9DQF" }),
+      () => new Response("not json", { headers: { "Content-Type": "application/json" } }),
+    ];
+    for (const [i, site] of answers.entries()) {
+      upstream(() => json(404, { error: "not_found" }), site);
+      const res = await serve("https://wind.watch/v1/replays/7Q2K", T0 + i * 61_000);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "not_found" });
+    }
+  });
+
+  it("an unshared replay goes back to 404", async () => {
+    upstream(() => json(200, DETAIL));
+    await serve("https://wind.watch/v1/replays/7Q2K", T0);
+    upstream(() => json(404, { error: "not_found" }));
+    expect((await serve("https://wind.watch/v1/replays/7Q2K", T0 + 61_000)).status).toBe(404);
   });
 
   it("304 on a matching If-None-Match; HEAD has no body", async () => {
