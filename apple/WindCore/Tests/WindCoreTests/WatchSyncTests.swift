@@ -45,11 +45,15 @@ import Testing
         #expect(WatchSync.route(fileMetadata: WatchSync.metadata(for: Self.sail("r2", start: x.start, windFrom: nil), bytes: 1)) == .recording(id: "r2", windFrom: nil))
         #expect(WatchSync.route(fileMetadata: nil) == .ignore)
         #expect(WatchSync.route(fileMetadata: ["kind": "other", "id": "x"]) == .ignore)
+        #expect(WatchSync.route(userInfo: WatchSync.userInfo(id: "r1", ack: .saved)) == .ack(id: "r1", .saved))
+        #expect(WatchSync.route(userInfo: WatchSync.userInfo(id: "r1", ack: .rejected("why"))) == .ack(id: "r1", .rejected("why")))
+        #expect(WatchSync.route(userInfo: [WatchSync.ackKey: "r1", WatchSync.ackResultKey: "maybe"]) == .ignore)
+        #expect(WatchSync.route(userInfo: [:]) == .ignore)
     }
 
     // MARK: Watch: sender
 
-    @Test func senderQueuesSavedRecordingsOnceAndCleansUpAfterTheAck() throws {
+    @Test func senderQueuesSavedRecordingsOnceAndCleansUpOnlyAfterThePhonesAck() throws {
         let dir = SailRecordingTests.tempDir()
         let t0 = Date(timeIntervalSince1970: 1_765_000_000)
         try Self.saved(dir, id: "older", start: t0)
@@ -68,10 +72,23 @@ import Testing
         sender.retry() // both in flight: nothing new is queued
         #expect(t.sent.count == 2)
 
-        sender.finished(id: "older", error: nil)
+        // The transfer landing is not the phone keeping it: nothing is deleted, and it isn't re-sent for 5 min.
+        sender.finished(id: "older", error: nil, now: t0)
+        t.inFlight.remove("older")
+        #expect(synced.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("older.ndjson").path))
+        #expect(sender.waiting().map(\.sail.id) == ["older", "newer"])
+        sender.retry(now: t0.addingTimeInterval(60))
+        #expect(t.sent.count == 2)
+        sender.retry(now: t0.addingTimeInterval(SyncSender.resendAfter + 1)) // no ack: the phone may never have saved it
+        #expect(t.sent.count == 3 && t.sent.last.map { $0.1["id"] as? String } == "older")
+
+        sender.acked(id: "older", .saved)
         #expect(synced == ["older"])
         #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("older.done").path))
-        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("older.ndjson").path))
+        for ext in ["ndjson", "saved", "sent"] {
+            #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("older.\(ext)").path))
+        }
         #expect(sender.waiting().map(\.sail.id) == ["newer"])
         #expect(t.contexts.last?[WatchSync.pendingKey] as? Int == 1)
 
@@ -81,6 +98,17 @@ import Testing
         t.inFlight = []
         sender.retry()
         #expect(t.sent.last.map { $0.1["id"] as? String } == "newer")
+
+        // Too short on the phone: finished on the watch too, with the reason for the Saved screen.
+        var rejected: [(String, String)] = []
+        sender.onRejected = { rejected.append(($0, $1)) }
+        sender.acked(id: "newer", .rejected("It never got 100 m from where you started"))
+        #expect(rejected.map(\.0) == ["newer"] && rejected.first?.1 == "It never got 100 m from where you started")
+        #expect(synced == ["older"])
+        #expect(sender.waiting().isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("newer.ndjson").path))
+        sender.acked(id: "../x", .saved) // a path in the id is ignored
+        #expect(synced == ["older"])
     }
 
     @Test func senderDoesNothingWithoutASession() throws {
@@ -108,9 +136,11 @@ import Testing
         sender.retry()
         #expect(t.sent.map { $0.1["id"] as? String } == [sail.id])
         sender.finished(id: sail.id, error: nil)
-        #expect(model.phase == .saved(sail, synced: true))
+        #expect(model.phase == .saved(sail, sync: .waiting)) // delivered, not yet kept
+        sender.acked(id: sail.id, .saved)
+        #expect(model.phase == .saved(sail, sync: .synced))
         model.recover() // nothing left to offer
-        #expect(model.phase == .saved(sail, synced: true))
+        #expect(model.phase == .saved(sail, sync: .synced))
     }
 
     // MARK: iPhone: receiver
@@ -123,8 +153,10 @@ import Testing
         let pt = SavedLocation(id: UUID(), name: "Port Townsend Bay", lat: 48.11, lon: -122.76, tz: "America/Los_Angeles")
         let meta = WatchSync.metadata(for: Self.sail("rec-1", start: now), bytes: 1)
         guard case .recording(_, let wind) = WatchSync.route(fileMetadata: meta) else { Issue.record("not a recording"); return }
-        let row = await SyncReceiver.receive(url, windFrom: wind, store: store, locations: [pt], fallbackVenue: "Marrowstone Pt",
-                                             now: now, thumbnail: SailStoreTests.fakeThumb)
+        let outcome = await SyncReceiver.receive(url, windFrom: wind, store: store, locations: [pt], fallbackVenue: "Marrowstone Pt",
+                                                 now: now, thumbnail: SailStoreTests.fakeThumb)
+        #expect(outcome.ack == .saved)
+        let row = outcome.summary
         #expect(row?.source == .watch)
         #expect(row?.venue == "Port Townsend Bay")
         #expect(row?.tacks != nil) // windFrom from the metadata splits tacks from gybes
@@ -134,12 +166,39 @@ import Testing
         try Data("not a recording\n[1,2\n".utf8).write(to: bad)
         let none = await SyncReceiver.receive(bad, windFrom: nil, store: store, locations: [], fallbackVenue: "X",
                                               now: now.addingTimeInterval(60), thumbnail: SailStoreTests.fakeThumb)
-        #expect(none == nil)
+        #expect(none == .unreadable && none.ack == nil) // no ack: the watch sends it again
         #expect(!FileManager.default.fileExists(atPath: bad.path))
         #expect(await store.all().count == 1)
         let s = await store.syncState()
         #expect(s.lastFailure == now.addingTimeInterval(60))
         #expect(WatchSync.row(s, now: now.addingTimeInterval(120)) == .failed(title: "Couldn't read a sail from your watch", detail: "Tap to sync now"))
+    }
+
+    /// The bug behind this test: a short recording reached the phone, was thrown away without a word, and the watch had
+    /// already deleted its copy and said `On your iPhone`.
+    @Test func receiverRejectsARecordingThatNeverLeftTheDockWithTheReason() async throws {
+        let dir = SailRecordingTests.tempDir()
+        let store = SailStore(directory: dir.appendingPathComponent("sails"))
+        let now = Date(timeIntervalSince1970: 1_765_100_000)
+        let start = Date(timeIntervalSince1970: 1_765_000_000)
+        // Ten minutes shuffling round the dock: never more than ~40 m from the start.
+        let fixes = (0..<120).map { i in
+            SailRecording.Fix(t: Double(i) * 5, lat: 48.1100 + 0.0003 * sin(Double(i) / 6), lon: -122.7600 + 0.0003 * cos(Double(i) / 6),
+                              kt: 1.5, heading: 90, hacc: 5)
+        }
+        let w = try SailRecording.Writer(directory: dir.appendingPathComponent("in"), header: .init(id: "dock-1", start: start, tz: "America/Los_Angeles"))
+        for f in fixes { try w.append(f) }
+        try w.close()
+        let url = w.url
+        let outcome = await SyncReceiver.receive(url, windFrom: 110, store: store, locations: [], fallbackVenue: "X",
+                                                 now: now, thumbnail: SailStoreTests.fakeThumb)
+        #expect(outcome == .rejected("It never got 100 m from where you started"))
+        #expect(outcome.ack == .rejected("It never got 100 m from where you started"))
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(await store.all().isEmpty)
+        let s = await store.syncState()
+        #expect(WatchSync.row(s, now: now.addingTimeInterval(30))
+                == .failed(title: "A sail from your watch was too short for a replay", detail: "It never got 100 m from where you started"))
     }
 
     // MARK: Rows

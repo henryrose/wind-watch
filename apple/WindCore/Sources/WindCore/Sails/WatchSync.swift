@@ -3,8 +3,15 @@ import Foundation
 /// Watch → iPhone sail sync over WatchConnectivity (replays-record §4.2–4.3). The WCSession delegate lives in the apps
 /// (`apple/Shared/PhoneWatchSession.swift`); everything it decides is here so it runs under `swift test`:
 /// - `route(…)`: what an application context, message or file is (location list, pending count, sync request, recording).
-/// - `SyncSender` (watch): which saved recordings still need sending, the `.done` marker and the delete after the ack.
-/// - `SyncReceiver` (iPhone): a received file → `SailStore.insert(fromRecording:)`; a bad file is counted, never thrown.
+/// - `SyncSender` (watch): which saved recordings still need sending, the `.sent` and `.done` markers, and the delete
+///   after the phone's ack.
+/// - `SyncReceiver` (iPhone): a received file → `SailStore.insert(fromRecording:)` → an `Ack` back to the watch; a bad
+///   file is counted, never thrown.
+///
+/// A finished file transfer only means the file reached the phone's system, not that the phone kept a sail. So the
+/// watch deletes its copy (and says `On your iPhone`) only when the phone's ack says `saved`; a `rejected` ack (a
+/// recording too short to make a replay) carries the reason to the Saved screen. With no ack 5 min after the transfer
+/// the watch sends it again; the phone dedupes by recording id, so a repeat is harmless.
 /// - `Row`: the list's sync row (`Syncing from your watch…`, `Synced 2 min ago`, `1 sail waiting on your watch`).
 public enum WatchSync {
     /// Watch → iPhone application context: sails saved on the watch and not yet acked.
@@ -13,6 +20,10 @@ public enum WatchSync {
     public static let sendingKey = "sailsSending"
     /// iPhone → watch message: `Tap to sync now`.
     public static let syncNowKey = "sailsSyncNow"
+    /// iPhone → watch user info (`transferUserInfo`, queued until delivered): the phone's answer for one recording.
+    public static let ackKey = "sailsAck"
+    public static let ackResultKey = "sailsAckResult"
+    public static let ackReasonKey = "sailsAckReason"
     /// File metadata.
     public static let kindKey = "kind"
     public static let recordingKind = "recording"
@@ -38,7 +49,28 @@ public enum WatchSync {
         case syncNow
         /// A recording file: its id and the forecast wind at Start.
         case recording(id: String, windFrom: Double?)
+        /// The phone's answer for one recording.
+        case ack(id: String, Ack)
         case ignore
+    }
+
+    /// What the phone did with a recording.
+    public enum Ack: Equatable, Sendable {
+        /// In the phone's Sail Replays: the watch may delete its copy.
+        case saved
+        /// Read, but too little track to make a replay (the reason, for the watch's Saved screen and the phone's row).
+        case rejected(String)
+    }
+
+    /// Why a recording couldn't become a replay, in words; nil for an error that isn't about the track itself
+    /// (an unreadable file: no ack, so the watch sends it again).
+    public static func reason(for error: any Error) -> String? {
+        switch error as? SailBuilder.BuildError {
+        case .neverLeftTheDock: "It never got \(Int(SailCardLayout.hideRadius)) m from where you started"
+        case .tooFewFixes: "It has almost no GPS fixes"
+        case .noTimeOnTheWater: "It has no stretch at sailing speed"
+        case nil: nil
+        }
     }
 
 
@@ -55,6 +87,22 @@ public enum WatchSync {
 
     public static func route(message: [String: Any]) -> Route {
         (message[syncNowKey] as? Bool) == true ? .syncNow : .ignore
+    }
+
+    public static func route(userInfo u: [String: Any]) -> Route {
+        guard let id = u[ackKey] as? String, !id.isEmpty else { return .ignore }
+        switch u[ackResultKey] as? String {
+        case "saved": return .ack(id: id, .saved)
+        case "rejected": return .ack(id: id, .rejected(u[ackReasonKey] as? String ?? ""))
+        default: return .ignore
+        }
+    }
+
+    public static func userInfo(id: String, ack: Ack) -> [String: Any] {
+        switch ack {
+        case .saved: [ackKey: id, ackResultKey: "saved"]
+        case .rejected(let why): [ackKey: id, ackResultKey: "rejected", ackReasonKey: why]
+        }
     }
 
     public static func route(fileMetadata m: [String: Any]?) -> Route {
@@ -97,11 +145,15 @@ public enum WatchSync {
                             detail: "Open Wind Watch on the watch with your iPhone nearby")
         }
         if let f = s.lastFailure, f > (s.lastSync ?? .distantPast) {
+            if let why = s.lastFailureReason { return .failed(title: rejectedTitle, detail: why) }
             return .failed(title: "Couldn't read a sail from your watch", detail: "Tap to sync now")
         }
         if let t = s.lastSync { return .synced(title: "Synced \(ago(t, now: now))", detail: "Tap to sync now") }
         return nil
     }
+
+    /// A watch sail the phone read but couldn't make a replay from; the row's detail says why.
+    public static let rejectedTitle = "A sail from your watch was too short for a replay"
 
     /// `Sat 5 Dec · 53 min · 1.2 MB · about 20 s` (≈ 60 KB/s over Bluetooth, rounded up to 10 s).
     public static func sendingDetail(_ x: Sending) -> String {
@@ -143,15 +195,20 @@ public enum WatchSync {
 @MainActor public final class SyncSender {
     public let directory: URL
     public weak var transport: (any RecordingTransport)?
-    /// The Saved screen flips to `✓ On your iPhone`.
+    /// The phone kept the sail: the Saved screen flips to `✓ On your iPhone`.
     public var onSynced: (@MainActor (String) -> Void)?
+    /// The phone couldn't make a replay from it (the reason): the Saved screen says so.
+    public var onRejected: (@MainActor (String, String) -> Void)?
+    /// A transfer that finished without an ack is sent again after this long (the phone may have been killed before
+    /// it saved the file).
+    public static let resendAfter: TimeInterval = 300
 
     public init(directory: URL, transport: (any RecordingTransport)? = nil) {
         self.directory = directory
         self.transport = transport
     }
 
-    /// Saved recordings not yet acked, oldest first.
+    /// Saved recordings the phone hasn't acked (sent or not), oldest first.
     public func waiting() -> [(url: URL, sail: RecordedSail)] {
         let fm = FileManager.default
         let files = (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
@@ -164,27 +221,46 @@ public enum WatchSync {
         }.sorted { $0.sail.start < $1.sail.start }
     }
 
-    /// Queue whatever isn't in flight and tell the phone how many are waiting.
-    public func retry() {
+    /// Queue whatever isn't in flight or recently delivered, and tell the phone how many are waiting.
+    public func retry(now: Date = Date()) {
         guard let transport, transport.canSend else { return }
         let items = waiting()
         let flying = transport.inFlight
         for item in items where !flying.contains(item.sail.id) {
+            if let t = sentAt(item.sail.id), now.timeIntervalSince(t) < Self.resendAfter { continue }
             transport.send(file: item.url, metadata: WatchSync.metadata(for: item.sail, bytes: size(item.url)))
         }
         publish(items)
     }
 
-    /// A transfer finished. Without an error: `.done`, the raw file and `.saved` go, the Saved screen says so.
-    public func finished(id: String, error: (any Error)?) {
+    /// A transfer finished. Without an error the file reached the phone: `.sent` holds off a resend while the phone
+    /// builds the sail; nothing is deleted until its ack. With an error it stays queued for the next retry.
+    public func finished(id: String, error: (any Error)?, now: Date = Date()) {
         if error == nil {
-            let base = directory.appendingPathComponent(id)
-            try? Data().write(to: base.appendingPathExtension("done"), options: .atomic)
-            try? FileManager.default.removeItem(at: base.appendingPathExtension(SailRecording.fileExtension))
-            try? FileManager.default.removeItem(at: base.appendingPathExtension("saved"))
-            onSynced?(id)
+            try? Data(String(now.timeIntervalSince1970).utf8).write(to: marker(id, "sent"), options: .atomic)
         }
         if transport?.canSend == true { publish(waiting()) }
+    }
+
+    /// The phone's answer. Either way the sail is finished on the watch: `.done`, and the raw file, `.saved` and
+    /// `.sent` go (a rejected recording would only be rejected again).
+    public func acked(id: String, _ ack: WatchSync.Ack) {
+        guard !id.isEmpty, !id.contains("/") else { return }
+        try? Data().write(to: marker(id, "done"), options: .atomic)
+        for ext in [SailRecording.fileExtension, "saved", "sent"] { try? FileManager.default.removeItem(at: marker(id, ext)) }
+        switch ack {
+        case .saved: onSynced?(id)
+        case .rejected(let why): onRejected?(id, why)
+        }
+        if transport?.canSend == true { publish(waiting()) }
+    }
+
+    private func marker(_ id: String, _ ext: String) -> URL {
+        directory.appendingPathComponent(id).appendingPathExtension(ext)
+    }
+
+    private func sentAt(_ id: String) -> Date? {
+        (try? String(contentsOf: marker(id, "sent"), encoding: .utf8)).flatMap(Double.init).map(Date.init(timeIntervalSince1970:))
     }
 
     private func publish(_ items: [(url: URL, sail: RecordedSail)]) {
@@ -207,20 +283,41 @@ public enum SyncReceiver {
         return SailImport.nearestVenue(lat: f.lat, lon: f.lon, in: locations)?.name ?? fallback
     }
 
-    /// Builds and stores the recording (the raw file is deleted either way). A file that can't be read is recorded as a
-    /// failed sync and returns nil; it never throws.
-    @discardableResult
+    public enum Outcome: Equatable, Sendable {
+        /// Stored (or already there: a resend).
+        case saved(SailSummary)
+        /// Read, but no replay can be made from it (`WatchSync.reason(for:)`).
+        case rejected(String)
+        /// The file couldn't be read.
+        case unreadable
+
+        /// What to tell the watch; nil for an unreadable file, so the watch sends it again.
+        public var ack: WatchSync.Ack? {
+            switch self {
+            case .saved: .saved
+            case .rejected(let why): .rejected(why)
+            case .unreadable: nil
+            }
+        }
+
+        public var summary: SailSummary? { if case .saved(let s) = self { s } else { nil } }
+    }
+
+    /// Builds and stores the recording (the raw file is deleted either way). A file that can't be used is recorded as
+    /// a failed sync, with the reason when it was too short; it never throws.
     /// `windFrom` comes from the file's metadata (`WatchSync.route(fileMetadata:)`).
+    @discardableResult
     public static func receive(_ url: URL, windFrom: Double?, store: SailStore, locations: [SavedLocation],
                                fallbackVenue: String, now: Date = Date(),
-                               thumbnail: @MainActor @Sendable (SailTrack) -> Data? = { SailThumbnail.png($0) }) async -> SailSummary? {
+                               thumbnail: @MainActor @Sendable (SailTrack) -> Data? = { SailThumbnail.png($0) }) async -> Outcome {
         let venue = venue(for: url, locations: locations, fallback: fallbackVenue)
         do {
-            return try await store.insert(fromRecording: url, venue: venue, windFrom: windFrom, now: now, thumbnail: thumbnail)
+            return .saved(try await store.insert(fromRecording: url, venue: venue, windFrom: windFrom, now: now, thumbnail: thumbnail))
         } catch {
             try? FileManager.default.removeItem(at: url)
-            try? await store.recordSyncFailure(at: now)
-            return nil
+            let why = WatchSync.reason(for: error)
+            try? await store.recordSyncFailure(at: now, reason: why)
+            return why.map(Outcome.rejected) ?? .unreadable
         }
     }
 }

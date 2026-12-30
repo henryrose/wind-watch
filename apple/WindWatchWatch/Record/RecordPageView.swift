@@ -15,8 +15,8 @@ struct RecordPageView: View {
             case .denied: RecordIdleView(denied: true)
             case .recording, .saving: RecordingView()
             case .pausedPrompt: PausedPromptView()
-            case .saved(let sail, let synced): SavedView(sail: sail, synced: synced, recovered: false)
-            case .recovered(let sail): SavedView(sail: sail, synced: false, recovered: true)
+            case .saved(let sail, let sync): SavedView(sail: sail, sync: sync, recovered: false)
+            case .recovered(let sail): SavedView(sail: sail, sync: .waiting, recovered: true)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -244,7 +244,7 @@ struct PausedPromptView: View {
 
 struct SavedView: View {
     let sail: RecordedSail
-    let synced: Bool
+    let sync: RecordModel.SavedSync
     let recovered: Bool
     @Environment(RecordModel.self) private var model
 
@@ -280,9 +280,15 @@ struct SavedView: View {
 
     private var syncLine: some View {
         HStack(alignment: .center, spacing: 6) {
-            if synced {
+            switch sync {
+            case .synced:
                 Text("✓ " + RecordCopy.synced).foregroundStyle(RecordStyle.green)
-            } else {
+            case .rejected(let why):
+                VStack(spacing: 1) {
+                    Text(RecordCopy.rejected).foregroundStyle(Tokens.inkBody(.dark))
+                    Text(why).foregroundStyle(Tokens.inkSecondary(.dark))
+                }
+            case .waiting:
                 Circle()
                     .stroke(Tokens.inkSecondary(.dark), style: StrokeStyle(lineWidth: 1, dash: [2.5, 2.5]))
                     .frame(width: 8, height: 8)
@@ -316,7 +322,7 @@ struct SavedView: View {
 // MARK: Fixtures
 
 enum RecordFixture {
-    /// `WW_PAGE=record WW_STATE=idle|recording|paused|stopped|synced|denied|playing` under `WW_FIXTURE=1`.
+    /// `WW_PAGE=record WW_STATE=idle|recording|paused|stopped|synced|rejected|denied|playing` under `WW_FIXTURE=1`.
     /// `playing` runs the 7Q2K fixes at 60× from the start; the others freeze a state for screenshots.
     @MainActor static func model(environment env: [String: String]) -> RecordModel {
         let fixture = env["WW_FIXTURE"] == "1"
@@ -342,8 +348,10 @@ enum RecordFixture {
         switch state {
         case "recording": model.setFixture(phase: .recording, stats: stats(until: 681), last: sail)
         case "paused": model.setFixture(phase: .pausedPrompt, stats: stats(until: 681), last: sail)
-        case "stopped": model.setFixture(phase: .saved(sail, synced: false), stats: all, last: sail)
-        case "synced": model.setFixture(phase: .saved(sail, synced: true), stats: all, last: sail)
+        case "stopped": model.setFixture(phase: .saved(sail, sync: .waiting), stats: all, last: sail)
+        case "synced": model.setFixture(phase: .saved(sail, sync: .synced), stats: all, last: sail)
+        case "rejected": model.setFixture(phase: .saved(sail, sync: .rejected(WatchSync.reason(for: SailBuilder.BuildError.neverLeftTheDock)!)),
+                                          stats: all, last: sail)
         case "recovered": model.setFixture(phase: .recovered(sail), last: sail)
         case "denied": model.setFixture(phase: .denied, last: sail)
         case "empty": model.setFixture(phase: .idle)

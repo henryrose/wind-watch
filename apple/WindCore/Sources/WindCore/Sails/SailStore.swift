@@ -63,10 +63,14 @@ public actor SailStore {
         public var lastSync: Date?
         /// The sail the watch is sending now (its application context), for `Syncing from your watch…`.
         public var sending: WatchSync.Sending?
-        /// The last file from the watch that couldn't be read (`Couldn't read a sail from your watch`).
+        /// The last file from the watch that couldn't be used (`Couldn't read a sail from your watch`).
         public var lastFailure: Date?
-        public init(pendingFromWatch: Int = 0, lastSync: Date? = nil, sending: WatchSync.Sending? = nil, lastFailure: Date? = nil) {
+        /// Why, when it was read but too short for a replay (`WatchSync.reason(for:)`); nil for an unreadable file.
+        public var lastFailureReason: String?
+        public init(pendingFromWatch: Int = 0, lastSync: Date? = nil, sending: WatchSync.Sending? = nil, lastFailure: Date? = nil,
+                    lastFailureReason: String? = nil) {
             self.pendingFromWatch = pendingFromWatch; self.lastSync = lastSync; self.sending = sending; self.lastFailure = lastFailure
+            self.lastFailureReason = lastFailureReason
         }
     }
     public static let syncName = "sync.json"
@@ -167,10 +171,11 @@ public actor SailStore {
         try saveSync(s)
     }
 
-    /// A file from the watch that could not be built (logged, discarded; the list says so).
-    public func recordSyncFailure(at now: Date = Date()) throws {
+    /// A file from the watch that could not be built (discarded; the list says so, with `reason` when there is one).
+    public func recordSyncFailure(at now: Date = Date(), reason: String? = nil) throws {
         var s = syncState()
         s.lastFailure = now
+        s.lastFailureReason = reason
         try saveSync(s)
     }
 

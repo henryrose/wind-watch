@@ -53,8 +53,8 @@ import Testing
         m.holdBegan()
         clock.t += 1.5
         #expect(await m.holdCommitIfDue())
-        guard case .saved(_, let synced) = m.phase else { Issue.record("not saved: \(m.phase)"); return }
-        #expect(synced == false)
+        guard case .saved(_, let sync) = m.phase else { Issue.record("not saved: \(m.phase)"); return }
+        #expect(sync == .waiting)
         #expect(engine.stopped != nil)
     }
 

@@ -24,13 +24,16 @@ public final class SailLibrary {
         await refresh()
     }
 
-    /// A recording file from the watch (`SyncReceiver`; a bad file becomes the failed row, never a crash).
-    public func receiveFromWatch(_ url: URL, windFrom: Double?, locations: [SavedLocation], fallbackVenue: String) async {
-        await SyncReceiver.receive(url, windFrom: windFrom, store: store, locations: locations, fallbackVenue: fallbackVenue)
+    /// A recording file from the watch (`SyncReceiver`; a bad file becomes the failed row, never a crash). The outcome's
+    /// `ack` goes back to the watch.
+    @discardableResult
+    public func receiveFromWatch(_ url: URL, windFrom: Double?, locations: [SavedLocation], fallbackVenue: String) async -> SyncReceiver.Outcome {
+        let outcome = await SyncReceiver.receive(url, windFrom: windFrom, store: store, locations: locations, fallbackVenue: fallbackVenue)
         await refresh()
+        return outcome
     }
 
-    /// `WW_SYNC=syncing|synced|waiting|failed` (screenshots): the row's state, held in memory.
+    /// `WW_SYNC=syncing|synced|waiting|failed|rejected` (screenshots): the row's state, held in memory.
     public static func fixtureSync(_ key: String?, now: Date = Date()) -> SailStore.SyncState? {
         let start = ISO8601DateFormatter().date(from: "2026-12-05T19:04:09Z")!
         let sending = WatchSync.Sending(id: "fixture", start: start, tz: "America/Los_Angeles", seconds: 53 * 60, bytes: 1_200_000)
@@ -39,6 +42,8 @@ public final class SailLibrary {
         case "synced": return .init(lastSync: now.addingTimeInterval(-120))
         case "waiting": return .init(pendingFromWatch: 1, lastSync: now.addingTimeInterval(-86_400))
         case "failed": return .init(lastSync: now.addingTimeInterval(-86_400), lastFailure: now.addingTimeInterval(-60))
+        case "rejected": return .init(lastFailure: now.addingTimeInterval(-60),
+                                      lastFailureReason: WatchSync.reason(for: SailBuilder.BuildError.neverLeftTheDock))
         default: return nil
         }
     }
