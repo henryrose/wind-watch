@@ -228,6 +228,9 @@ ADR 0001). It is routed onto `wind.watch/v1/*` so the site calls them same-origi
 
 - **Cache rule.** A KV copy (body + `{status, etag, fetchedAt, contentType}`) younger than 60 s is served without
   asking text2sail. Older, text2sail is asked with a 4 s timeout; 200, 204 and 404 replace the copy.
+- **Static sails.** When text2sail answers 404 for a replay, the Worker looks for the site's own copy
+  (`https://wind.watch/sails/<id>/sail.json`) and serves it as a 200 with absolute `still`/`video` URLs, under the same
+  cache rule. So links to the site's built-in sails open in the app too. The list route has no such fallback.
 - **Stale rule.** On an upstream error, 5xx or timeout, a copy younger than 24 h is served with `X-WW-Stale: <age s>`;
   otherwise 503 `{"error":"upstream"}`.
 - Headers: upstream `Content-Type`, `ETag` (upstream's, or re-hashed when the body was rewritten), `Cache-Control:
