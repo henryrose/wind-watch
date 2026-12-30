@@ -28,6 +28,8 @@ struct SailsListView: View {
                     .accessibilityLabel("Import GPX")
                 }
                 if library.summaries.isEmpty {
+                    // The first sail from a watch shows its progress (or why it wasn't kept) here too.
+                    if let row = library.syncRow() { WatchSyncRow(row: row) { library.requestSync?() } }
                     SailsEmptyView { importing = true }
                 } else {
                     if let row = library.syncRow() { WatchSyncRow(row: row) { library.requestSync?() } }
@@ -46,7 +48,10 @@ struct SailsListView: View {
         }
         .background(Tokens.ground(scheme))
         .toolbar(.hidden, for: .navigationBar)
-        .task { await library.refresh() }
+        .task {
+            library.requestSync?() // anything still on the watch comes over now, if it's reachable
+            await library.refresh()
+        }
         .gpxImport(isPresented: $importing)
     }
 

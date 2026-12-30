@@ -9,10 +9,11 @@ import WindCore
 /// - **Location list, phone → watch** (application context). The iPhone is the editor: every local change pushes the
 ///   whole list plus the selected id, and the latest context is re-sent on activation so a newly paired watch catches
 ///   up. The watch applies whatever arrives, so the phone wins over a row picked on the wrist.
-/// - **Sails, watch → phone.** The watch's `SyncSender` queues each saved recording with `transferFile`. When the
-///   transfer finishes it writes `.done` and deletes the raw file. It also reports how many are waiting in its own
-///   application context. The phone builds each file into a sail (`SyncReceiver`). `Tap to sync now` sends a message
-///   that makes the watch retry.
+/// - **Sails, watch → phone.** The watch's `SyncSender` queues each saved recording with `transferFile` and reports
+///   how many are waiting in its own application context. The phone builds each file into a sail (`SyncReceiver`) and
+///   answers with `transferUserInfo` (`WatchSync.userInfo(id:ack:)`: saved, or rejected with the reason). Only that
+///   answer lets the watch delete its copy; a finished transfer alone just holds off a resend for 5 min. Opening Sail
+///   Replays and `Tap to sync now` send a message that makes the watch retry.
 ///
 /// Compiled into the two apps only; the widget extension reads the shared defaults instead.
 @MainActor
@@ -45,6 +46,7 @@ final class PhoneWatchSession: NSObject, WCSessionDelegate {
         super.init()
         sender.transport = self
         sender.onSynced = { [weak recorder] id in recorder?.markSynced(id: id) }
+        sender.onRejected = { [weak recorder] id, why in recorder?.markRejected(id: id, reason: why) }
         recorder.onSaved = { [weak self] _ in self?.sender.retry() }
         guard let wc else { return }
         wc.delegate = self
@@ -65,9 +67,12 @@ final class PhoneWatchSession: NSObject, WCSessionDelegate {
         wc.sendMessage([WatchSync.syncNowKey: true], replyHandler: nil, errorHandler: nil)
     }
 
-    private func receive(_ url: URL, windFrom: Double?) async {
+    private func receive(_ url: URL, id: String, windFrom: Double?) async {
         let selected = session.preferences.selected.name
-        await sails.receiveFromWatch(url, windFrom: windFrom, locations: session.preferences.locations, fallbackVenue: selected)
+        let outcome = await sails.receiveFromWatch(url, windFrom: windFrom, locations: session.preferences.locations, fallbackVenue: selected)
+        // No ack for an unreadable file: the watch sends it again.
+        guard let ack = outcome.ack, let wc, wc.activationState == .activated else { return }
+        wc.transferUserInfo(WatchSync.userInfo(id: id, ack: ack))
     }
     #else
     /// Watch side: persist, reload, and refetch when the active location changed.
@@ -147,11 +152,11 @@ final class PhoneWatchSession: NSObject, WCSessionDelegate {
         guard (try? FileManager.default.moveItem(at: file.fileURL, to: tmp)) != nil
             || (try? FileManager.default.copyItem(at: file.fileURL, to: tmp)) != nil else { return }
         // Decoded here (plist values aren't Sendable); a file that isn't a recording is dropped.
-        guard case .recording(_, let wind) = WatchSync.route(fileMetadata: file.metadata) else {
+        guard case .recording(let id, let wind) = WatchSync.route(fileMetadata: file.metadata) else {
             try? FileManager.default.removeItem(at: tmp)
             return
         }
-        Task { @MainActor in await self.receive(tmp, windFrom: wind) }
+        Task { @MainActor in await self.receive(tmp, id: id, windFrom: wind) }
     }
 
     nonisolated func sessionDidBecomeInactive(_ wcSession: WCSession) {}
@@ -160,6 +165,12 @@ final class PhoneWatchSession: NSObject, WCSessionDelegate {
         wcSession.activate() // a different watch was paired; re-activate for it
     }
     #else
+    /// The phone's ack for one recording.
+    nonisolated func session(_ wcSession: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard case .ack(let id, let ack) = WatchSync.route(userInfo: userInfo) else { return }
+        Task { @MainActor in self.sender.acked(id: id, ack) }
+    }
+
     nonisolated func session(_ wcSession: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: (any Error)?) {
         let id = fileTransfer.file.metadata?["id"] as? String
         let failed = error != nil

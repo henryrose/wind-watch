@@ -63,10 +63,20 @@ public final class RecordModel {
         /// Under 0.5 kt for 10 min: Keep recording / Stop and save. Recording continues underneath.
         case pausedPrompt
         case saving
-        case saved(RecordedSail, synced: Bool)
+        case saved(RecordedSail, sync: SavedSync)
         /// A recording a crash or reboot cut short: Save / Discard.
         case recovered(RecordedSail)
         case denied
+    }
+
+    /// The Saved screen's sync line.
+    public enum SavedSync: Equatable, Sendable {
+        /// On the watch, not yet acked by the phone.
+        case waiting
+        /// The phone acked it: `✓ On your iPhone`.
+        case synced
+        /// The phone couldn't make a replay from it (the reason).
+        case rejected(String)
     }
 
     public static let holdDuration: TimeInterval = 1.5
@@ -188,13 +198,18 @@ public final class RecordModel {
         await engine.stop(distanceMeters: s.distance, end: s.start.addingTimeInterval(s.elapsed))
         let sail = RecordedSail(id: w.header.id, tz: w.header.tz, stats: s)
         markSaved(sail)
-        phase = .saved(sail, synced: false)
+        phase = .saved(sail, sync: .waiting)
         onSaved?(sail)
     }
 
-    /// The phone has the sail (`SyncSender` after the transfer finished).
+    /// The phone kept the sail (`SyncSender` after the phone's ack).
     public func markSynced(id: String) {
-        if case .saved(let s, _) = phase, s.id == id { phase = .saved(s, synced: true) }
+        if case .saved(let s, _) = phase, s.id == id { phase = .saved(s, sync: .synced) }
+    }
+
+    /// The phone couldn't make a replay from the sail.
+    public func markRejected(id: String, reason: String) {
+        if case .saved(let s, _) = phase, s.id == id { phase = .saved(s, sync: .rejected(reason)) }
     }
 
     /// Called after a save (stop or recovery), so the sender can start the transfer.
@@ -237,7 +252,7 @@ public final class RecordModel {
         guard case .recovered(let sail) = phase else { return }
         markSaved(sail)
         recoveredURL = nil
-        phase = .saved(sail, synced: false)
+        phase = .saved(sail, sync: .waiting)
         onSaved?(sail)
     }
 
@@ -292,6 +307,8 @@ public enum RecordCopy {
     public static let saved = "Saved"
     public static let syncing = "Saved on watch · syncing when iPhone is near"
     public static let synced = "On your iPhone"
+    /// The phone's answer when there's too little track; the reason follows on the next line.
+    public static let rejected = "Too short for a replay"
     public static let done = "Done"
     public static let recoveredTitle = "Recovered sail"
     public static let save = "Save"
