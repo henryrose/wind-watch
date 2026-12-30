@@ -24,6 +24,7 @@ export const STATIC_PAGES = [
   { file: 'index.html', active: 'forecast', root: '', unit: true },
   { file: 'compare.html', active: 'forecast', root: '' },
   { file: 'privacy.html', active: null, root: '' },
+  { file: '404.html', active: null, root: '/' }, // served at any depth, so its links are absolute
   { file: 'text2sail/index.html', active: 't2s', root: '../', extra: T2S_EXTRA },
   { file: 'text2sail/terms.html', active: 't2s', root: '../', extra: T2S_EXTRA },
   { file: 'text2sail/privacy.html', active: 't2s', root: '../', extra: T2S_EXTRA },

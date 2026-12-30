@@ -10,12 +10,15 @@
 // in the HTML and in the module imports between scripts, new HTML can only load the new files.
 //
 // <id> is a hash of the whole site's code, so any change makes every URL new; files are tiny.
+// The Pages worker gets the same id in _worker.js/version.js. Assets ignore the query, so while a deploy spreads the
+// old deployment answers `app.js?v=<new>` with its old app.js; knowing its own id, the worker marks that no-store.
 // Only the dist copy is rewritten; the source in web/ stays plain for local serving and tests.
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, extname, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { versionHTML } from '../lib/asset-version.js';
 
 // _worker.js/ is the Pages worker, bundled by wrangler: its imports must stay plain file paths.
 const SKIP_DIRS = new Set(['sails', 'fixtures', 'icons', 'node_modules', '_worker.js']);
@@ -29,14 +32,10 @@ function walk(dir, out = []) {
   return out;
 }
 
-// <script src="…js">, <link href="…css">: a local path (not http:, sms:, //cdn), not already versioned
-const HTML_REF = /(\b(?:src|href)=")((?![a-z][\w+.-]*:|\/\/)[^"?#]+?\.(?:js|css))(")/g;
 // import … from './x.js'   import './x.js'   import('./x.js')   export … from './x.js'
 const JS_REF = /(\b(?:from|import)\s*\(?\s*)(['"])(\.{1,2}\/[^'"?#]+?\.js)\2/g;
 
-export function versionHTML(html, v) {
-  return html.replace(HTML_REF, (m, a, url, z) => `${a}${url}?v=${v}${z}`);
-}
+export { versionHTML };
 
 export function versionJS(js, v) {
   return js.replace(JS_REF, (m, a, q, url) => `${a}${q}${url}?v=${v}${q}`);
@@ -56,6 +55,8 @@ export function versionAssets(dist) {
     const after = ext === '.html' ? versionHTML(before, v) : versionJS(before, v);
     if (after !== before) { writeFileSync(p, after); changed.push(relative(dist, p)); }
   }
+  const worker = join(dist, '_worker.js', 'version.js');
+  if (existsSync(worker)) writeFileSync(worker, `export const VERSION = '${v}';\n`);
   return { v, files: changed };
 }
 

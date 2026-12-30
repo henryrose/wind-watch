@@ -203,6 +203,25 @@ links, the old QR and the 1.0 app's privacy link keep working. Keep both hosts a
 that. It also renders Sail Replays that exist only in text2sail (below). Everything else is served from static
 assets, where `_redirects` (`/ios`) still applies.
 
+**Missing paths** get `404.html` with status 404, at any depth, so its links and assets start with `/` (serve `web/` as the
+site root to preview it). An unknown or unshared `/r/<id>` ends there too. Without a top-level `404.html`, Pages answers
+every missing path with the home page as a 200: keep it in `deploy.sh`'s copy list.
+
+**While a deploy spreads**, one page load can reach both the old and the new deployment. The zone caches `.js` and `.css`
+for 4 h in browsers and at the edge, so a wrong answer would stick. The worker sends `Cache-Control: no-store` on:
+
+- every 404 (new HTML asking the old deployment for a file it doesn't have);
+- a script or stylesheet whose `?v=` isn't this deployment's (assets ignore the query, so the old deployment would answer
+  `app.js?v=<new>` with its old `app.js`). The worker knows its id from `_worker.js/version.js`, which `version-assets.mjs`
+  writes into the dist.
+
+A load in that window can still fail or mix versions once; a reload fixes it. The answering deployment does the marking, so
+the protection starts with the first deploy *after* the one that ships it.
+
+Check after a deploy: `curl -sI 'https://wind.watch/lib/nope.js?v=x'` → 404 with `cache-control: no-store`;
+`curl -sI 'https://wind.watch/app.js?v=x'` → 200 with `no-store`; `curl -sI https://wind.watch/r/ZZZZ/` → 404. If the first
+two show `max-age=14400`, the zone's Browser Cache TTL is overriding the worker: set it to Respect Existing Headers.
+
 Wrangler copies `_worker.js/` to a temp folder before bundling it, so the worker cannot import `../lib/` there:
 `deploy.sh` runs `tools/worker-dist.mjs`, which copies the lib modules the worker reaches into
 `<dist>/_worker.js/lib/` and rewrites the imports. `version-assets.mjs` leaves `_worker.js/` alone. Pages env var
@@ -242,7 +261,7 @@ Per `docs/design/sail-replays/HANDOFF.md` §3. Always dark; static HTML, no buil
 | `site.css` | Styles for that header and footer; every page links it (its own tokens, so it sits on top of `styles.css`, `replays.css` and `text2sail/style.css`). |
 | `replays/index.html`, `replays.js` | The list (pre-rendered; JS applies today's window, filter, `?user=`, paging). |
 | `lib/sails-source.js` | Where the data comes from: the Worker's text2sail proxy (`/v1/replays`, `/v1/replays/<id>` on the site's origin, `config.js` `sailsBase`) first, the static files below as the fallback. The list is API rows then the static sails (by id); empty, failing or absent API = static only. `?sails=static` (or `?fixture=1`) skips the API. |
-| `_worker.js/routes.js` | `/r/<id>`: the static page when `sails/<id>/sail.json` exists, else the proxy's replay rendered with `lib/pages-template.js` (60 s cache), else the static response. `/replays/`: static unless the proxy lists ≥ 1 replay, then rendered over API + static rows. |
+| `_worker.js/routes.js` | `/r/<id>`: the static page when `sails/<id>/sail.json` exists, else the proxy's replay rendered with `lib/pages-template.js` (60 s cache), else `404.html` (404). `/replays/`: static unless the proxy lists ≥ 1 replay, then rendered over API + static rows. |
 | `r/<id>/index.html`, `replay-page.js` | One replay: still `<img>` + OG tags, replay on tap, Share. |
 | `sails/sails.json`, `sails/<id>/{sail.json,still.png,replay.mp4}` | The data, in the shapes text2sail's `GET /api/sails` and `/api/sails/<id>` will serve. |
 | `tools/build-sails.mjs` | Tracks → data + pages. `node web/tools/build-sails.mjs --src <folder with the GPX files>` (sails listed in `sails/manifest.json`). |
@@ -252,7 +271,7 @@ Per `docs/design/sail-replays/HANDOFF.md` §3. Always dark; static HTML, no buil
 | `tools/local-test-day.sh` | Web part of the local test day: `node --test`, the fixture and site-chrome checks, then serves the repo on `:8080` (`PORT=` to change) and prints the URLs to open (forecast fixture, `/replays/?fixture=1`, `/r/7Q2K/`, Text to Sail). `--no-serve` stops after the checks. local-test-day 1/2 grows it into `tools/local-test-day.sh`. |
 | `tools/worker-dist.mjs` | Deploy step: makes `<dist>/_worker.js/` self-contained (see Deploy and domains). |
 | `tools/build-site.mjs` | Stamps the shared header/footer into the hand-written pages (between `<!-- site-header -->` / `<!-- site-footer -->` markers) and rebuilds `/replays` and `/r/<id>` from the published data. Run it after changing `siteHeader`/`siteFooter`; `--check` reports drift, and `test/site.test.js` fails on it. |
-| `tools/version-assets.mjs` | Deploy step (`deploy.sh` runs it on the dist): one `?v=<hash of the site's code>` on every local `.js`/`.css` URL in the HTML and in module imports. The zone caches JS/CSS for 4 h but HTML for 0, so without it a returning visitor can run new HTML with an old script. The source in `web/` stays unversioned. |
+| `tools/version-assets.mjs` | Deploy step (`deploy.sh` runs it on the dist): one `?v=<hash of the site's code>` on every local `.js`/`.css` URL in the HTML and in module imports. The zone caches JS/CSS for 4 h but HTML for 0, so without it a returning visitor can run new HTML with an old script. It also writes the id into `<dist>/_worker.js/version.js`, and the worker adds it to the pages it renders (`lib/asset-version.js`). The source in `web/` stays unversioned. |
 | `tools/render-sails.mjs` | Still PNG + 14 s MP4 per sail (Playwright + ffmpeg): `node web/tools/render-sails.mjs [id…]`. |
 | `tools/export-frames.mjs` | The Swift parity fixtures: `frameAt` for 7Q2K at 0, 3.5, 7, 10.5 and 14 s, plus 7Q2K's untrimmed fixes, the same fixes as `sail-7Q2K.gpx` and what `build-sails.mjs` publishes from that GPX (`sail-7Q2K-gpx.json`, the expected output of Swift `SailBuilder`'s GPX path), written to `apple/WindCore/Tests/WindCoreTests/Resources/sail-7Q2K-{frames,raw,gpx}.json` and `sail-7Q2K.gpx`. Run `node web/tools/export-frames.mjs` after changing `frameAt` or `build-sails.mjs`; `--check` reports drift, and `test/export-frames.test.js` fails on it. |
 

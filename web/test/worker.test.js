@@ -17,7 +17,7 @@ const dynamic = { ...detail7, id: 'T3ST', user: 'robin', boat: 'Melges 15', no: 
   still: 'https://wind.watch/v1/replays/T3ST/still.png?v=1765570000', video: null };
 const apiRow = { ...staticRows[0], id: 'T3ST', user: 'robin', start: dynamic.start };
 
-/** env.ASSETS like Pages: files from web/, and the home page (200) for anything missing (no 404.html). */
+/** env.ASSETS like Pages: files from web/, and 404.html (status 404) for anything missing. */
 const ASSETS = {
   calls: [],
   async fetch(req) {
@@ -28,7 +28,7 @@ const ASSETS = {
     const file = join(WEB, path);
     const type = path.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
     if (existsSync(file)) return new Response(readFileSync(file), { headers: { 'Content-Type': type } });
-    return new Response(readFileSync(join(WEB, 'index.html')), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    return new Response(readFileSync(join(WEB, '404.html')), { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   },
 };
 function api(routes) {
@@ -87,17 +87,48 @@ test('before its render, the page draws the still card itself', async () => {
   assert.doesNotMatch(html, /og:image"|<img src=/);
 });
 
-test('unknown ids, API failures and odd paths fall back to the static response', async () => {
+test('unknown and unshared ids, API failures and odd paths end as the 404 page', async () => {
   for (const deps of [api({}), api({ '/v1/replays/ZZZZ': 'throw' }), api({ '/v1/replays/ZZZZ': { id: 'OTHER', pts: [] } })]) {
     const res = await handle(req('/r/ZZZZ/'), env, deps);
-    assert.equal(await res.text(), readFileSync(join(WEB, 'index.html'), 'utf8'));
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    assert.equal(await res.text(), readFileSync(join(WEB, '404.html'), 'utf8'));
   }
   const deps = api({});
-  await handle(req('/r/..%2F..%2Fetc/'), env, deps);
-  await handle(req('/r/I0IO/'), env, deps); // I and O are not in the id alphabet
+  assert.equal((await handle(req('/r/..%2F..%2Fetc/'), env, deps)).status, 404);
+  assert.equal((await handle(req('/r/I0IO/'), env, deps)).status, 404); // I and O are not in the id alphabet
   assert.deepEqual(deps.calls, []);
-  assert.equal((await handle(req('/r/T3ST/', { method: 'POST' }), env, deps)).status, 200); // ASSETS
+  assert.equal((await handle(req('/r/T3ST/', { method: 'POST' }), env, deps)).status, 404); // straight to ASSETS (the stub has no such file)
   assert.deepEqual(deps.calls, []);
+});
+
+test('a missing sail is not static even where Pages answers with the home page (no 404.html)', async () => {
+  const home = { fetch: async () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }) };
+  const res = await handle(req('/r/T3ST/'), { ASSETS: home }, api({ '/v1/replays/T3ST': dynamic }));
+  assert.match(await res.text(), /robin · Melges 15/);
+});
+
+test('mixed versions while a deploy spreads: 404s and another deployment\'s ?v= are never stored', async () => {
+  const deps = { ...api({}), version: 'aaaa' };
+  const get = async (path, d = deps, init) => { const r = await handle(req(path, init), env, d); return [r.status, r.headers.get('Cache-Control')]; };
+  assert.deepEqual(await get('/lib/not-here-yet.js?v=bbbb'), [404, 'no-store']); // new HTML, old deployment, new file
+  assert.deepEqual(await get('/lib/not-here-yet.js?v=aaaa'), [404, 'no-store']);
+  assert.deepEqual(await get('/icons/nope.png'), [404, 'no-store']);
+  assert.deepEqual(await get('/app.js?v=bbbb'), [200, 'no-store']); // new HTML, old deployment, changed file
+  assert.deepEqual(await get('/app.js?v=bbbb', deps, { method: 'HEAD' }), [200, 'no-store']);
+  assert.deepEqual(await get('/site.css'), [200, 'no-store']);
+  assert.deepEqual(await get('/app.js?v=aaaa'), [200, null]); // its own files keep the headers Pages gave them
+  assert.deepEqual(await get('/privacy.html'), [200, null]);
+  assert.deepEqual(await get('/app.js?v=bbbb', { ...api({}), version: '' }), [200, null]); // unversioned source tree
+});
+
+test('rendered pages ask for this deployment\'s scripts and styles', async () => {
+  const refs = html => [...html.matchAll(/(?:src|href)="(\.\.\/[^"]+\.(?:js|css)[^"]*)"/g)].map(m => m[1]);
+  for (const [path, routes] of [['/r/T3ST/', { '/v1/replays/T3ST': dynamic }], ['/replays/', { '/v1/replays?limit=50': { replays: [apiRow] } }]]) {
+    const out = refs(await (await handle(req(path), env, { ...api(routes), version: 'aaaa' })).text());
+    assert.equal(out.length, 4, path);
+    for (const url of out) assert.match(url, /\?v=aaaa$/, path);
+  }
 });
 
 test('SAILS_API overrides the proxy origin', async () => {
@@ -132,14 +163,14 @@ test('/replays/: static while the API is empty; API rows then the static ones wh
 });
 
 test('worker-dist makes _worker.js/ self-contained for wrangler (no ../lib, no ?v=)', async () => {
-  assert.deepEqual(workerLibs(), ['pages-template.js', 'pages.js', 'sailcard.js', 'sails-source.js']);
+  assert.deepEqual(workerLibs(), ['asset-version.js', 'pages-template.js', 'pages.js', 'sailcard.js', 'sails-source.js']);
   const dist = mkdtempSync(join(tmpdir(), 'ww-dist-'));
   cpSync(join(WEB, '_worker.js'), join(dist, '_worker.js'), { recursive: true });
   workerDist(dist);
   const routes = readFileSync(join(dist, '_worker.js/routes.js'), 'utf8');
   assert.doesNotMatch(routes, /\.\.\/lib\//);
   assert.match(routes, /from '\.\/lib\/pages-template\.js'/);
-  for (const f of workerLibs()) assert.doesNotMatch(readFileSync(join(dist, '_worker.js/lib', f), 'utf8'), /\?v=/);
+  for (const f of workerLibs()) assert.doesNotMatch(readFileSync(join(dist, '_worker.js/lib', f), 'utf8'), /\.js\?v=/);
   // The copied worker runs on its own: import it from the temp dir and render a dynamic page.
   const mod = await import(pathToFileURL(join(dist, '_worker.js/routes.js')).href);
   const res = await mod.handle(req('/r/T3ST/'), env, api({ '/v1/replays/T3ST': dynamic }));

@@ -31,6 +31,25 @@ test('JS: relative imports get ?v=, bare and node: specifiers do not', () => {
   assert.match(out, /from 'node:fs'/);
 });
 
+test('the Pages worker is told the id (after worker-dist copied it)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ww-dist-'));
+  try {
+    mkdirSync(join(dir, '_worker.js'));
+    writeFileSync(join(dir, '_worker.js/version.js'), "export const VERSION = '';\n");
+    writeFileSync(join(dir, 'index.html'), '<script src="/config.js"></script>');
+    const { v } = versionAssets(dir);
+    assert.equal(readFileSync(join(dir, '_worker.js/version.js'), 'utf8'), `export const VERSION = '${v}';\n`);
+    assert.equal(readFileSync(join(dir, 'index.html'), 'utf8'), `<script src="/config.js?v=${v}"></script>`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const web = new URL('../', import.meta.url);
+  assert.match(readFileSync(new URL('_worker.js/index.js', web), 'utf8'), /version: VERSION/);
+  assert.match(readFileSync(new URL('_worker.js/version.js', web), 'utf8'), /^export const VERSION = '';$/m); // the source stays unversioned
+  const deploy = readFileSync(new URL('deploy.sh', web), 'utf8');
+  assert.ok(deploy.indexOf('worker-dist.mjs" "$dist"') < deploy.indexOf('version-assets.mjs" "$dist"'));
+});
+
 test('a dist: one id for every file; the id changes when any code changes', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ww-dist-'));
   try {
